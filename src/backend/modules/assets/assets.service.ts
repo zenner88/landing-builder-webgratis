@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 import path from "node:path";
 import * as storage from "@/backend/utils/storage";
 
-const UPLOAD_DIR = path.join(process.cwd(), "public", "uploads");
 const ALLOWED_EXTENSIONS = new Set([
   ".jpg",
   ".jpeg",
@@ -22,12 +21,12 @@ function sanitizeBaseName(name: string) {
 }
 
 export async function listAssets() {
-  const files = await storage.listFiles(UPLOAD_DIR, ALLOWED_EXTENSIONS);
+  const files = await storage.listFiles("uploads/", ALLOWED_EXTENSIONS);
 
   return files
     .sort((a, b) => b.mtimeMs - a.mtimeMs)
     .map((file) => ({
-      src: `/uploads/${file.name}`,
+      src: `/api/assets/${file.name}`,
       type: "image",
       name: file.name,
     }));
@@ -48,14 +47,13 @@ export async function uploadAssets(formData: FormData) {
       if (!ALLOWED_EXTENSIONS.has(extension)) return null;
 
       const baseName = sanitizeBaseName(path.basename(entry.name, extension)) || "image";
-      const filename = `${baseName}-${randomUUID()}${extension}`;
-      const outputPath = path.join(UPLOAD_DIR, filename);
+      const filename = `uploads/${baseName}-${randomUUID()}${extension}`;
       const buffer = Buffer.from(await entry.arrayBuffer());
 
-      await storage.writeFile(outputPath, buffer);
+      await storage.writeFile(filename, buffer);
 
       return {
-        src: `/uploads/${filename}`,
+        src: `/api/assets/${filename}`,
         type: "image",
         name: filename,
       };
