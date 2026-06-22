@@ -43,36 +43,36 @@ export function LoginForm({ next }: { next: string }) {
   }
 
   return (
-    <Card className="w-full border-zinc-200/80 dark:border-zinc-800 shadow-xl shadow-zinc-200/50 dark:shadow-none bg-white/70 dark:bg-zinc-900/70 backdrop-blur-md">
-      <CardHeader className="space-y-1">
+    <Card className="w-full border border-border shadow-lg bg-card rounded-2xl">
+      <CardHeader className="space-y-1.5 p-6">
         <div className="flex items-center gap-2 mb-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-100 dark:bg-violet-900/30 text-violet-600 dark:text-violet-400">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary border border-primary/20 shrink-0">
             <Lock className="h-4 w-4" />
           </div>
-          <span className="text-xs font-semibold text-violet-600 dark:text-violet-400 tracking-wider uppercase">
+          <span className="text-[10px] font-bold text-primary tracking-widest uppercase">
             Autentikasi
           </span>
         </div>
-        <CardTitle className="text-2xl font-bold tracking-tight">Admin Login</CardTitle>
-        <CardDescription className="text-zinc-500 dark:text-zinc-400">
+        <CardTitle className="text-2xl font-extrabold tracking-tight text-foreground">Admin Login</CardTitle>
+        <CardDescription className="text-xs text-muted-foreground">
           Masukkan email dan password untuk mengakses konsol administrator.
         </CardDescription>
       </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-4">
+      <CardContent className="p-6 pt-0">
+        <form onSubmit={handleSubmit} className="space-y-5">
           <div className="space-y-2">
-            <label className="text-sm font-medium leading-none" htmlFor="email">
+            <label className="text-xs font-semibold text-foreground leading-none" htmlFor="email">
               Email
             </label>
             <div className="relative">
-              <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+              <Mail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 id="email"
                 name="email"
                 type="email"
                 placeholder="superadmin@gmail.com"
                 autoComplete="email"
-                className="bg-white/50 dark:bg-zinc-950/50 border-zinc-200 focus-visible:ring-violet-600 focus-visible:border-violet-600 transition-all pl-10"
+                className="bg-background border border-input focus-visible:ring-primary/20 focus-visible:border-primary transition-all pl-10 h-10 text-sm rounded-xl"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -81,21 +81,24 @@ export function LoginForm({ next }: { next: string }) {
             </div>
           </div>
           <div className="space-y-2">
-            <label className="text-sm font-medium leading-none" htmlFor="password">
+            <label className="text-xs font-semibold text-foreground leading-none" htmlFor="password">
               Password
             </label>
-            <Input
-              id="password"
-              name="password"
-              type="password"
-              placeholder="••••••••"
-              autoComplete="current-password"
-              className="bg-white/50 dark:bg-zinc-950/50 border-zinc-200 focus-visible:ring-violet-600 focus-visible:border-violet-600 transition-all"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              disabled={pending}
-            />
+            <div className="relative">
+              <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                id="password"
+                name="password"
+                type="password"
+                placeholder="••••••••"
+                autoComplete="current-password"
+                className="bg-background border border-input focus-visible:ring-primary/20 focus-visible:border-primary transition-all pl-10 h-10 text-sm rounded-xl"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                disabled={pending}
+              />
+            </div>
           </div>
           {error ? (
             <div className="flex items-center gap-2 rounded-lg bg-destructive/10 p-3 text-xs text-destructive">
@@ -105,7 +108,8 @@ export function LoginForm({ next }: { next: string }) {
           ) : null}
           <Button
             type="submit"
-            className="w-full bg-violet-600 hover:bg-violet-700 text-white shadow-lg shadow-violet-600/20 transition-all"
+            className="w-full"
+            size="lg"
             disabled={pending}
           >
             {pending ? (

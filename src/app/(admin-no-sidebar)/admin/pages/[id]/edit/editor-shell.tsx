@@ -6,7 +6,7 @@ import { Save, Eye, EyeOff, Loader2 } from "lucide-react";
 
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+
 import { DestackEditor } from "./destack-editor";
 
 type PageActionsProps = {
@@ -39,14 +39,8 @@ export function PageActions({ id, published }: PageActionsProps) {
       {error ? <span className="text-[11px] text-destructive font-medium">{error}</span> : null}
       <Button
         type="button"
-        variant={published ? "ghost" : "default"}
+        variant={published ? "outline" : "default"}
         size="sm"
-        className={cn(
-          "h-9 text-xs transition-all",
-          published 
-            ? "border border-zinc-800 text-zinc-300 hover:bg-zinc-900 hover:text-white" 
-            : "bg-violet-600 hover:bg-violet-700 text-white shadow-md shadow-violet-600/10"
-        )}
         onClick={togglePublish}
         disabled={pending}
       >

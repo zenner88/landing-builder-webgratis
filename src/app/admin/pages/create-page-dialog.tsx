@@ -32,7 +32,7 @@ function slugify(input: string): string {
     .slice(0, 64);
 }
 
-export function CreatePageDialog({ triggerClassName }: { triggerClassName?: string }) {
+export function CreatePageDialog() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
@@ -85,27 +85,27 @@ export function CreatePageDialog({ triggerClassName }: { triggerClassName?: stri
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button className={triggerClassName}>
+        <Button>
           <Plus className="mr-2 h-4 w-4" /> New page
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-md border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900">
-        <DialogHeader>
-          <DialogTitle className="text-lg font-bold text-zinc-950 dark:text-white">Buat Landing Page Baru</DialogTitle>
-          <DialogDescription className="text-xs text-zinc-500">
+      <DialogContent className="sm:max-w-md p-6">
+        <DialogHeader className="space-y-1.5">
+          <DialogTitle className="text-base font-semibold text-foreground">Buat Landing Page Baru</DialogTitle>
+          <DialogDescription className="text-sm text-muted-foreground">
             Masukkan judul halaman dan slug rute. Halaman visual dapat didesain setelah ini.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4 pt-2">
           <div className="space-y-2">
-            <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300" htmlFor="modal-title">
+            <label className="text-xs font-medium text-foreground" htmlFor="modal-title">
               Judul Halaman
             </label>
             <Input
               id="modal-title"
               name="title"
               placeholder="e.g. Promo Lebaran 2026"
-              className="bg-white/50 dark:bg-zinc-950/50 border-zinc-200 focus-visible:ring-violet-600 focus-visible:border-violet-600 transition-all text-sm h-9"
+              className="bg-background border border-input focus-visible:ring-ring/20 focus-visible:border-ring transition-all text-sm h-9 rounded-md"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               required
@@ -114,14 +114,14 @@ export function CreatePageDialog({ triggerClassName }: { triggerClassName?: stri
           </div>
 
           <div className="space-y-2">
-            <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300" htmlFor="modal-slug">
+            <label className="text-xs font-medium text-foreground" htmlFor="modal-slug">
               Kustomisasi Slug URL
             </label>
             <Input
               id="modal-slug"
               name="slug"
               placeholder="e.g. promo-lebaran-2026"
-              className="bg-white/50 dark:bg-zinc-950/50 border-zinc-200 focus-visible:ring-violet-600 focus-visible:border-violet-600 transition-all font-mono text-sm h-9"
+              className="bg-background border border-input focus-visible:ring-ring/20 focus-visible:border-ring transition-all font-mono text-sm h-9 rounded-md"
               value={effectiveSlug}
               onChange={(e) => {
                 setSlugTouched(true);
@@ -132,36 +132,35 @@ export function CreatePageDialog({ triggerClassName }: { triggerClassName?: stri
             />
           </div>
 
-          <div className="rounded-lg bg-zinc-50 dark:bg-zinc-950 p-3 border border-zinc-200/50 dark:border-zinc-800 space-y-1">
-            <span className="text-[9px] uppercase font-bold tracking-wider text-zinc-400 dark:text-zinc-500 block">Preview URL Publik</span>
-            <div className="flex items-center gap-1.5 text-xs font-mono text-zinc-600 dark:text-zinc-400 break-all select-all">
-              <Globe className="h-3.5 w-3.5 text-zinc-400 shrink-0" />
+          <div className="rounded-lg bg-muted/50 p-3 border border-border space-y-1.5">
+            <span className="text-xs font-medium text-muted-foreground block">Preview URL Publik</span>
+            <div className="flex items-center gap-2 text-xs font-mono text-muted-foreground break-all select-all">
+              <Globe className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
               <span>/p/</span>
-              <span className="text-violet-600 dark:text-violet-400 font-bold">{effectiveSlug || "..."}</span>
+              <span className="text-primary font-medium">{effectiveSlug || "..."}</span>
             </div>
           </div>
 
           {error ? (
-            <div className="flex items-center gap-2 rounded-lg bg-destructive/10 p-3 text-xs text-destructive">
+            <div className="flex items-center gap-2 rounded-md bg-destructive/10 p-3 text-xs text-destructive">
               <AlertCircle className="h-4 w-4 shrink-0" />
               <p className="font-medium">{error}</p>
             </div>
           ) : null}
 
-          <DialogFooter className="gap-2 sm:gap-0 pt-2 border-t border-zinc-100 dark:border-zinc-800">
+          <DialogFooter className="gap-2 sm:gap-0 pt-4 border-t border-border">
             <Button
               type="button"
               variant="ghost"
+              size="sm"
               onClick={() => handleOpenChange(false)}
               disabled={pending}
-              className="text-xs h-9"
             >
               Batal
             </Button>
             <Button
               type="submit"
               disabled={pending || !slugValid || !title.trim()}
-              className="bg-violet-600 hover:bg-violet-700 text-white shadow-md shadow-violet-600/10 text-xs h-9"
             >
               {pending ? (
                 <>

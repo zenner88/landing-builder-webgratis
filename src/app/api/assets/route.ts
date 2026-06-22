@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { listAssets, uploadAssets } from "@/backend/modules/assets/assets.service";
+import { listAssets, uploadAssets, deleteAsset } from "@/backend/modules/assets/assets.service";
 
 export async function GET() {
   const assets = await listAssets();
@@ -22,4 +22,14 @@ export async function POST(request: Request) {
   }
 
   return NextResponse.json({ data: assets });
+}
+
+export async function DELETE(request: Request) {
+  const { key } = await request.json();
+  if (!key || typeof key !== "string") {
+    return NextResponse.json({ error: "Missing or invalid key" }, { status: 400 });
+  }
+
+  await deleteAsset(key);
+  return NextResponse.json({ status: "ok" });
 }

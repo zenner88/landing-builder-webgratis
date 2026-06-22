@@ -27,24 +27,24 @@ export default async function EditPage({
   if (!page) notFound();
 
   return (
-    <div className="flex h-screen flex-col bg-zinc-950">
-      <div className="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-zinc-800 bg-zinc-950 px-4 md:px-6">
+    <div className="flex h-screen flex-col bg-background">
+      <div className="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-border bg-card px-4 md:px-6">
         <div className="flex items-center gap-3">
-          <Button asChild variant="ghost" size="sm" className="text-zinc-400 hover:text-white hover:bg-zinc-900 h-9 px-3">
+          <Button asChild variant="ghost" size="sm">
             <Link href="/admin/pages">
               <ChevronLeft className="mr-1.5 h-4 w-4" /> Kembali
             </Link>
           </Button>
-          <div className="w-[1px] h-6 bg-zinc-800 hidden sm:block" />
+          <div className="w-[1px] h-6 bg-border hidden sm:block" />
           <div className="min-w-0">
-            <p className="text-sm font-bold text-white truncate max-w-[150px] sm:max-w-xs">{page.title}</p>
-            <p className="text-[10px] text-zinc-500 font-mono tracking-tight truncate">/p/{page.slug}</p>
+            <p className="text-sm font-extrabold text-foreground truncate max-w-[150px] sm:max-w-xs">{page.title}</p>
+            <p className="text-[10px] text-muted-foreground font-mono tracking-tight truncate mt-0.5">/p/{page.slug}</p>
           </div>
         </div>
 
         <div className="flex items-center gap-3">
           {page.published ? (
-            <Button asChild variant="ghost" size="sm" className="h-9 text-xs border border-zinc-800 hover:bg-zinc-900 hover:text-white text-zinc-300">
+            <Button asChild variant="outline" size="sm">
               <a href={`/p/${page.slug}`} target="_blank" rel="noopener noreferrer">
                 <ExternalLink className="mr-1.5 h-3.5 w-3.5" /> View Page
               </a>
@@ -54,7 +54,7 @@ export default async function EditPage({
         </div>
       </div>
 
-      <div className="relative flex-1 overflow-hidden bg-zinc-900">
+      <div className="relative flex-1 overflow-hidden bg-background">
         <DestackEditor pageId={page.id} slug={page.slug} />
       </div>
     </div>

@@ -1,11 +1,10 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Plus, Pencil, Trash2, Loader2, AlertCircle, UserCog } from "lucide-react";
+import { Plus, Pencil, Trash2, Loader2, AlertCircle, Calendar } from "lucide-react";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -14,6 +13,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
 
 type UserData = {
   id: number;
@@ -24,6 +24,14 @@ type UserData = {
 };
 
 type DialogMode = "create" | "edit" | null;
+
+function formatDate(d: Date | string) {
+  return new Date(d).toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
 
 export function UsersClient({ initialUsers }: { initialUsers: UserData[] }) {
   const [users, setUsers] = useState<UserData[]>(initialUsers);
@@ -116,66 +124,62 @@ export function UsersClient({ initialUsers }: { initialUsers: UserData[] }) {
       ) : null}
 
       <div className="flex justify-end">
-        <Button onClick={openCreate} className="bg-violet-600 hover:bg-violet-700 text-white shadow-md shadow-violet-600/10">
+        <Button onClick={openCreate}>
           <Plus className="mr-1.5 h-4 w-4" />
           Add User
         </Button>
       </div>
 
-      <Card className="border-zinc-200/80 dark:border-zinc-800 shadow-sm bg-white dark:bg-zinc-900">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-lg font-bold flex items-center gap-2">
-            <UserCog className="h-5 w-5 text-violet-600" />
-            Daftar Pengguna
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="p-0">
-          {users.length === 0 ? (
-            <div className="text-center py-10 text-sm text-zinc-500">
-              Belum ada pengguna.
-            </div>
-          ) : (
-            <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
-              {users.map((user) => (
-                <div key={user.id} className="flex items-center justify-between px-6 py-4 hover:bg-zinc-50/50 dark:hover:bg-zinc-900/30 transition-colors">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <p className="text-sm font-semibold text-zinc-900 dark:text-white">
-                        {user.displayName}
-                      </p>
-                      {user.superadmin && (
-                        <span className="rounded-md bg-violet-100 dark:bg-violet-900/30 px-2 py-0.5 text-[10px] font-semibold text-violet-700 dark:text-violet-400">
-                          Superadmin
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs text-zinc-500">{user.email}</p>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-zinc-400 hover:text-zinc-900 dark:hover:text-white" onClick={() => openEdit(user)} title="Edit user">
-                      <Pencil className="h-3.5 w-3.5" />
-                    </Button>
-                    {!user.superadmin && (
-                      <Button variant="ghost" size="icon" className="h-8 w-8 text-zinc-400 hover:text-destructive" onClick={() => handleDelete(user)} title="Hapus user">
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
+      <div className="border border-border bg-card rounded-lg overflow-hidden">
+        {users.length === 0 ? (
+          <div className="text-center py-12 text-sm text-muted-foreground">
+            Belum ada pengguna.
+          </div>
+        ) : (
+          <div className="divide-y divide-border">
+            {users.map((user) => (
+              <div key={user.id} className="flex items-center justify-between px-5 py-3.5 hover:bg-muted/30 transition-colors">
+                <div className="space-y-1 min-w-0 pr-4">
+                  <div className="flex items-center gap-2.5">
+                    <p className="text-sm font-medium text-foreground">{user.displayName}</p>
+                    {user.superadmin && (
+                      <Badge variant="default" className="text-[10px] font-medium px-2 py-0.5 rounded-full h-auto">
+                        Superadmin
+                      </Badge>
                     )}
                   </div>
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <span>{user.email}</span>
+                    <span className="text-muted-foreground/30">|</span>
+                    <span className="flex items-center gap-1">
+                      <Calendar className="h-3 w-3 text-muted-foreground" /> {formatDate(user.createdAt)}
+                    </span>
+                  </div>
                 </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                <div className="flex items-center gap-1.5">
+                  <Button variant="ghost" size="icon-sm" onClick={() => openEdit(user)} title="Edit user">
+                    <Pencil className="h-3.5 w-3.5" />
+                  </Button>
+                  {!user.superadmin && (
+                    <Button variant="destructive" size="icon-sm" onClick={() => handleDelete(user)} title="Hapus user">
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* Create/Edit Dialog */}
       <Dialog open={dialogMode !== null} onOpenChange={(open) => !open && closeDialog()}>
-        <DialogContent className="sm:max-w-md border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900">
-          <DialogHeader>
-            <DialogTitle className="text-lg font-bold text-zinc-950 dark:text-white">
+        <DialogContent className="sm:max-w-md p-6">
+          <DialogHeader className="space-y-1.5">
+            <DialogTitle className="text-base font-semibold text-foreground">
               {dialogMode === "create" ? "Tambah User" : "Edit User"}
             </DialogTitle>
-            <DialogDescription className="text-xs text-zinc-500">
+            <DialogDescription className="text-sm text-muted-foreground">
               {dialogMode === "create"
                 ? "Tambahkan kredensial untuk pengguna baru."
                 : "Ubah data kredensial untuk pengguna ini."}
@@ -183,12 +187,12 @@ export function UsersClient({ initialUsers }: { initialUsers: UserData[] }) {
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4 pt-2">
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300" htmlFor="displayName">
+              <label className="text-xs font-medium text-foreground" htmlFor="displayName">
                 Display Name
               </label>
               <Input
                 id="displayName"
-                className="bg-white/50 dark:bg-zinc-950/50 border-zinc-200 focus-visible:ring-violet-600 focus-visible:border-violet-600 transition-all text-sm h-9"
+                className="bg-background border border-input focus-visible:ring-ring/20 focus-visible:border-ring transition-all text-sm h-9 rounded-md"
                 value={form.displayName}
                 onChange={(e) => setForm({ ...form, displayName: e.target.value })}
                 required
@@ -196,13 +200,13 @@ export function UsersClient({ initialUsers }: { initialUsers: UserData[] }) {
               />
             </div>
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300" htmlFor="email">
+              <label className="text-xs font-medium text-foreground" htmlFor="email">
                 Email
               </label>
               <Input
                 id="email"
                 type="email"
-                className="bg-white/50 dark:bg-zinc-950/50 border-zinc-200 focus-visible:ring-violet-600 focus-visible:border-violet-600 transition-all text-sm h-9"
+                className="bg-background border border-input focus-visible:ring-ring/20 focus-visible:border-ring transition-all text-sm h-9 rounded-md"
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
                 required
@@ -210,13 +214,13 @@ export function UsersClient({ initialUsers }: { initialUsers: UserData[] }) {
               />
             </div>
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300" htmlFor="password">
+              <label className="text-xs font-medium text-foreground" htmlFor="password">
                 {dialogMode === "create" ? "Password" : "Password (kosongkan jika tidak diubah)"}
               </label>
               <Input
                 id="password"
                 type="password"
-                className="bg-white/50 dark:bg-zinc-950/50 border-zinc-200 focus-visible:ring-violet-600 focus-visible:border-violet-600 transition-all text-sm h-9"
+                className="bg-background border border-input focus-visible:ring-ring/20 focus-visible:border-ring transition-all text-sm h-9 rounded-md"
                 value={form.password}
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
                 required={dialogMode === "create"}
@@ -224,25 +228,24 @@ export function UsersClient({ initialUsers }: { initialUsers: UserData[] }) {
               />
             </div>
             {formError ? (
-              <div className="flex items-center gap-2 rounded-lg bg-destructive/10 p-3 text-xs text-destructive">
+              <div className="flex items-center gap-2 rounded-md bg-destructive/10 p-3 text-xs text-destructive">
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 <p className="font-medium">{formError}</p>
               </div>
             ) : null}
-            <DialogFooter className="gap-2 sm:gap-0 pt-2 border-t border-zinc-100 dark:border-zinc-800">
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={closeDialog}
-                disabled={formPending}
-                className="text-xs h-9"
-              >
-                Batal
-              </Button>
+            <DialogFooter className="gap-2 sm:gap-0 pt-4 border-t border-border">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={closeDialog}
+              disabled={formPending}
+            >
+              Batal
+            </Button>
               <Button
                 type="submit"
                 disabled={formPending}
-                className="bg-violet-600 hover:bg-violet-700 text-white shadow-md shadow-violet-600/10 text-xs h-9"
               >
                 {formPending ? (
                   <>

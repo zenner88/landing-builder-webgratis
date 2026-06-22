@@ -14,12 +14,8 @@ export function LogoutButton({ isMobile }: LogoutButtonProps) {
     <Button
       type="button"
       variant="ghost"
-      size={isMobile ? "icon" : "sm"}
-      className={cn(
-        isMobile 
-          ? "h-8 w-8 text-zinc-500 hover:text-destructive dark:text-zinc-400" 
-          : "w-full justify-start text-zinc-600 dark:text-zinc-400 hover:bg-destructive/10 hover:text-destructive transition-colors"
-      )}
+      size={isMobile ? "icon-sm" : "sm"}
+      className={cn(!isMobile && "w-full justify-start")}
       onClick={async () => {
         await api("/api/auth", { method: "DELETE" });
         window.location.href = "/admin/login";

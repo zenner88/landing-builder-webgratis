@@ -32,6 +32,10 @@ export async function listAssets() {
     }));
 }
 
+export async function deleteAsset(key: string) {
+  await storage.deleteFile(key);
+}
+
 export async function uploadAssets(formData: FormData) {
   const files = Array.from(formData.values()).filter(
     (entry): entry is File => entry instanceof File && entry.size > 0

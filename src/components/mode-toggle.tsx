@@ -15,10 +15,10 @@ export function ModeToggle() {
 
   if (!mounted) {
     return (
-      <div className="grid grid-cols-3 gap-1 p-1 bg-zinc-100 dark:bg-zinc-900 rounded-lg">
-        <div className="h-8 rounded-md bg-zinc-200/50 dark:bg-zinc-800/50 animate-pulse" />
-        <div className="h-8 rounded-md bg-zinc-200/50 dark:bg-zinc-800/50 animate-pulse" />
-        <div className="h-8 rounded-md bg-zinc-200/50 dark:bg-zinc-800/50 animate-pulse" />
+      <div className="grid grid-cols-3 gap-1 p-1 bg-muted/60 border border-border/50 rounded-xl">
+        <div className="h-8 rounded-lg bg-muted/50 animate-pulse" />
+        <div className="h-8 rounded-lg bg-muted/50 animate-pulse" />
+        <div className="h-8 rounded-lg bg-muted/50 animate-pulse" />
       </div>
     );
   }
@@ -30,7 +30,7 @@ export function ModeToggle() {
   ];
 
   return (
-    <div className="grid grid-cols-3 gap-1 p-1 bg-zinc-100/80 dark:bg-zinc-900/80 border border-zinc-200/30 dark:border-zinc-800/40 rounded-lg">
+    <div className="grid grid-cols-3 gap-1 p-1 bg-muted/60 border border-border/50 rounded-xl">
       {options.map((opt) => {
         const Icon = opt.icon;
         const isActive = theme === opt.value;
@@ -39,15 +39,15 @@ export function ModeToggle() {
             key={opt.value}
             onClick={() => setTheme(opt.value)}
             className={cn(
-              "flex flex-col items-center justify-center gap-1 py-1.5 rounded-md transition-all text-[10px] font-medium cursor-pointer relative",
+              "flex items-center justify-center py-2 px-3 rounded-lg transition-all border cursor-pointer",
               isActive
-                ? "bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 shadow-sm border border-zinc-200/40 dark:border-zinc-800/50"
-                : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 hover:bg-zinc-200/40 dark:hover:bg-zinc-800/40"
+                ? "bg-background text-foreground shadow-xs border-border"
+                : "text-muted-foreground hover:text-foreground hover:bg-muted border-transparent"
             )}
             title={`${opt.label} Mode`}
           >
-            <Icon className="h-3.5 w-3.5 shrink-0" />
-            <span className="text-[9px]">{opt.label}</span>
+            <Icon className="h-4 w-4 shrink-0" />
+            <span className="sr-only">{opt.label}</span>
           </button>
         );
       })}
