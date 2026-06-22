@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, readdir, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
+import * as storage from "@/backend/utils/storage";
 
 const UPLOAD_DIR = path.join(process.cwd(), "public", "uploads");
 const ALLOWED_EXTENSIONS = new Set([
@@ -21,38 +21,14 @@ function sanitizeBaseName(name: string) {
     .slice(0, 60);
 }
 
-async function ensureUploadDir() {
-  await mkdir(UPLOAD_DIR, { recursive: true });
-}
-
 export async function listAssets() {
-  await ensureUploadDir();
-
-  const entries = await readdir(UPLOAD_DIR, { withFileTypes: true });
-  const files = await Promise.all(
-    entries
-      .filter((entry) => entry.isFile())
-      .map(async (entry) => {
-        const extension = path.extname(entry.name).toLowerCase();
-        if (!ALLOWED_EXTENSIONS.has(extension)) return null;
-
-        const fullPath = path.join(UPLOAD_DIR, entry.name);
-        const fileStat = await stat(fullPath);
-        return {
-          src: `/uploads/${entry.name}`,
-          type: "image",
-          name: entry.name,
-          updatedAt: fileStat.mtimeMs,
-        };
-      })
-  );
+  const files = await storage.listFiles(UPLOAD_DIR, ALLOWED_EXTENSIONS);
 
   return files
-    .filter((file): file is NonNullable<typeof file> => Boolean(file))
-    .sort((a, b) => b.updatedAt - a.updatedAt)
+    .sort((a, b) => b.mtimeMs - a.mtimeMs)
     .map((file) => ({
-      src: file.src,
-      type: file.type,
+      src: `/uploads/${file.name}`,
+      type: "image",
       name: file.name,
     }));
 }
@@ -63,8 +39,6 @@ export async function uploadAssets(formData: FormData) {
   );
 
   if (!files.length) return null;
-
-  await ensureUploadDir();
 
   const uploaded = await Promise.all(
     files.map(async (entry) => {
@@ -78,7 +52,7 @@ export async function uploadAssets(formData: FormData) {
       const outputPath = path.join(UPLOAD_DIR, filename);
       const buffer = Buffer.from(await entry.arrayBuffer());
 
-      await writeFile(outputPath, buffer);
+      await storage.writeFile(outputPath, buffer);
 
       return {
         src: `/uploads/${filename}`,

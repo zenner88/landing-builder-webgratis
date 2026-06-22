@@ -4,7 +4,8 @@
 src/backend/
 ├── utils/
 │   ├── prisma.ts              Prisma client singleton
-│   └── auth.ts                JWT sign/verify, session cookie helpers
+│   ├── auth.ts                JWT sign/verify, session cookie helpers
+│   └── storage.ts             File system abstraction (read/write/list)
 │
 └── modules/
     ├── auth/
@@ -27,7 +28,8 @@ API Route (route.ts)
 
 - **Service cannot import another Service directly** — orchestration should stay at the route layer
 - **Repository hanya pure data access** — no business logic, no validation
-- **Utility hanya shared concern** — prisma client, auth helpers
+- **Utility hanya shared concern** — prisma client, auth helpers, storage abstraction
+- **Semua file I/O lewat storage utility** — never import `fs/promises` langsung di module
 
 ## Rules
 
