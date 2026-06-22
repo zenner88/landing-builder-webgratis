@@ -15,16 +15,15 @@ const THEMES = [
   { folder: "tailblocks", label: "Tailblocks" },
 ];
 
-const THEME_PREVIEW = (name: string) =>
-  `data:image/svg+xml,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><rect width="48" height="48" fill="%23f0f0f0" rx="4"/><text x="24" y="24" text-anchor="middle" dominant-baseline="central" font-size="8" fill="%23999" font-family="sans-serif">${name}</text></svg>`
-  )}`;
-
 const CANVAS_STYLE_COPY_ATTR = "data-canvas-style-copy";
 
 type Props = { pageId: string; slug: string; hideHeader?: boolean };
 type ThemeComponent = { folder: string; source: string };
+type AssetItem = { src: string; type?: string; name?: string };
 type GrapesEditorInstance = {
+  AssetManager: {
+    add: (assets: AssetItem[] | AssetItem | string) => void;
+  };
   BlockManager: {
     add: (
       id: string,
@@ -32,17 +31,48 @@ type GrapesEditorInstance = {
         label: string;
         content: string;
         category: string;
-        media: string;
+        media?: string;
       }
     ) => void;
   };
   Canvas: { getDocument: () => Document | null };
+  Panels: {
+    addButton: (
+      panelId: string,
+      button: {
+        id: string;
+        className?: string;
+        label?: string;
+        command: string;
+        attributes?: Record<string, string>;
+      }
+    ) => void;
+  };
+  Commands: {
+    add: (
+      id: string,
+      command: {
+        run: (editor: GrapesEditorInstance) => void;
+      }
+    ) => void;
+  };
   destroy: () => void;
   getComponents: () => unknown;
   getCss: () => string;
   getHtml: () => string;
+  getSelected: () => {
+    get: (key: string) => string | undefined;
+    set: (key: string, value: string) => void;
+  } | null;
   getStyle: () => unknown;
-  on: (event: string, callback: () => void) => void;
+  on: (event: string, callback: (...args: unknown[]) => void) => void;
+  runCommand: (
+    id: string,
+    options?: {
+      target?: ReturnType<GrapesEditorInstance["getSelected"]>;
+      types?: string[];
+    }
+  ) => void;
   setComponents: (value: string | unknown) => void;
   setStyle: (value: string | unknown) => void;
 };
@@ -53,6 +83,38 @@ function getCanvasStylesheets() {
   )
     .map((node) => node.href)
     .filter(Boolean);
+}
+
+function escapeHtml(text: string) {
+  return text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function renderBlockLabel(name: string) {
+  const safeName = escapeHtml(name);
+  return `
+    <div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 4px;text-align:center;">
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 64 64"
+        width="64"
+        height="64"
+        aria-hidden="true"
+        style="display:block;width:64px;height:64px;border:1px solid rgba(255,255,255,0.12);border-radius:8px;background:#f3f4f6;"
+      >
+        <rect x="0" y="0" width="64" height="64" rx="8" fill="#f3f4f6" />
+        <rect x="8" y="10" width="48" height="10" rx="3" fill="#d1d5db" />
+        <rect x="8" y="26" width="34" height="6" rx="3" fill="#9ca3af" />
+        <rect x="8" y="36" width="48" height="6" rx="3" fill="#d1d5db" />
+        <rect x="8" y="48" width="24" height="6" rx="3" fill="#9ca3af" />
+      </svg>
+      <span style="display:block;font-size:12px;line-height:1.2;white-space:normal;">${safeName}</span>
+    </div>
+  `;
 }
 
 function syncCanvasStyles(editor: {
@@ -135,19 +197,61 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
     (async () => {
       const grapesjs = (await import("grapesjs")).default;
       if (cancelled || !containerRef.current) return;
+      const existingAssets = await fetch("/api/assets", { cache: "no-store" })
+        .then((response) => (response.ok ? response.json() : { data: [] }))
+        .then((data: { data?: AssetItem[] }) => data.data ?? [])
+        .catch(() => [] as AssetItem[]);
 
       const editor = grapesjs.init({
         container: containerRef.current,
         height: "100%",
         storageManager: false,
         undoManager: { trackSelection: true },
+        assetManager: {
+          assets: existingAssets,
+          upload: "/api/assets",
+          uploadName: "files",
+          autoAdd: true,
+          multiUpload: true,
+          showUrlInput: true,
+        },
         canvas: {
           styles: getCanvasStylesheets(),
         },
       }) as GrapesEditorInstance;
 
+      editor.Commands.add("custom:open-assets", {
+        run(currentEditor) {
+          const selected = currentEditor.getSelected();
+          currentEditor.runCommand("open-assets", {
+            target: selected ?? undefined,
+            types: ["image"],
+          });
+        },
+      });
+
+      editor.Panels.addButton("options", {
+        id: "open-assets",
+        label: "Assets",
+        command: "custom:open-assets",
+        attributes: {
+          title: "Assets",
+        },
+      });
+
       editor.on("load", () => {
         syncCanvasStyles(editor);
+      });
+
+      editor.on("asset:upload:response", (response: unknown) => {
+        const payload =
+          response && typeof response === "object" && "data" in response
+            ? (response as { data?: AssetItem[] }).data
+            : [];
+
+        if (payload?.length) {
+          editor.AssetManager.add(payload);
+        }
       });
 
       // Load saved data
@@ -211,10 +315,9 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
               .trim();
 
             bm.add(`${theme.folder}-${c.folder}`, {
-              label: displayName,
+              label: renderBlockLabel(displayName),
               content: c.source,
               category: `${theme.label} — ${catKey}`,
-              media: THEME_PREVIEW(displayName),
             });
           });
         } catch {}
