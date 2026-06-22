@@ -1,4 +1,4 @@
-import { apiGet } from "@/lib/api";
+import { api } from "@/lib/api";
 import { PagesListClient } from "./pages-list-client";
 import { CreatePageDialog } from "./create-page-dialog";
 
@@ -13,7 +13,7 @@ type PageData = {
 };
 
 export default async function PagesList() {
-  const pages = await apiGet<PageData[]>("/api/pages");
+  const pages = await api<PageData[]>("/api/pages");
 
   return (
     <div className="space-y-6 p-6 md:p-10 max-w-7xl mx-auto w-full">

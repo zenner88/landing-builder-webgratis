@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ChevronLeft, ExternalLink } from "lucide-react";
 
-import { apiGet } from "@/lib/api";
+import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { PageActions } from "./editor-shell";
@@ -26,7 +26,7 @@ export default async function EditPage({
 
   let page: PageData;
   try {
-    page = await apiGet<PageData>(`/api/pages/${id}`);
+    page = await api<PageData>(`/api/pages/${id}`);
   } catch {
     notFound();
   }

@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Globe, AlertCircle, Loader2, Plus } from "lucide-react";
 
+import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -58,24 +59,14 @@ export function CreatePageDialog({ triggerClassName }: { triggerClassName?: stri
 
     setPending(true);
     try {
-      const res = await fetch("/api/pages", {
+      const data = await api<{ id: string }>("/api/pages", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: title.trim(), slug: effectiveSlug }),
+        body: { title: title.trim(), slug: effectiveSlug },
       });
-
-      if (!res.ok) {
-        const data = (await res.json().catch(() => ({}))) as { error?: string };
-        setError(data.error ?? "Gagal membuat page");
-        setPending(false);
-        return;
-      }
-
-      const data = (await res.json()) as { id: string };
       setOpen(false);
       router.push(`/admin/pages/${data.id}/edit`);
-    } catch {
-      setError("Network error");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Gagal membuat page");
       setPending(false);
     }
   }

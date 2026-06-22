@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
 
+import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 
 export function DeletePageButton({ id, title }: { id: string; title: string }) {
@@ -18,13 +19,12 @@ export function DeletePageButton({ id, title }: { id: string; title: string }) {
 
     setError(null);
     startTransition(async () => {
-      const res = await fetch(`/api/pages/${id}`, { method: "DELETE" });
-      if (!res.ok) {
-        const data = (await res.json().catch(() => ({}))) as { error?: string };
-        setError(data.error ?? "Gagal menghapus");
-        return;
+      try {
+        await api(`/api/pages/${id}`, { method: "DELETE" });
+        router.refresh();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Gagal menghapus");
       }
-      router.refresh();
     });
   }
 

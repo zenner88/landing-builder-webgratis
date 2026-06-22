@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 
-import { apiGet } from "@/lib/api";
+import { api } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +16,7 @@ type PublicPage = {
 
 async function loadPage(slug: string): Promise<PublicPage | null> {
   try {
-    return await apiGet<PublicPage>(`/api/pages/public/${slug}`);
+    return await api<PublicPage>(`/api/pages/public/${slug}`);
   } catch {
     return null;
   }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Globe, Layers, Edit3, ArrowRight, Calendar } from "lucide-react";
 
-import { apiGet } from "@/lib/api";
+import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { CreatePageDialog } from "./pages/create-page-dialog";
 import {
@@ -39,7 +39,7 @@ function formatDate(d: string) {
 }
 
 export default async function AdminDashboard() {
-  const stats = await apiGet<Stats>("/api/pages/stats");
+  const stats = await api<Stats>("/api/pages/stats");
 
   return (
     <div className="space-y-8 p-6 md:p-10 max-w-7xl mx-auto w-full">

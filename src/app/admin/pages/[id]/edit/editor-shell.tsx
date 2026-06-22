@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Save, Eye, EyeOff, Loader2 } from "lucide-react";
 
+import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { DestackEditor } from "./destack-editor";
@@ -21,17 +22,15 @@ export function PageActions({ id, published }: PageActionsProps) {
   function togglePublish() {
     setError(null);
     startTransition(async () => {
-      const res = await fetch(`/api/pages/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ published: !published }),
-      });
-      if (!res.ok) {
-        const data = (await res.json().catch(() => ({}))) as { error?: string };
-        setError(data.error ?? "Gagal update status");
-        return;
+      try {
+        await api(`/api/pages/${id}`, {
+          method: "PATCH",
+          body: { published: !published },
+        });
+        router.refresh();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Gagal update status");
       }
-      router.refresh();
     });
   }
 
@@ -103,15 +102,14 @@ export function EditorShell({ pageId, slug, initialHtml }: EditorShellProps) {
         if (html && html !== lastPersistedRef.current) {
           lastPersistedRef.current = html;
           setSavingState("saving");
-          const save = await fetch(`/api/pages/${pageId}`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ html }),
-          });
-          if (save.ok) {
+          try {
+            await api(`/api/pages/${pageId}`, {
+              method: "PATCH",
+              body: { html },
+            });
             setSavingState("saved");
             setLastSavedAt(new Date());
-          } else {
+          } catch {
             setSavingState("error");
           }
         }
@@ -153,12 +151,10 @@ export function EditorShell({ pageId, slug, initialHtml }: EditorShellProps) {
                 { cache: "no-store" }
               );
               const html = (await res.text()) ?? "";
-              const save = await fetch(`/api/pages/${pageId}`, {
+              await api(`/api/pages/${pageId}`, {
                 method: "PATCH",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ html }),
+                body: { html },
               });
-              if (!save.ok) throw new Error();
               lastPersistedRef.current = html;
               setSavingState("saved");
               setLastSavedAt(new Date());

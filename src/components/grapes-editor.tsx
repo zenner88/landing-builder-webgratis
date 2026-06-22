@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition, useCallback } from "react";
 import Link from "next/link";
 import { ArrowLeft, Eye, EyeOff, Loader2 } from "lucide-react";
 import "grapesjs/dist/css/grapes.min.css";
+import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 
 const THEMES = [
@@ -148,9 +149,8 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
   const [saveStatus, setSaveStatus] = useState<string>("");
 
   useEffect(() => {
-    fetch(`/api/pages/${pageId}`, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data: { published?: boolean } | null) => {
+    api<{ published?: boolean } | null>(`/api/pages/${pageId}`)
+      .then((data) => {
         if (typeof data?.published === "boolean") setPublished(data.published);
       })
       .catch(() => {});
@@ -167,16 +167,11 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
         components: JSON.stringify(editor.getComponents()),
         styles: JSON.stringify(editor.getStyle()),
       };
-      const res = await fetch(`/api/builder/grapesjs?slug=${slug}`, {
+      await api(`/api/builder/grapesjs?slug=${slug}`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
+        body: data,
       });
-      if (res.ok) {
-        setSaveStatus("Saved");
-      } else {
-        setSaveStatus("Save failed");
-      }
+      setSaveStatus("Saved");
       setTimeout(() => setSaveStatus(""), 3000);
     } catch {
       setSaveStatus("Save failed");
@@ -197,9 +192,8 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
     (async () => {
       const grapesjs = (await import("grapesjs")).default;
       if (cancelled || !containerRef.current) return;
-      const existingAssets = await fetch("/api/assets", { cache: "no-store" })
-        .then((response) => (response.ok ? response.json() : { data: [] }))
-        .then((data: { data?: AssetItem[] }) => data.data ?? [])
+      const existingAssets = await api<{ data?: AssetItem[] }>("/api/assets")
+        .then((data) => data.data ?? [])
         .catch(() => [] as AssetItem[]);
 
       const editor = grapesjs.init({
@@ -256,10 +250,8 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
 
       // Load saved data
       try {
-        const res = await fetch(`/api/builder/grapesjs?slug=${slug}`);
-        if (res.ok) {
-          const data = await res.json();
-          const hasData = data && Object.keys(data).length > 0;
+        const data = await api<Record<string, unknown>>(`/api/builder/grapesjs?slug=${slug}`);
+        const hasData = data && Object.keys(data).length > 0;
           if (hasData) {
             const html = data.html || data["gjs-html"] || "";
             const css = data.css || data["gjs-css"] || "";
@@ -286,7 +278,6 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
               editor.setStyle(css);
             }
           }
-        }
       } catch {}
 
       syncCanvasStyles(editor);
@@ -302,10 +293,9 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
 
       for (const theme of THEMES) {
         try {
-          const res = await fetch(
+          const components = await api<ThemeComponent[]>(
             `/api/builder/handle?type=theme&name=${theme.folder}`
           );
-          const components = await res.json();
 
           components.forEach((c: ThemeComponent) => {
             const catKey = c.folder.replace(/[0-9]/g, "");
@@ -341,19 +331,15 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
     setPublishedError(null);
     startPublishedTransition(async () => {
       const next = !published;
-      const res = await fetch(`/api/pages/${pageId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ published: next }),
-      });
-      if (!res.ok) {
-        const data = (await res.json().catch(() => ({}))) as {
-          error?: string;
-        };
-        setPublishedError(data.error ?? "Gagal update publish state");
-        return;
+      try {
+        await api(`/api/pages/${pageId}`, {
+          method: "PATCH",
+          body: { published: next },
+        });
+        setPublished(next);
+      } catch (err) {
+        setPublishedError(err instanceof Error ? err.message : "Gagal update publish state");
       }
-      setPublished(next);
     });
   }
 
