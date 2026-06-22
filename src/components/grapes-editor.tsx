@@ -261,18 +261,18 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
 
             if (components && components !== html) {
               try {
-                editor.setComponents(JSON.parse(components));
+                editor.setComponents(JSON.parse(components as string));
               } catch {
-                editor.setComponents(components);
+                editor.setComponents(components as string);
               }
             } else if (html) {
               editor.setComponents(html);
             }
             if (styles && styles !== css) {
               try {
-                editor.setStyle(JSON.parse(styles));
+                editor.setStyle(JSON.parse(styles as string));
               } catch {
-                editor.setStyle(styles);
+                editor.setStyle(styles as string);
               }
             } else if (css) {
               editor.setStyle(css);

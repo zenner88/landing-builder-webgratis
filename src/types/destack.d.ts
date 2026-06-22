@@ -1,3 +1,5 @@
+declare module "*.css" {}
+
 declare module "destack" {
   import type { ComponentType } from "react";
 

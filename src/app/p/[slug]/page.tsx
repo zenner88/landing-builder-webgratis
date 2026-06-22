@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 
-import { prisma } from "@/lib/prisma";
+import { api } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
@@ -9,11 +9,17 @@ type Props = {
   params: Promise<{ slug: string }>;
 };
 
+type PageData = {
+  html: string;
+  title: string;
+};
+
 async function loadPage(slug: string) {
-  return prisma.page.findUnique({
-    where: { slug },
-    select: { html: true, title: true, published: true },
-  });
+  try {
+    return await api<PageData>(`/api/pages/public/${slug}`);
+  } catch {
+    return null;
+  }
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -28,14 +34,10 @@ export default async function PublicLandingPage({ params }: Props) {
   const page = await loadPage(slug);
 
   if (!page) notFound();
-  if (!page.published) notFound();
 
   return (
     <div
       className="min-h-screen"
-      // The HTML comes from the trusted page editor (admin-only) and
-      // contains the full landing page document/body content produced by
-      // Destack. We render it verbatim.
       dangerouslySetInnerHTML={{ __html: page.html }}
     />
   );

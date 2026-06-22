@@ -5,7 +5,7 @@ src/
 ├── app/                          Next.js App Router pages & API
 │   ├── admin/                    Admin dashboard (protected by middleware)
 │   │   ├── page.tsx              Dashboard overview → api("/api/pages/stats")
-│   │   ├── pages/                Halaman management (local components here)
+│   │   ├── pages/                Page management (local components here)
 │   │   │   ├── page.tsx          Pages list → api("/api/pages")
 │   │   │   ├── create-page-dialog.tsx   "New page" modal (used by dashboard too)
 │   │   │   ├── pages-list-client.tsx   Client-side search & filter
@@ -26,7 +26,7 @@ src/
 │   └── p/[slug]/page.tsx         Public landing page renderer
 │
 ├── lib/                          Frontend utilities
-│   ├── api.ts                    api<T>(path, {method?, body?}) — fetch ke internal API
+│   ├── api.ts                    api<T>(path, {method?, body?}) — fetch to internal API
 │   └── utils.ts                  cn() — tailwind class merge
 │
 ├── components/                   Global UI components (shared across app)
@@ -44,15 +44,15 @@ src/
 
 ```
 Page/Component (server or client)
-    └── lib/api.ts → api<T>(path, {method?, body?})      fetch ke internal API
-            └── app/api/xxx/route.ts      parse body, validasi, call service
+    └── lib/api.ts → api<T>(path, {method?, body?})      fetch to internal API
+            └── app/api/xxx/route.ts      parse body, validate, call service
                     └── backend/modules/   service → repository → prisma
 ```
 
 ## Rules
 
 1. **Page TSX never queries DB directly** — always call API route via `api()`.
-2. **`lib/api.ts` untuk semua HTTP calls ke internal API** — otomatis handle base URL (server) vs relative path (client), JSON serialize, error extraction.
-3. **Local components** taroh di folder yang sama dengan `page.tsx` yang memakainya — bukan di `components/`.
-4. **Client components** (ditandai `"use client"`) — untuk interaktivitas; data awal dari server component via props.
-5. **Middleware** — hanya auth gate, no business logic.
+2. **`lib/api.ts` for all HTTP calls to internal API** — automatically handles base URL (server) vs relative path (client), JSON serialize, error extraction.
+3. **Local components** go in the same folder as the `page.tsx` that uses them — not in `components/`.
+4. **Client components** (marked `"use client"`) — for interactivity; initial data from server component via props.
+5. **Middleware** — auth gate only, no business logic.

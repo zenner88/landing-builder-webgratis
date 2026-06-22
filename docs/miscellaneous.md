@@ -1,23 +1,34 @@
 ## Command Folder
 
-`command/` berisi skrip CLI mandiri yang tidak bergantung pada kode backend (`@/` imports). Setiap skrip menggunakan `PrismaClient` langsung dari `@prisma/client`.
+`command/` contains standalone CLI scripts that don't depend on backend code (`@/` imports). Each script uses `PrismaClient` directly from `@prisma/client`.
 
-Menjalankan:
+Running:
 
 ```bash
-npm run command:<nama>
+npm run command:<name>
 ```
 
-Menambah skrip baru: buat file `.ts` di `command/`, lalu tambahkan entry di `package.json`:
+Adding a new script: create a `.ts` file in `command/`, then add an entry in `package.json`:
 
 ```json
-"command:nama-perintah": "npx tsx command/nama-perintah.ts"
+"command:command-name": "npx tsx command/command-name.ts"
 ```
 
 ## Database Migration
 
 ```bash
-npx prisma migrate dev --create-only --name "deskripsi"
+npx prisma migrate dev --name "description"
 npx prisma migrate deploy
 npx prisma generate
 ```
+
+## Type Checking
+
+Use `tsgo` (Go-native TypeScript) for type checking, not `tsc`:
+
+```bash
+npx tsgo --noEmit        # type check only
+npm run typecheck         # same as above
+```
+
+Next.js type checking is disabled in `next.config.ts` (`typescript.ignoreBuildErrors: true`) because it's handled by `tsgo --noEmit` in the `build` script.

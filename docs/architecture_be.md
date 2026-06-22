@@ -27,13 +27,13 @@ API Route (route.ts)
 ```
 
 - **Service cannot import another Service directly** — orchestration should stay at the route layer
-- **Repository hanya pure data access** — no business logic, no validation
-- **Utility hanya shared concern** — prisma client, auth helpers, storage abstraction
-- **Semua file I/O lewat storage utility** — never import `fs/promises` langsung di module
+- **Repository is pure data access** — no business logic, no validation
+- **Utility is shared concern only** — prisma client, auth helpers, storage abstraction
+- **All file I/O goes through storage utility** — never import `fs/promises` directly in a module
 
 ## Rules
 
-1. **`route.ts` hanya handle HTTP** — parse request, validasi input, call service, return response.
-2. **Service layer handle business logic** — error mapping (P2002 → 409), orchestration.
-3. **Repository layer handle data access** — Prisma queries, filesystem ops.
-4. **Never import `prisma` outside `src/backend/`** — API routes & page components harus lewat backend module.
+1. **`route.ts` handles HTTP only** — parse request, validate input, call service, return response.
+2. **Service layer handles business logic** — error mapping (P2002 → 409), orchestration.
+3. **Repository layer handles data access** — Prisma queries, filesystem ops.
+4. **Never import `prisma` outside `src/backend/`** — API routes & page components must go through backend module.
