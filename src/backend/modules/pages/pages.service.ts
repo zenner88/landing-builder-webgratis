@@ -1,10 +1,30 @@
 import { Prisma } from "@prisma/client";
 import * as pagesRepository from "./pages.repository";
 
-export async function createPage(title: string, slug: string, userId?: number) {
+export async function createPage(
+  title: string,
+  slug: string,
+  userId?: number,
+  html?: string,
+  isTemplate?: boolean,
+  description?: string,
+  thumbnail?: string
+) {
   try {
-    const data: { title: string; slug: string; userId?: number } = { title, slug };
+    const data: {
+      title: string;
+      slug: string;
+      userId?: number;
+      html?: string;
+      isTemplate?: boolean;
+      description?: string;
+      thumbnail?: string;
+    } = { title, slug };
     if (userId !== undefined) data.userId = userId;
+    if (html !== undefined) data.html = html;
+    if (isTemplate !== undefined) data.isTemplate = isTemplate;
+    if (description !== undefined) data.description = description;
+    if (thumbnail !== undefined) data.thumbnail = thumbnail;
     const page = await pagesRepository.createPage(data);
     return { data: page, status: 201 as const };
   } catch (err) {
@@ -17,6 +37,10 @@ export async function createPage(title: string, slug: string, userId?: number) {
 
 export async function getPages(userId?: number) {
   return pagesRepository.findManyPages(userId);
+}
+
+export async function getTemplates() {
+  return pagesRepository.findTemplates();
 }
 
 export async function getPageById(id: string) {
@@ -51,11 +75,22 @@ export async function getPageStats(userId?: number) {
   return { total, published, draft, recentPages };
 }
 
-export async function updatePage(id: string, title?: string, html?: string, published?: boolean) {
+export async function updatePage(
+  id: string,
+  title?: string,
+  html?: string,
+  published?: boolean,
+  isTemplate?: boolean,
+  description?: string,
+  thumbnail?: string
+) {
   const data: Prisma.PageUpdateInput = {};
   if (html !== undefined) data.html = html;
   if (published !== undefined) data.published = published;
   if (title !== undefined) data.title = title;
+  if (isTemplate !== undefined) data.isTemplate = isTemplate;
+  if (description !== undefined) data.description = description;
+  if (thumbnail !== undefined) data.thumbnail = thumbnail;
   const page = await pagesRepository.updatePage(id, data);
   return { data: page, status: 200 as const };
 }

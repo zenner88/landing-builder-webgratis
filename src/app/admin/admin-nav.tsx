@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, FileText, Globe, Users, Image, ChevronLeft, ChevronRight } from "lucide-react";
+import { LayoutDashboard, FileText, Globe, Users, Image, LayoutTemplate, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "./logout-button";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
@@ -48,6 +48,11 @@ export function AdminNav({ user, isOpen, onToggle }: AdminNavProps) {
       href: "/admin/media",
       label: "Media",
       icon: Image,
+    },
+    {
+      href: "/admin/templates",
+      label: "Templates",
+      icon: LayoutTemplate,
     },
     ...(user?.superadmin
       ? [

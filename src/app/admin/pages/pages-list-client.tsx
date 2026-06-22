@@ -2,11 +2,21 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Search, ExternalLink, Pencil, Calendar } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Search, ExternalLink, Pencil, Calendar, Copy, Loader2, LayoutTemplate } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { api } from "@/lib/api";
 import { DeletePageButton } from "./delete-page-button";
 
 type PageData = {
@@ -19,10 +29,15 @@ type PageData = {
 
 type Props = {
   initialPages: PageData[];
+  isSuperadmin?: boolean;
 };
 
-export function PagesListClient({ initialPages }: Props) {
+export function PagesListClient({ initialPages, isSuperadmin }: Props) {
+  const router = useRouter();
   const [search, setSearch] = useState("");
+  const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
+  const [templateDialog, setTemplateDialog] = useState<PageData | null>(null);
+  const [templateDesc, setTemplateDesc] = useState("");
 
   const filteredPages = initialPages.filter((p) =>
     p.title.toLowerCase().includes(search.toLowerCase()) ||
@@ -110,13 +125,96 @@ export function PagesListClient({ initialPages }: Props) {
                       <Pencil className="mr-1 h-3 w-3" /> Edit
                     </Link>
                   </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={duplicatingId === p.id}
+                    onClick={async () => {
+                      setDuplicatingId(p.id);
+                      try {
+                        const data = await api<{ id: string }>(
+                          `/api/pages/${p.id}/duplicate`,
+                          { method: "POST" }
+                        );
+                        router.push(`/admin/pages/${data.id}/edit`);
+                      } catch {
+                        setDuplicatingId(null);
+                      }
+                    }}
+                  >
+                    {duplicatingId === p.id ? (
+                      <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                    ) : (
+                      <Copy className="mr-1 h-3 w-3" />
+                    )}
+                    Duplicate
+                  </Button>
                   <DeletePageButton id={p.id} title={p.title} />
+                  {isSuperadmin && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      title="Simpan sebagai template"
+                      onClick={() => {
+                        setTemplateDialog(p);
+                        setTemplateDesc("");
+                      }}
+                    >
+                      <LayoutTemplate className="mr-1 h-3 w-3" />
+                      Template
+                    </Button>
+                  )}
                 </div>
               </div>
             ))}
           </CardContent>
         </Card>
       )}
+
+      <Dialog
+        open={!!templateDialog}
+        onOpenChange={(o) => { if (!o) setTemplateDialog(null); }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Simpan sebagai Template</DialogTitle>
+            <DialogDescription>
+              Halaman &ldquo;{templateDialog?.title}&rdquo; akan tersedia sebagai template untuk semua user.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-1.5 py-2">
+            <label className="text-xs font-medium text-foreground">Deskripsi (opsional)</label>
+            <Input
+              value={templateDesc}
+              onChange={(e) => setTemplateDesc(e.target.value)}
+              placeholder="Jelaskan template ini..."
+            />
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setTemplateDialog(null)}
+            >
+              Batal
+            </Button>
+            <Button
+              onClick={async () => {
+                if (!templateDialog) return;
+                await api(`/api/pages/${templateDialog.id}`, {
+                  method: "PATCH",
+                  body: { isTemplate: true, description: templateDesc || null },
+                });
+                setTemplateDialog(null);
+                router.refresh();
+              }}
+            >
+              Simpan
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

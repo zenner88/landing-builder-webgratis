@@ -20,15 +20,28 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
-  const body = (await request.json().catch(() => null)) as
-    | { html?: string; published?: boolean; title?: string }
-    | null;
+  const body = (await request.json().catch(() => null)) as {
+    html?: string;
+    published?: boolean;
+    title?: string;
+    isTemplate?: boolean;
+    description?: string;
+    thumbnail?: string;
+  } | null;
 
   if (!body) {
     return NextResponse.json({ error: "Invalid body" }, { status: 400 });
   }
 
-  const result = await updatePage(id, body.title, body.html, body.published);
+  const result = await updatePage(
+    id,
+    body.title,
+    body.html,
+    body.published,
+    body.isTemplate,
+    body.description,
+    body.thumbnail
+  );
   return NextResponse.json(result.data);
 }
 

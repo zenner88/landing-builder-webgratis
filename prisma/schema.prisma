@@ -31,17 +31,21 @@ model Session {
 }
 
 model Page {
-  id        String   @id @default(cuid())
-  slug      String   @unique
-  title     String
-  html      String   @default("")
-  published Boolean  @default(false)
-  userId    Int?
-  user      User?    @relation(fields: [userId], references: [id])
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  html        String   @default("")
+  published   Boolean  @default(false)
+  isTemplate  Boolean  @default(false)
+  description String?
+  thumbnail   String?
+  userId      Int?
+  user        User?    @relation(fields: [userId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
   @@index([slug])
   @@index([published])
   @@index([userId])
+  @@index([isTemplate])
 }
