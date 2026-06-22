@@ -31,13 +31,14 @@ export function DeletePageButton({ id, title }: { id: string; title: string }) {
   return (
     <Button
       type="button"
-      variant="destructive"
+      variant="ghost"
       size="sm"
+      className="h-9 px-3 text-xs text-zinc-500 hover:bg-destructive/10 hover:text-destructive dark:text-zinc-400 dark:hover:bg-destructive/20 transition-colors"
       onClick={handleDelete}
       disabled={pending}
     >
-      <Trash2 className="mr-2 h-4 w-4" />
-      {pending ? "..." : error ? "Retry" : "Delete"}
+      <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+      {pending ? "Hapus..." : error ? "Gagal" : "Hapus"}
     </Button>
   );
 }
