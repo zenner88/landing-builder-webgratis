@@ -14,7 +14,7 @@ type PageData = {
   slug: string;
   title: string;
   published: boolean;
-  updatedAt: string; // serialized Date
+  updatedAt: string | Date;
 };
 
 type Props = {
@@ -29,7 +29,7 @@ export function PagesListClient({ initialPages }: Props) {
     p.slug.toLowerCase().includes(search.toLowerCase())
   );
 
-  function formatDate(dStr: string) {
+  function formatDate(dStr: string | Date) {
     return new Date(dStr).toLocaleString("id-ID", {
       dateStyle: "medium",
       timeStyle: "short",

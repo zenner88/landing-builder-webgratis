@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Globe, Layers, Edit3, ArrowRight, Calendar } from "lucide-react";
 
-import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { CreatePageDialog } from "./pages/create-page-dialog";
 import {
@@ -12,25 +11,12 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { api } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
-type RecentPage = {
-  id: string;
-  slug: string;
-  title: string;
-  published: boolean;
-  updatedAt: string;
-};
 
-type Stats = {
-  total: number;
-  published: number;
-  draft: number;
-  recentPages: RecentPage[];
-};
-
-function formatDate(d: string) {
+function formatDate(d: Date | string) {
   return new Date(d).toLocaleDateString("id-ID", {
     day: "numeric",
     month: "short",
@@ -38,8 +24,21 @@ function formatDate(d: string) {
   });
 }
 
+type PageStats = {
+  total: number;
+  published: number;
+  draft: number;
+  recentPages: Array<{
+    id: string;
+    slug: string;
+    title: string;
+    published: boolean;
+    updatedAt: Date;
+  }>;
+};
+
 export default async function AdminDashboard() {
-  const stats = await api<Stats>("/api/pages/stats");
+  const stats = await api<PageStats>("/api/pages/stats");
 
   return (
     <div className="space-y-8 p-6 md:p-10 max-w-7xl mx-auto w-full">

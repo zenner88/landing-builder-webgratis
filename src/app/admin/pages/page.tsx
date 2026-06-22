@@ -1,6 +1,6 @@
-import { api } from "@/lib/api";
 import { PagesListClient } from "./pages-list-client";
 import { CreatePageDialog } from "./create-page-dialog";
+import { api } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +9,7 @@ type PageData = {
   slug: string;
   title: string;
   published: boolean;
-  updatedAt: string;
+  updatedAt: Date;
 };
 
 export default async function PagesList() {

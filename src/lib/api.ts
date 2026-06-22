@@ -8,11 +8,20 @@ export async function api<T>(path: string, init?: {
   body?: unknown;
   cache?: RequestCache;
 }): Promise<T> {
-  const url = typeof window === "undefined" ? `${BASE_URL}${path}` : path;
+  const isServer = typeof window === "undefined";
+  const url = isServer ? `${BASE_URL}${path}` : path;
 
   const headers: Record<string, string> = {};
   if (init?.body && !(init.body instanceof FormData)) {
     headers["Content-Type"] = "application/json";
+  }
+
+  if (isServer) {
+    try {
+      const { cookies } = await import("next/headers");
+      const cookieHeader = (await cookies()).toString();
+      if (cookieHeader) headers["Cookie"] = cookieHeader;
+    } catch {}
   }
 
   const res = await fetch(url, {

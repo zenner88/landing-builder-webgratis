@@ -39,12 +39,12 @@ export function PageActions({ id, published }: PageActionsProps) {
       {error ? <span className="text-[11px] text-destructive font-medium">{error}</span> : null}
       <Button
         type="button"
-        variant={published ? "outline" : "default"}
+        variant={published ? "ghost" : "default"}
         size="sm"
         className={cn(
           "h-9 text-xs transition-all",
           published 
-            ? "border-zinc-800 text-zinc-300 hover:bg-zinc-900 hover:text-white" 
+            ? "border border-zinc-800 text-zinc-300 hover:bg-zinc-900 hover:text-white" 
             : "bg-violet-600 hover:bg-violet-700 text-white shadow-md shadow-violet-600/10"
         )}
         onClick={togglePublish}

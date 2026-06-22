@@ -3,15 +3,8 @@ import { UsersClient } from "./users-client";
 
 export const dynamic = "force-dynamic";
 
-type UserData = {
-  id: number;
-  displayName: string;
-  email: string;
-  superadmin: boolean;
-  createdAt: string;
-};
-
 export default async function UsersPage() {
+  type UserData = { id: number; displayName: string; email: string; superadmin: boolean; createdAt: string };
   const users = await api<UserData[]>("/api/users");
 
   return (

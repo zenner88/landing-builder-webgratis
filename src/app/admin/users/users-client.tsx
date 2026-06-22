@@ -20,7 +20,7 @@ type UserData = {
   displayName: string;
   email: string;
   superadmin: boolean;
-  createdAt: string;
+  createdAt: string | Date;
 };
 
 type DialogMode = "create" | "edit" | null;
