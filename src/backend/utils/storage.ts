@@ -1,38 +1,95 @@
-import { mkdir, readdir, stat, writeFile as fsWriteFile } from "node:fs/promises";
-import path from "node:path";
+import {
+  PutObjectCommand,
+  ListObjectsV2Command,
+  DeleteObjectCommand,
+  GetObjectCommand,
+  NoSuchKey,
+} from "@aws-sdk/client-s3";
+import { s3, getBucket } from "./minio";
 
-export async function ensureDir(dir: string) {
-  await mkdir(dir, { recursive: true });
+function getContentType(filename: string): string {
+  const ext = filename.split(".").pop()?.toLowerCase();
+  const map: Record<string, string> = {
+    jpg: "image/jpeg",
+    jpeg: "image/jpeg",
+    png: "image/png",
+    gif: "image/gif",
+    webp: "image/webp",
+    svg: "image/svg+xml",
+    avif: "image/avif",
+  };
+  return map[ext ?? ""] ?? "application/octet-stream";
 }
 
-export async function writeFile(filePath: string, buffer: Buffer) {
-  await ensureDir(path.dirname(filePath));
-  await fsWriteFile(filePath, buffer);
-}
-
-export async function listFiles(dir: string, extensionFilter?: Set<string>) {
-  await ensureDir(dir);
-
-  const entries = await readdir(dir, { withFileTypes: true });
-  const files = await Promise.all(
-    entries
-      .filter((entry) => entry.isFile())
-      .map(async (entry) => {
-        if (extensionFilter && !extensionFilter.has(path.extname(entry.name).toLowerCase())) {
-          return null;
-        }
-
-        const fullPath = path.join(dir, entry.name);
-        const fileStat = await stat(fullPath);
-
-        return {
-          name: entry.name,
-          path: fullPath,
-          size: fileStat.size,
-          mtimeMs: fileStat.mtimeMs,
-        };
-      })
+export async function writeFile(key: string, buffer: Buffer) {
+  const bucket = getBucket();
+  await s3.send(
+    new PutObjectCommand({
+      Bucket: bucket,
+      Key: key,
+      Body: buffer,
+      ContentType: getContentType(key),
+    })
   );
+}
 
-  return files.filter((f): f is NonNullable<typeof f> => Boolean(f));
+export async function listFiles(prefix?: string, extensionFilter?: Set<string>) {
+  const bucket = getBucket();
+  const command = new ListObjectsV2Command({
+    Bucket: bucket,
+    Prefix: prefix,
+  });
+
+  const { Contents } = await s3.send(command);
+  if (!Contents) return [];
+
+  return Contents.map((obj) => {
+    const name = obj.Key ?? "";
+    const ext = "." + name.split(".").pop()?.toLowerCase();
+
+    if (extensionFilter && !extensionFilter.has(ext)) return null;
+
+    return {
+      name,
+      path: name,
+      size: obj.Size ?? 0,
+      mtimeMs: obj.LastModified?.getTime() ?? 0,
+    };
+  }).filter((f): f is NonNullable<typeof f> => Boolean(f));
+}
+
+export async function deleteFile(key: string) {
+  const bucket = getBucket();
+  await s3.send(
+    new DeleteObjectCommand({
+      Bucket: bucket,
+      Key: key,
+    })
+  );
+}
+
+export async function getFile(key: string): Promise<{
+  buffer: Buffer;
+  contentType: string;
+} | null> {
+  const bucket = getBucket();
+  try {
+    const { Body, ContentType } = await s3.send(
+      new GetObjectCommand({
+        Bucket: bucket,
+        Key: key,
+      })
+    );
+
+    if (!Body) return null;
+
+    const bytes = await Body.transformToByteArray();
+    return {
+      buffer: Buffer.from(bytes),
+      contentType: ContentType ?? getContentType(key),
+    };
+  } catch (err) {
+    if (err instanceof NoSuchKey) return null;
+    throw err;
+  }
 }
