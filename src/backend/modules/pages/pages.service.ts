@@ -1,9 +1,11 @@
 import { Prisma } from "@prisma/client";
 import * as pagesRepository from "./pages.repository";
 
-export async function createPage(title: string, slug: string) {
+export async function createPage(title: string, slug: string, userId?: number) {
   try {
-    const page = await pagesRepository.createPage({ title, slug });
+    const data: { title: string; slug: string; userId?: number } = { title, slug };
+    if (userId !== undefined) data.userId = userId;
+    const page = await pagesRepository.createPage(data);
     return { data: page, status: 201 as const };
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {

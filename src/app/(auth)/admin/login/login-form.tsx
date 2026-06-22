@@ -2,13 +2,14 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Lock, Loader2, AlertCircle } from "lucide-react";
+import { Mail, Lock, Loader2, AlertCircle } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
 export function LoginForm({ next }: { next: string }) {
   const router = useRouter();
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -22,7 +23,7 @@ export function LoginForm({ next }: { next: string }) {
       const res = await fetch("/api/auth", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password, next }),
+        body: JSON.stringify({ email, password, next }),
         redirect: "manual",
       });
 
@@ -33,7 +34,7 @@ export function LoginForm({ next }: { next: string }) {
       }
 
       const data = (await res.json().catch(() => ({}))) as { error?: string };
-      setError(data.error ?? "Password salah, silakan coba lagi.");
+      setError(data.error ?? "Email atau password salah.");
     } catch {
       setError("Kesalahan jaringan, periksa koneksi Anda.");
     } finally {
@@ -54,14 +55,34 @@ export function LoginForm({ next }: { next: string }) {
         </div>
         <CardTitle className="text-2xl font-bold tracking-tight">Admin Login</CardTitle>
         <CardDescription className="text-zinc-500 dark:text-zinc-400">
-          Masukkan password untuk mengakses konsol administrator.
+          Masukkan email dan password untuk mengakses konsol administrator.
         </CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-75" htmlFor="password">
-              Password Keamanan
+            <label className="text-sm font-medium leading-none" htmlFor="email">
+              Email
+            </label>
+            <div className="relative">
+              <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+              <Input
+                id="email"
+                name="email"
+                type="email"
+                placeholder="superadmin@gmail.com"
+                autoComplete="email"
+                className="bg-white/50 dark:bg-zinc-950/50 border-zinc-200 focus-visible:ring-violet-600 focus-visible:border-violet-600 transition-all pl-10"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                disabled={pending}
+              />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <label className="text-sm font-medium leading-none" htmlFor="password">
+              Password
             </label>
             <Input
               id="password"
@@ -82,9 +103,9 @@ export function LoginForm({ next }: { next: string }) {
               <p className="font-medium">{error}</p>
             </div>
           ) : null}
-          <Button 
-            type="submit" 
-            className="w-full bg-violet-600 hover:bg-violet-700 text-white shadow-lg shadow-violet-600/20 transition-all" 
+          <Button
+            type="submit"
+            className="w-full bg-violet-600 hover:bg-violet-700 text-white shadow-lg shadow-violet-600/20 transition-all"
             disabled={pending}
           >
             {pending ? (

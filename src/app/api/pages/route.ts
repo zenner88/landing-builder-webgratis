@@ -1,15 +1,19 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { getCurrentSession } from "@/backend/utils/auth";
 import { createPage } from "@/backend/modules/pages/pages.service";
 import { findManyPages } from "@/backend/modules/pages/pages.repository";
 
 const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/;
 
 export async function GET() {
-  const pages = await findManyPages();
+  const session = await getCurrentSession();
+  const userId = session?.superadmin ? undefined : session?.userId;
+  const pages = await findManyPages(userId);
   return NextResponse.json(pages);
 }
 
 export async function POST(request: NextRequest) {
+  const session = await getCurrentSession();
   const body = (await request.json().catch(() => null)) as
     | { title?: string; slug?: string }
     | null;
@@ -30,7 +34,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const result = await createPage(title, slug);
+  const result = await createPage(title, slug, session?.userId);
 
   if ("error" in result) {
     return NextResponse.json({ error: result.error }, { status: result.status });

@@ -4,7 +4,6 @@ import { SESSION_COOKIE_NAME, verifySessionToken } from "@/backend/utils/auth";
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Public paths: landing page renderer, login page, destack assets & data api
   const isLoginPage = pathname === "/admin/login";
   const isAuthApi = pathname.startsWith("/api/auth");
   const isDestackApi = pathname.startsWith("/api/builder");
@@ -14,8 +13,7 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // Everything under /admin requires a valid session
-  if (pathname.startsWith("/admin")) {
+  if (pathname.startsWith("/admin") || pathname.startsWith("/api/users")) {
     const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
     if (!token || !(await verifySessionToken(token))) {
       const loginUrl = new URL("/admin/login", request.url);
@@ -28,6 +26,6 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/p/:path*"],
+  matcher: ["/admin/:path*", "/p/:path*", "/api/users/:path*"],
   runtime: "nodejs",
 };

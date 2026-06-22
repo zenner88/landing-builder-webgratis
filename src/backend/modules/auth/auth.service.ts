@@ -1,23 +1,31 @@
-import { createSessionToken, sessionCookieAttributes } from "@/backend/utils/auth";
+import { prisma } from "@/backend/utils/prisma";
+import { verifyPassword, createSession, destroySession, getCurrentSession } from "@/backend/utils/auth";
 
-export async function login(password: string) {
-  const adminPassword = process.env.ADMIN_PASSWORD;
+export async function login(email: string, password: string) {
+  const user = await prisma.user.findUnique({ where: { email } });
 
-  if (!adminPassword) {
-    return { error: "ADMIN_PASSWORD not configured", status: 500 as const };
+  if (!user) {
+    return { error: "Invalid email or password", status: 401 as const };
   }
 
-  if (!password || password !== adminPassword) {
-    return { error: "Invalid password", status: 401 as const };
+  if (!verifyPassword(password, user.passwordHash)) {
+    return { error: "Invalid email or password", status: 401 as const };
   }
 
-  const token = await createSessionToken();
-  const { name, options } = sessionCookieAttributes();
-
-  return { token, cookieName: name, cookieOptions: options };
+  try {
+    const session = await createSession(user.id);
+    return { ...session, user: { id: user.id, superadmin: user.superadmin, displayName: user.displayName, email: user.email } };
+  } catch {
+    return { error: "Failed to create session", status: 500 as const };
+  }
 }
 
-export async function logout() {
-  const { name, options } = sessionCookieAttributes();
+export async function logout(token: string) {
+  await destroySession(token);
+  const { name, options } = await import("@/backend/utils/auth").then((m) =>
+    m.sessionCookieAttributes()
+  );
   return { cookieName: name, cookieOptions: { ...options, maxAge: 0 } };
 }
+
+export { getCurrentSession };

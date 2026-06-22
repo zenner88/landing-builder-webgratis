@@ -1,14 +1,39 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, FileText, Globe } from "lucide-react";
+import { LayoutDashboard, FileText, Globe, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "./logout-button";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import { api } from "@/lib/api";
+
+type CurrentUser = {
+  userId: number;
+  superadmin: boolean;
+  displayName: string;
+  email: string;
+};
 
 export function AdminNav() {
   const pathname = usePathname();
+  const [user, setUser] = useState<CurrentUser | null>(null);
+
+  useEffect(() => {
+    api<CurrentUser>("/api/auth/me")
+      .then(setUser)
+      .catch(() => setUser(null));
+  }, []);
+
+  const initials = user
+    ? user.displayName
+        .split(" ")
+        .map((w) => w[0])
+        .join("")
+        .toUpperCase()
+        .slice(0, 2)
+    : "AD";
 
   const menuItems = [
     {
@@ -21,11 +46,19 @@ export function AdminNav() {
       label: "Pages",
       icon: FileText,
     },
+    ...(user?.superadmin
+      ? [
+          {
+            href: "/admin/users",
+            label: "Users",
+            icon: Users,
+          },
+        ]
+      : []),
   ];
 
   return (
     <aside className="hidden w-64 shrink-0 border-r border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/50 md:flex md:flex-col">
-      {/* Brand Header */}
       <div className="h-16 flex items-center px-6 border-b border-zinc-200 dark:border-zinc-800 gap-2.5">
         <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-600 text-white shadow-md shadow-violet-600/10 shrink-0">
           <Globe className="h-4.5 w-4.5" />
@@ -40,7 +73,6 @@ export function AdminNav() {
         </div>
       </div>
 
-      {/* Nav Section */}
       <nav className="flex-1 space-y-1 p-4">
         {menuItems.map((item) => {
           const isActive = pathname ? (pathname === item.href || (item.href !== "/admin" && pathname.startsWith(item.href))) : false;
@@ -69,24 +101,31 @@ export function AdminNav() {
         })}
       </nav>
 
-      {/* Bottom Profile Popover */}
       <div className="border-t border-zinc-200 dark:border-zinc-800 p-4 bg-zinc-50/80 dark:bg-zinc-950/80">
         <Popover>
           <PopoverTrigger asChild>
             <button className="flex items-center gap-3 px-2 py-1.5 hover:bg-zinc-200/50 dark:hover:bg-zinc-900/50 rounded-lg cursor-pointer transition-all w-full text-left focus:outline-none focus:ring-1 focus:ring-violet-600">
               <div className="flex h-9 w-9 items-center justify-center rounded-full bg-violet-100 dark:bg-violet-900/30 text-violet-600 dark:text-violet-400 font-semibold text-sm shrink-0 border border-violet-200/50 dark:border-violet-800/30">
-                AD
+                {initials}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-semibold text-zinc-900 dark:text-white truncate">Administrator</p>
-                <p className="text-[10px] text-zinc-500 truncate">admin@landingbuilder.com</p>
+                <p className="text-xs font-semibold text-zinc-900 dark:text-white truncate">
+                  {user?.displayName ?? "Administrator"}
+                </p>
+                <p className="text-[10px] text-zinc-500 truncate">
+                  {user?.email ?? "admin@landingbuilder.com"}
+                </p>
               </div>
             </button>
           </PopoverTrigger>
           <PopoverContent className="w-52 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 p-1.5 rounded-lg shadow-lg" align="center" side="top" sideOffset={10}>
             <div className="px-2 py-1.5 border-b border-zinc-100 dark:border-zinc-900 mb-1">
-              <p className="text-xs font-semibold text-zinc-900 dark:text-white">Admin Console</p>
-              <p className="text-[9px] text-zinc-500 truncate">Sesi aktif berjalan</p>
+              <p className="text-xs font-semibold text-zinc-900 dark:text-white">
+                {user?.displayName ?? "Admin Console"}
+              </p>
+              <p className="text-[9px] text-zinc-500 truncate">
+                {user?.superadmin ? "Superadmin" : "User"}
+              </p>
             </div>
             <LogoutButton />
           </PopoverContent>
