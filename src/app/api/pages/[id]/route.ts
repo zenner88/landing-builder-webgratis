@@ -1,7 +1,21 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { Prisma } from "@prisma/client";
+import { updatePage, deletePage } from "@/backend/modules/pages/pages.service";
+import { findPageById } from "@/backend/modules/pages/pages.repository";
 
-import { prisma } from "@/lib/prisma";
+export async function GET(
+  _request: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  const { id } = await context.params;
+  const page = await findPageById(id);
+
+  if (!page) {
+    return NextResponse.json({ error: "Page not found" }, { status: 404 });
+  }
+
+  return NextResponse.json(page);
+}
 
 export async function PATCH(
   request: NextRequest,
@@ -27,12 +41,8 @@ export async function PATCH(
     return NextResponse.json({ error: "Nothing to update" }, { status: 400 });
   }
 
-  const page = await prisma.page.update({
-    where: { id },
-    data,
-    select: { id: true, slug: true, title: true, published: true, updatedAt: true },
-  });
-  return NextResponse.json(page);
+  const result = await updatePage(id, data);
+  return NextResponse.json(result.data);
 }
 
 export async function DELETE(
@@ -40,6 +50,6 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
-  await prisma.page.delete({ where: { id } });
+  await deletePage(id);
   return NextResponse.json({ ok: true });
 }

@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/prisma";
+import { prisma } from "@/backend/utils/prisma";
 import fs from "node:fs/promises";
 import path from "node:path";
 

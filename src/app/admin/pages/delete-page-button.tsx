@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
 
+import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 
 export function DeletePageButton({ id, title }: { id: string; title: string }) {
@@ -18,26 +19,26 @@ export function DeletePageButton({ id, title }: { id: string; title: string }) {
 
     setError(null);
     startTransition(async () => {
-      const res = await fetch(`/api/pages/${id}`, { method: "DELETE" });
-      if (!res.ok) {
-        const data = (await res.json().catch(() => ({}))) as { error?: string };
-        setError(data.error ?? "Gagal menghapus");
-        return;
+      try {
+        await api(`/api/pages/${id}`, { method: "DELETE" });
+        router.refresh();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Gagal menghapus");
       }
-      router.refresh();
     });
   }
 
   return (
     <Button
       type="button"
-      variant="destructive"
+      variant="ghost"
       size="sm"
+      className="h-9 px-3 text-xs text-zinc-500 hover:bg-destructive/10 hover:text-destructive dark:text-zinc-400 dark:hover:bg-destructive/20 transition-colors"
       onClick={handleDelete}
       disabled={pending}
     >
-      <Trash2 className="mr-2 h-4 w-4" />
-      {pending ? "..." : error ? "Retry" : "Delete"}
+      <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+      {pending ? "Hapus..." : error ? "Gagal" : "Hapus"}
     </Button>
   );
 }
