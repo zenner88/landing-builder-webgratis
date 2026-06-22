@@ -6,6 +6,7 @@ import { LayoutDashboard, FileText, Globe, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "./logout-button";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import { ModeToggle } from "@/components/mode-toggle";
 
 type CurrentUser = {
   userId: number;
@@ -110,7 +111,7 @@ export function AdminNav({ user }: { user: CurrentUser | null }) {
             </button>
           </PopoverTrigger>
           <PopoverContent className="w-52 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 p-1.5 rounded-lg shadow-lg" align="center" side="top" sideOffset={10}>
-            <div className="px-2 py-1.5 border-b border-zinc-100 dark:border-zinc-900 mb-1">
+            <div className="px-2 py-1.5 border-b border-zinc-100 dark:border-zinc-900 mb-1.5">
               <p className="text-xs font-semibold text-zinc-900 dark:text-white">
                 {user?.displayName ?? "Admin Console"}
               </p>
@@ -118,7 +119,14 @@ export function AdminNav({ user }: { user: CurrentUser | null }) {
                 {user?.superadmin ? "Superadmin" : "User"}
               </p>
             </div>
-            <LogoutButton />
+            {/* Theme switcher */}
+            <div className="px-1.5 py-1 mb-1.5">
+              <p className="text-[9px] font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider mb-1 px-0.5">Tampilan</p>
+              <ModeToggle />
+            </div>
+            <div className="border-t border-zinc-100 dark:border-zinc-900 pt-1.5">
+              <LogoutButton />
+            </div>
           </PopoverContent>
         </Popover>
       </div>
