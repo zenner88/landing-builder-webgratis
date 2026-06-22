@@ -5,7 +5,8 @@ import { ChevronLeft, ExternalLink } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { EditorShell, PageActions } from "./editor-shell";
+import { PageActions } from "./editor-shell";
+import { DestackEditor } from "./destack-editor";
 
 export const dynamic = "force-dynamic";
 
@@ -49,11 +50,7 @@ export default async function EditPage({
         </div>
       </div>
       <div className="relative flex-1 overflow-hidden">
-        <EditorShell
-          pageId={page.id}
-          slug={page.slug}
-          initialHtml={page.html}
-        />
+        <DestackEditor pageId={page.id} slug={page.slug} />
       </div>
     </div>
   );

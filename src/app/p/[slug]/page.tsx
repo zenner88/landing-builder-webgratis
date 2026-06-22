@@ -16,6 +16,18 @@ async function loadPage(slug: string) {
   });
 }
 
+function renderHtml(html: string): string {
+  try {
+    const data = JSON.parse(html);
+    if (data["gjs-html"] || data.html) {
+      const css = data["gjs-css"] || data.css || "";
+      const bodyHtml = data["gjs-html"] || data.html || "";
+      return `<style>${css}</style>${bodyHtml}`;
+    }
+  } catch {}
+  return html;
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const page = await loadPage(slug);
@@ -33,10 +45,7 @@ export default async function PublicLandingPage({ params }: Props) {
   return (
     <div
       className="min-h-screen"
-      // The HTML comes from the trusted page editor (admin-only) and
-      // contains the full landing page document/body content produced by
-      // Destack. We render it verbatim.
-      dangerouslySetInnerHTML={{ __html: page.html }}
+      dangerouslySetInnerHTML={{ __html: renderHtml(page.html) }}
     />
   );
 }
