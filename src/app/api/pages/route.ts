@@ -1,14 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getCurrentSession } from "@/backend/utils/auth";
-import { createPage } from "@/backend/modules/pages/pages.service";
-import { findManyPages } from "@/backend/modules/pages/pages.repository";
+import { createPage, getPages } from "@/backend/modules/pages/pages.service";
 
 const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/;
 
 export async function GET() {
   const session = await getCurrentSession();
   const userId = session?.superadmin ? undefined : session?.userId;
-  const pages = await findManyPages(userId);
+  const pages = await getPages(userId);
   return NextResponse.json(pages);
 }
 

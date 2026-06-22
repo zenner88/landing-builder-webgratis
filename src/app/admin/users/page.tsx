@@ -1,8 +1,19 @@
+import { api } from "@/lib/api";
 import { UsersClient } from "./users-client";
 
 export const dynamic = "force-dynamic";
 
-export default function UsersPage() {
+type UserData = {
+  id: number;
+  displayName: string;
+  email: string;
+  superadmin: boolean;
+  createdAt: string;
+};
+
+export default async function UsersPage() {
+  const users = await api<UserData[]>("/api/users");
+
   return (
     <div className="space-y-6 p-6 md:p-10 max-w-7xl mx-auto w-full">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -15,7 +26,7 @@ export default function UsersPage() {
           </p>
         </div>
       </div>
-      <UsersClient />
+      <UsersClient initialUsers={users} />
     </div>
   );
 }

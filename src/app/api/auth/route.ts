@@ -1,7 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { login } from "@/backend/modules/auth/auth.service";
+import { login, logoutAllUserSessions } from "@/backend/modules/auth/auth.service";
 import { getCurrentSession, destroySession, SESSION_COOKIE_NAME, sessionCookieAttributes } from "@/backend/utils/auth";
-import { prisma } from "@/backend/utils/prisma";
 
 export async function POST(request: NextRequest) {
   const body = (await request.json().catch(() => null)) as
@@ -30,7 +29,7 @@ export async function DELETE(request: NextRequest) {
     if (token) {
       await destroySession(token);
     }
-    await prisma.session.deleteMany({ where: { userId: session.userId } });
+    await logoutAllUserSessions(session.userId);
   }
 
   const { name, options } = sessionCookieAttributes();

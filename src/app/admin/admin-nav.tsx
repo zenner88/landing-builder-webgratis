@@ -1,13 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LayoutDashboard, FileText, Globe, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "./logout-button";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
-import { api } from "@/lib/api";
 
 type CurrentUser = {
   userId: number;
@@ -16,15 +14,8 @@ type CurrentUser = {
   email: string;
 };
 
-export function AdminNav() {
+export function AdminNav({ user }: { user: CurrentUser | null }) {
   const pathname = usePathname();
-  const [user, setUser] = useState<CurrentUser | null>(null);
-
-  useEffect(() => {
-    api<CurrentUser>("/api/auth/me")
-      .then(setUser)
-      .catch(() => setUser(null));
-  }, []);
 
   const initials = user
     ? user.displayName

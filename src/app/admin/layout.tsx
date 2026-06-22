@@ -3,12 +3,15 @@ import Link from "next/link";
 import { LayoutDashboard, FileText, Globe } from "lucide-react";
 import { AdminNav } from "./admin-nav";
 import { LogoutButton } from "./logout-button";
+import { getCurrentSession } from "@/backend/utils/auth";
 
 export const metadata: Metadata = {
   title: "Admin | Landing Builder",
 };
 
-export default function AdminLayout({ children }: { children: React.ReactNode }) {
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  const user = await getCurrentSession();
+
   return (
     <div className="flex min-h-screen flex-col md:flex-row bg-zinc-50/40 dark:bg-zinc-950/20">
       {/* Mobile Top Navigation */}
@@ -40,7 +43,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       </header>
 
       {/* Sidebar navigation */}
-      <AdminNav />
+      <AdminNav user={user} />
 
       {/* Main content area */}
       <main className="flex-1 flex flex-col min-w-0 overflow-y-auto">

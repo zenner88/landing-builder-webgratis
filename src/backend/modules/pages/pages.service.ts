@@ -15,7 +15,33 @@ export async function createPage(title: string, slug: string, userId?: number) {
   }
 }
 
-export async function updatePage(id: string, data: Prisma.PageUpdateInput) {
+export async function getPages(userId?: number) {
+  return pagesRepository.findManyPages(userId);
+}
+
+export async function getPageById(id: string) {
+  return pagesRepository.findPageById(id);
+}
+
+export async function getPublicPage(slug: string) {
+  return pagesRepository.findPageBySlug(slug);
+}
+
+export async function getPageStats(userId?: number) {
+  const [total, published, draft, recentPages] = await Promise.all([
+    pagesRepository.countPages(userId),
+    pagesRepository.countPublishedPages(userId),
+    pagesRepository.countDraftPages(userId),
+    pagesRepository.findRecentPages(3, userId),
+  ]);
+  return { total, published, draft, recentPages };
+}
+
+export async function updatePage(id: string, title?: string, html?: string, published?: boolean) {
+  const data: Prisma.PageUpdateInput = {};
+  if (html !== undefined) data.html = html;
+  if (published !== undefined) data.published = published;
+  if (title !== undefined) data.title = title;
   const page = await pagesRepository.updatePage(id, data);
   return { data: page, status: 200 as const };
 }

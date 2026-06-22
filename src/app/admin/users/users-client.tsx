@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Plus, Pencil, Trash2, Loader2, AlertCircle, UserCog } from "lucide-react";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -25,32 +25,14 @@ type UserData = {
 
 type DialogMode = "create" | "edit" | null;
 
-export function UsersClient() {
-  const [users, setUsers] = useState<UserData[]>([]);
-  const [loading, setLoading] = useState(true);
+export function UsersClient({ initialUsers }: { initialUsers: UserData[] }) {
+  const [users, setUsers] = useState<UserData[]>(initialUsers);
   const [error, setError] = useState<string | null>(null);
   const [dialogMode, setDialogMode] = useState<DialogMode>(null);
   const [editUser, setEditUser] = useState<UserData | null>(null);
   const [form, setForm] = useState({ displayName: "", email: "", password: "" });
   const [formError, setFormError] = useState<string | null>(null);
   const [formPending, setFormPending] = useState(false);
-
-  async function loadUsers() {
-    try {
-      setLoading(true);
-      const data = await api<UserData[]>("/api/users");
-      setUsers(data);
-      setError(null);
-    } catch {
-      setError("Gagal memuat data users");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    loadUsers();
-  }, []);
 
   function openCreate() {
     setEditUser(null);
@@ -69,6 +51,16 @@ export function UsersClient() {
   function closeDialog() {
     setDialogMode(null);
     setEditUser(null);
+  }
+
+  async function loadUsers() {
+    try {
+      const data = await api<UserData[]>("/api/users");
+      setUsers(data);
+      setError(null);
+    } catch {
+      setError("Gagal memuat data users");
+    }
   }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
@@ -112,15 +104,6 @@ export function UsersClient() {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal menghapus user");
     }
-  }
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center py-20 text-zinc-500">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-        Memuat users...
-      </div>
-    );
   }
 
   return (

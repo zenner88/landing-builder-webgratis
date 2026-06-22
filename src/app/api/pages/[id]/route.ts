@@ -1,14 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { Prisma } from "@prisma/client";
-import { updatePage, deletePage } from "@/backend/modules/pages/pages.service";
-import { findPageById } from "@/backend/modules/pages/pages.repository";
+import { updatePage, deletePage, getPageById } from "@/backend/modules/pages/pages.service";
 
 export async function GET(
   _request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
-  const page = await findPageById(id);
+  const page = await getPageById(id);
 
   if (!page) {
     return NextResponse.json({ error: "Page not found" }, { status: 404 });
@@ -30,18 +28,7 @@ export async function PATCH(
     return NextResponse.json({ error: "Invalid body" }, { status: 400 });
   }
 
-  const data: Prisma.PageUpdateInput = {};
-  if (typeof body.html === "string") data.html = body.html;
-  if (typeof body.published === "boolean") data.published = body.published;
-  if (typeof body.title === "string" && body.title.trim().length > 0) {
-    data.title = body.title.trim();
-  }
-
-  if (Object.keys(data).length === 0) {
-    return NextResponse.json({ error: "Nothing to update" }, { status: 400 });
-  }
-
-  const result = await updatePage(id, data);
+  const result = await updatePage(id, body.title, body.html, body.published);
   return NextResponse.json(result.data);
 }
 

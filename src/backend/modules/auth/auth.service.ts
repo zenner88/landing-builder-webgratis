@@ -28,4 +28,8 @@ export async function logout(token: string) {
   return { cookieName: name, cookieOptions: { ...options, maxAge: 0 } };
 }
 
+export async function logoutAllUserSessions(userId: number) {
+  await prisma.session.deleteMany({ where: { userId } });
+}
+
 export { getCurrentSession };
