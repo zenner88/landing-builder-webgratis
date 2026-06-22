@@ -24,7 +24,21 @@ export async function getPageById(id: string) {
 }
 
 export async function getPublicPage(slug: string) {
-  return pagesRepository.findPageBySlug(slug);
+  const page = await pagesRepository.findPageBySlug(slug);
+  if (!page) return null;
+
+  let html = page.html;
+  let css = "";
+
+  try {
+    const parsed = JSON.parse(page.html);
+    if (typeof parsed === "object" && parsed !== null) {
+      html = typeof parsed.html === "string" ? parsed.html : "";
+      css = typeof parsed.css === "string" ? parsed.css : "";
+    }
+  } catch {}
+
+  return { html, css, title: page.title };
 }
 
 export async function getPageStats(userId?: number) {

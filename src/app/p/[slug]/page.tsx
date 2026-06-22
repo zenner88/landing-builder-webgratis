@@ -11,6 +11,7 @@ type Props = {
 
 type PageData = {
   html: string;
+  css: string;
   title: string;
 };
 
@@ -36,9 +37,14 @@ export default async function PublicLandingPage({ params }: Props) {
   if (!page) notFound();
 
   return (
-    <div
-      className="min-h-screen"
-      dangerouslySetInnerHTML={{ __html: page.html }}
-    />
+    <>
+      {page.css && (
+        <style dangerouslySetInnerHTML={{ __html: page.css }} />
+      )}
+      <div
+        className="min-h-screen"
+        dangerouslySetInnerHTML={{ __html: page.html }}
+      />
+    </>
   );
 }

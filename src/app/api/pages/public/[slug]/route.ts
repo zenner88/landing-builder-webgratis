@@ -12,5 +12,5 @@ export async function GET(
     return NextResponse.json({ error: "Page not found" }, { status: 404 });
   }
 
-  return NextResponse.json({ html: page.html, title: page.title });
+  return NextResponse.json({ html: page.html, css: page.css, title: page.title });
 }

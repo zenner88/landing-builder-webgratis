@@ -294,7 +294,7 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
       for (const theme of THEMES) {
         try {
           const components = await api<ThemeComponent[]>(
-            `/api/builder/handle?type=theme&name=${theme.folder}`
+            `/api/builder/themes?name=${theme.folder}`
           );
 
           components.forEach((c: ThemeComponent) => {
