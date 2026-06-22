@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { Globe, Layers, Edit3, ArrowRight, Calendar } from "lucide-react";
 
-import { prisma } from "@/lib/prisma";
+import { apiGet } from "@/lib/api";
 import { Button } from "@/components/ui/button";
-import { CreatePageDialog } from "@/components/create-page-dialog";
+import { CreatePageDialog } from "./pages/create-page-dialog";
 import {
   Card,
   CardContent,
@@ -15,8 +15,23 @@ import { Badge } from "@/components/ui/badge";
 
 export const dynamic = "force-dynamic";
 
-function formatDate(d: Date) {
-  return d.toLocaleDateString("id-ID", {
+type RecentPage = {
+  id: string;
+  slug: string;
+  title: string;
+  published: boolean;
+  updatedAt: string;
+};
+
+type Stats = {
+  total: number;
+  published: number;
+  draft: number;
+  recentPages: RecentPage[];
+};
+
+function formatDate(d: string) {
+  return new Date(d).toLocaleDateString("id-ID", {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -24,26 +39,10 @@ function formatDate(d: Date) {
 }
 
 export default async function AdminDashboard() {
-  const [total, published, draft, recentPages] = await Promise.all([
-    prisma.page.count(),
-    prisma.page.count({ where: { published: true } }),
-    prisma.page.count({ where: { published: false } }),
-    prisma.page.findMany({
-      take: 3,
-      orderBy: { updatedAt: "desc" },
-      select: {
-        id: true,
-        slug: true,
-        title: true,
-        published: true,
-        updatedAt: true,
-      },
-    }),
-  ]);
+  const stats = await apiGet<Stats>("/api/pages/stats");
 
   return (
     <div className="space-y-8 p-6 md:p-10 max-w-7xl mx-auto w-full">
-      {/* Top Welcome Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 pb-2">
         <div className="space-y-1">
           <h1 className="text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">Dashboard Overview</h1>
@@ -54,9 +53,7 @@ export default async function AdminDashboard() {
         <CreatePageDialog triggerClassName="bg-violet-600 hover:bg-violet-700 text-white shadow-md shadow-violet-600/10" />
       </div>
 
-      {/* Grid Stats Cards */}
       <div className="grid gap-6 sm:grid-cols-3">
-        {/* Total Pages */}
         <Card className="relative overflow-hidden border-zinc-200/80 dark:border-zinc-800 shadow-sm hover:shadow-md transition-shadow bg-white dark:bg-zinc-900">
           <div className="absolute top-0 left-0 w-full h-[3px] bg-indigo-500" />
           <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
@@ -66,12 +63,11 @@ export default async function AdminDashboard() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold tracking-tight text-zinc-950 dark:text-white">{total}</div>
+            <div className="text-3xl font-bold tracking-tight text-zinc-950 dark:text-white">{stats.total}</div>
             <p className="text-[10px] text-zinc-400 mt-1">Halaman yang terdaftar di database</p>
           </CardContent>
         </Card>
 
-        {/* Published Pages */}
         <Card className="relative overflow-hidden border-zinc-200/80 dark:border-zinc-800 shadow-sm hover:shadow-md transition-shadow bg-white dark:bg-zinc-900">
           <div className="absolute top-0 left-0 w-full h-[3px] bg-emerald-500" />
           <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
@@ -81,12 +77,11 @@ export default async function AdminDashboard() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold tracking-tight text-zinc-950 dark:text-white">{published}</div>
+            <div className="text-3xl font-bold tracking-tight text-zinc-950 dark:text-white">{stats.published}</div>
             <p className="text-[10px] text-zinc-400 mt-1">Halaman aktif dan dapat diakses publik</p>
           </CardContent>
         </Card>
 
-        {/* Draft Pages */}
         <Card className="relative overflow-hidden border-zinc-200/80 dark:border-zinc-800 shadow-sm hover:shadow-md transition-shadow bg-white dark:bg-zinc-900">
           <div className="absolute top-0 left-0 w-full h-[3px] bg-amber-500" />
           <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
@@ -96,14 +91,13 @@ export default async function AdminDashboard() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold tracking-tight text-zinc-950 dark:text-white">{draft}</div>
+            <div className="text-3xl font-bold tracking-tight text-zinc-950 dark:text-white">{stats.draft}</div>
             <p className="text-[10px] text-zinc-400 mt-1">Dalam proses editing / arsip</p>
           </CardContent>
         </Card>
       </div>
 
       <div className="grid gap-6 md:grid-cols-12">
-        {/* Recent Pages Section */}
         <Card className="md:col-span-8 border-zinc-200/80 dark:border-zinc-800 shadow-sm bg-white dark:bg-zinc-900">
           <CardHeader className="flex flex-row items-center justify-between pb-4">
             <div>
@@ -117,13 +111,13 @@ export default async function AdminDashboard() {
             </Button>
           </CardHeader>
           <CardContent className="px-2">
-            {recentPages.length === 0 ? (
+            {stats.recentPages.length === 0 ? (
               <div className="text-center py-10 text-sm text-zinc-500">
                 Belum ada halaman yang dibuat. Klik tombol &quot;New page&quot; untuk memulai.
               </div>
             ) : (
               <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
-                {recentPages.map((page) => (
+                {stats.recentPages.map((page) => (
                   <div key={page.id} className="flex items-center justify-between p-4 hover:bg-zinc-50/50 dark:hover:bg-zinc-900/30 rounded-lg transition-colors">
                     <div className="space-y-1">
                       <p className="text-sm font-semibold text-zinc-950 dark:text-white">{page.title}</p>
@@ -158,7 +152,6 @@ export default async function AdminDashboard() {
           </CardContent>
         </Card>
 
-        {/* Quick Links / Guide Panel */}
         <Card className="md:col-span-4 border-zinc-200/80 dark:border-zinc-800 shadow-sm bg-gradient-to-br from-white to-zinc-50/50 dark:from-zinc-950 dark:to-zinc-900/10">
           <CardHeader>
             <CardTitle className="text-lg font-bold">Panduan Ringkas</CardTitle>
@@ -169,12 +162,10 @@ export default async function AdminDashboard() {
               <span className="font-semibold text-zinc-900 dark:text-white">1. Pembuatan Halaman</span>
               <p className="leading-relaxed">Klik tombol &quot;New page&quot;, isi Judul &amp; Slug. Slug ini akan menjadi alamat publik landing page Anda.</p>
             </div>
-            
             <div className="space-y-1.5 p-3 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-100 dark:border-zinc-900">
               <span className="font-semibold text-zinc-900 dark:text-white">2. Alamat Publik</span>
               <p className="leading-relaxed">Landing page yang dipublikasikan akan mengikuti pola rute: <code className="bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 rounded text-[10px] text-zinc-900 dark:text-white font-mono">/p/[slug]</code></p>
             </div>
-
             <div className="space-y-1.5 p-3 rounded-lg bg-white dark:bg-zinc-950 border border-zinc-100 dark:border-zinc-900">
               <span className="font-semibold text-zinc-900 dark:text-white">3. Editor Visual GrapesJS</span>
               <p className="leading-relaxed">Gunakan template blok (seperti Flowbite, Tailblocks, dll.) untuk menyusun visual. Sistem secara otomatis melakukan penyimpanan.</p>

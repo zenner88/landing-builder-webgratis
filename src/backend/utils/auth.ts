@@ -1,7 +1,7 @@
 import { SignJWT, jwtVerify } from "jose";
 
 const COOKIE_NAME = "lb_admin_session";
-const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 days
+const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
 
 function getSecret(): Uint8Array {
   const password = process.env.ADMIN_PASSWORD;

@@ -83,7 +83,6 @@ export function CreatePageDialog({ triggerClassName }: { triggerClassName?: stri
   function handleOpenChange(isOpen: boolean) {
     setOpen(isOpen);
     if (!isOpen) {
-      // Reset form state on close
       setTitle("");
       setSlug("");
       setSlugTouched(false);
@@ -142,7 +141,6 @@ export function CreatePageDialog({ triggerClassName }: { triggerClassName?: stri
             />
           </div>
 
-          {/* Premium URL Preview Card */}
           <div className="rounded-lg bg-zinc-50 dark:bg-zinc-950 p-3 border border-zinc-200/50 dark:border-zinc-800 space-y-1">
             <span className="text-[9px] uppercase font-bold tracking-wider text-zinc-400 dark:text-zinc-500 block">Preview URL Publik</span>
             <div className="flex items-center gap-1.5 text-xs font-mono text-zinc-600 dark:text-zinc-400 break-all select-all">

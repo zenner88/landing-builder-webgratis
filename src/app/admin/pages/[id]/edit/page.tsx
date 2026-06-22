@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ChevronLeft, ExternalLink } from "lucide-react";
 
-import { prisma } from "@/lib/prisma";
+import { apiGet } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { PageActions } from "./editor-shell";
@@ -10,18 +10,29 @@ import { DestackEditor } from "./destack-editor";
 
 export const dynamic = "force-dynamic";
 
+type PageData = {
+  id: string;
+  slug: string;
+  title: string;
+  published: boolean;
+};
+
 export default async function EditPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const page = await prisma.page.findUnique({ where: { id } });
-  if (!page) notFound();
+
+  let page: PageData;
+  try {
+    page = await apiGet<PageData>(`/api/pages/${id}`);
+  } catch {
+    notFound();
+  }
 
   return (
     <div className="flex h-screen flex-col bg-zinc-950">
-      {/* Editor Top Bar Header */}
       <div className="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-zinc-800 bg-zinc-950 px-4 md:px-6">
         <div className="flex items-center gap-3">
           <Button asChild variant="ghost" size="sm" className="text-zinc-400 hover:text-white hover:bg-zinc-900 h-9 px-3">
@@ -61,7 +72,6 @@ export default async function EditPage({
         </div>
       </div>
 
-      {/* Editor Frame area */}
       <div className="relative flex-1 overflow-hidden bg-zinc-900">
         <DestackEditor pageId={page.id} slug={page.slug} />
       </div>

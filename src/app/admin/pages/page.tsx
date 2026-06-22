@@ -1,26 +1,19 @@
-
-import { prisma } from "@/lib/prisma";
+import { apiGet } from "@/lib/api";
 import { PagesListClient } from "./pages-list-client";
-import { CreatePageDialog } from "@/components/create-page-dialog";
+import { CreatePageDialog } from "./create-page-dialog";
 
 export const dynamic = "force-dynamic";
 
-export default async function PagesList() {
-  const pages = await prisma.page.findMany({
-    orderBy: { updatedAt: "desc" },
-    select: {
-      id: true,
-      slug: true,
-      title: true,
-      published: true,
-      updatedAt: true,
-    },
-  });
+type PageData = {
+  id: string;
+  slug: string;
+  title: string;
+  published: boolean;
+  updatedAt: string;
+};
 
-  const serializedPages = pages.map((p) => ({
-    ...p,
-    updatedAt: p.updatedAt.toISOString(),
-  }));
+export default async function PagesList() {
+  const pages = await apiGet<PageData[]>("/api/pages");
 
   return (
     <div className="space-y-6 p-6 md:p-10 max-w-7xl mx-auto w-full">
@@ -34,7 +27,7 @@ export default async function PagesList() {
         <CreatePageDialog triggerClassName="bg-violet-600 hover:bg-violet-700 text-white shadow-md shadow-violet-600/10" />
       </div>
 
-      <PagesListClient initialPages={serializedPages} />
+      <PagesListClient initialPages={pages} />
     </div>
   );
 }

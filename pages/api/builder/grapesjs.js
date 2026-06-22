@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/prisma";
+import { prisma } from "@/backend/utils/prisma";
 
 export default async function handler(req, res) {
   const slug = req.query.slug;
