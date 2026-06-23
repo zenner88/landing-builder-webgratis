@@ -23,6 +23,7 @@ ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 
 COPY --from=prod-deps /app/node_modules ./node_modules
+ENV PATH="/app/node_modules/.bin:${PATH}"
 RUN prisma --version
 COPY package.json package-lock.json* ./
 
