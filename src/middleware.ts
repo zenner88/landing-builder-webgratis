@@ -4,16 +4,18 @@ import { SESSION_COOKIE_NAME, verifySessionToken, loadActorPermissions } from "@
 import { isModuleVisible, toActor, MODULES, type ModuleId } from "@/backend/utils/permissions";
 import { db } from "@/backend/utils/kysely";
 
-const ROUTE_MODULE_MAP: ReadonlyArray<{ prefix: string; moduleId: ModuleId; superadminOnly?: boolean }> = [
+const ROUTE_MODULE_MAP: ReadonlyArray<{ prefix: string; moduleId: ModuleId }> = [
   { prefix: "/admin/pages", moduleId: MODULES.PAGES },
   { prefix: "/admin/media", moduleId: MODULES.MEDIA },
   { prefix: "/admin/templates", moduleId: MODULES.TEMPLATES },
-  { prefix: "/admin/users", moduleId: MODULES.USERS, superadminOnly: true },
-  { prefix: "/admin/groups", moduleId: MODULES.GROUPS, superadminOnly: true },
+  { prefix: "/admin/users", moduleId: MODULES.USERS },
+  { prefix: "/admin/groups", moduleId: MODULES.GROUPS },
+  { prefix: "/admin/domains", moduleId: MODULES.DOMAINS },
   { prefix: "/api/pages", moduleId: MODULES.PAGES },
   { prefix: "/api/assets", moduleId: MODULES.MEDIA },
-  { prefix: "/api/users", moduleId: MODULES.USERS, superadminOnly: true },
-  { prefix: "/api/groups", moduleId: MODULES.GROUPS, superadminOnly: true },
+  { prefix: "/api/users", moduleId: MODULES.USERS },
+  { prefix: "/api/groups", moduleId: MODULES.GROUPS },
+  { prefix: "/api/domains", moduleId: MODULES.DOMAINS },
 ];
 
 const PUBLIC_API_PREFIXES = ["/api/auth", "/api/builder", "/api/pages/public"];
@@ -79,34 +81,12 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  const user = await db
-    .selectFrom("User")
-    .select("superadmin")
-    .where("id", "=", userId)
-    .executeTakeFirst();
-  if (!user) {
-    if (pathname.startsWith("/api/")) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-    const loginUrl = new URL("/admin/login", request.url);
-    loginUrl.searchParams.set("next", pathname);
-    return NextResponse.redirect(loginUrl);
-  }
-
-  if (matched.superadminOnly && !user.superadmin) {
+  const permissions = await loadActorPermissions(userId);
+  const actor = toActor({ userId }, permissions);
+  if (!isModuleVisible(actor, matched.moduleId)) {
     return pathname.startsWith("/api/")
       ? NextResponse.json({ error: "Forbidden" }, { status: 403 })
       : NextResponse.redirect(new URL("/admin", request.url));
-  }
-
-  if (!matched.superadminOnly) {
-    const permissions = await loadActorPermissions(userId);
-    const actor = toActor({ userId, superadmin: user.superadmin }, permissions);
-    if (!isModuleVisible(actor, matched.moduleId)) {
-      return pathname.startsWith("/api/")
-        ? NextResponse.json({ error: "Forbidden" }, { status: 403 })
-        : NextResponse.redirect(new URL("/admin", request.url));
-    }
   }
 
   return NextResponse.next();
@@ -125,6 +105,8 @@ export const config = {
     "/api/users/:path*",
     "/api/groups",
     "/api/groups/:path*",
+    "/api/domains",
+    "/api/domains/:path*",
   ],
   runtime: "nodejs",
 };

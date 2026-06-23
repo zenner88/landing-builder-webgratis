@@ -84,16 +84,15 @@ export function getModuleActionPermission(
 
 export type ActorWithAccess = {
   userId: number;
-  superadmin: boolean;
   permissions: ReadonlyArray<string>;
 };
 
 export function toActor(
-  session: { userId: number; superadmin: boolean } | null,
+  session: { userId: number; superadmin?: boolean } | null,
   permissions: ReadonlyArray<string> = []
 ): ActorWithAccess | null {
   if (!session) return null;
-  return { userId: session.userId, superadmin: session.superadmin, permissions };
+  return { userId: session.userId, permissions };
 }
 
 export function canUsePermission(
@@ -101,7 +100,6 @@ export function canUsePermission(
   permission: string
 ): boolean {
   if (!actor) return false;
-  if (actor.superadmin) return true;
   return actor.permissions.includes(permission);
 }
 
@@ -128,7 +126,6 @@ export function isModuleVisible(
   moduleId: ModuleId
 ): boolean {
   if (!actor) return false;
-  if (actor.superadmin) return true;
   const moduleConfig = MODULE_VISIBILITY.find((m) => m.moduleId === moduleId);
   if (!moduleConfig) return false;
   return moduleConfig.requiredPermissions.some((p) => actor.permissions.includes(p));

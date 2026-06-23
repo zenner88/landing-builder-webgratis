@@ -52,6 +52,7 @@ export type SessionUser = {
   superadmin: boolean;
   displayName: string;
   email: string;
+  groupId: number | null;
   permissions: ReadonlyArray<string>;
 };
 
@@ -59,10 +60,10 @@ export async function loadActorPermissions(userId: number): Promise<string[]> {
   try {
     const user = await db
       .selectFrom("User")
-      .select(["id", "superadmin", "groupId"])
+      .select(["id", "groupId"])
       .where("id", "=", userId)
       .executeTakeFirst();
-    if (!user || user.superadmin || !user.groupId) return [];
+    if (!user || !user.groupId) return [];
 
     const permissions = await db
       .selectFrom("group_permissions as gp")
@@ -97,6 +98,7 @@ export async function getCurrentSession(): Promise<SessionUser | null> {
         "u.superadmin",
         "u.displayName",
         "u.email",
+        "u.groupId",
       ])
       .where("s.id", "=", sessionId)
       .executeTakeFirst();
@@ -110,6 +112,7 @@ export async function getCurrentSession(): Promise<SessionUser | null> {
       superadmin: session.superadmin,
       displayName: session.displayName,
       email: session.email,
+      groupId: session.groupId,
       permissions,
     };
   } catch {

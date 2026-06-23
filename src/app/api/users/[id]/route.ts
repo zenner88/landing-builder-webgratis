@@ -1,18 +1,18 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getCurrentSession } from "@/backend/utils/auth";
 import { updateUser, deleteUser } from "@/backend/modules/users/users.service";
-import { toActor } from "@/backend/utils/permissions";
+import { assertModuleActionPermission, MODULES, toActor } from "@/backend/utils/permissions";
 
 export async function PATCH(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   const session = await getCurrentSession();
-  const actor = toActor(session);
-  if (!actor) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  if (!actor.superadmin) {
+  const actor = toActor(session, session?.permissions ?? []);
+  if (!actor) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  try {
+    assertModuleActionPermission(actor, MODULES.USERS, "update");
+  } catch {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
@@ -27,6 +27,7 @@ export async function PATCH(
     email?: string;
     password?: string;
     groupId?: number | null;
+    domainIds?: number[];
   } | null;
 
   if (!body) {
@@ -46,11 +47,11 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> }
 ) {
   const session = await getCurrentSession();
-  const actor = toActor(session);
-  if (!actor) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  if (!actor.superadmin) {
+  const actor = toActor(session, session?.permissions ?? []);
+  if (!actor) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  try {
+    assertModuleActionPermission(actor, MODULES.USERS, "delete");
+  } catch {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

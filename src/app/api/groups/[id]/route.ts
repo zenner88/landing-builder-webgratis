@@ -1,16 +1,20 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getCurrentSession } from "@/backend/utils/auth";
 import { getGroupById, updateGroup, deleteGroup } from "@/backend/modules/groups/groups.service";
-import { toActor } from "@/backend/utils/permissions";
+import { assertModuleActionPermission, MODULES, toActor } from "@/backend/utils/permissions";
 
 export async function GET(
   _request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   const session = await getCurrentSession();
-  const actor = toActor(session);
+  const actor = toActor(session, session?.permissions ?? []);
   if (!actor) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (!actor.superadmin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  try {
+    assertModuleActionPermission(actor, MODULES.GROUPS, "view");
+  } catch {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
 
   const { id } = await context.params;
   const group = await getGroupById(Number(id));
@@ -23,9 +27,13 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   const session = await getCurrentSession();
-  const actor = toActor(session);
+  const actor = toActor(session, session?.permissions ?? []);
   if (!actor) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (!actor.superadmin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  try {
+    assertModuleActionPermission(actor, MODULES.GROUPS, "update");
+  } catch {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
 
   const { id } = await context.params;
   const body = (await request.json().catch(() => null)) as {
@@ -50,9 +58,13 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> }
 ) {
   const session = await getCurrentSession();
-  const actor = toActor(session);
+  const actor = toActor(session, session?.permissions ?? []);
   if (!actor) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (!actor.superadmin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  try {
+    assertModuleActionPermission(actor, MODULES.GROUPS, "delete");
+  } catch {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
 
   const { id } = await context.params;
   const result = await deleteGroup(Number(id));
