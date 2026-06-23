@@ -1,0 +1,31 @@
+.gjs-blocks-c {
+  flex-direction: column;
+}
+
+.gjs-block {
+  width: 100% !important;
+  margin: 6px 0 !important;
+  min-height: 0;
+  padding: 0.6em 1em;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.gjs-block__media {
+  margin-bottom: 0;
+  width: 100%;
+}
+
+.gjs-block__media img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 64/48;
+  object-fit: contain;
+  border-radius: 4px;
+}
+
+.gjs-block-label {
+  font-size: 0.75rem;
+  text-align: center;
+}
