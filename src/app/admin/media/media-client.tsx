@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import {
   Upload,
@@ -185,7 +185,7 @@ export function MediaClient() {
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  function updateUrlParams(params: { page?: number; pageSize?: number; search?: string }) {
+  const updateUrlParams = useCallback((params: { page?: number; pageSize?: number; search?: string }) => {
     const newParams = new URLSearchParams(searchParams?.toString() ?? "");
     
     if (params.page !== undefined) {
@@ -203,9 +203,9 @@ export function MediaClient() {
     }
     
     router.push(`${pathname}?${newParams.toString()}`);
-  }
+  }, [router, pathname, searchParams]);
 
-  async function loadAssets(reqPage: number, reqPageSize: number, reqSearch: string) {
+  const loadAssets = useCallback(async (reqPage: number, reqPageSize: number, reqSearch: string) => {
     setLoading(true);
     try {
       const url = `/api/assets?page=${reqPage}&pageSize=${reqPageSize}&search=${encodeURIComponent(reqSearch)}`;
@@ -213,7 +213,6 @@ export function MediaClient() {
       setAssets(response.data ?? []);
       setPagination(response.pagination);
       
-      // If server clamped the page, update URL
       if (response.pagination.page !== reqPage) {
         const newParams = new URLSearchParams(searchParams?.toString() ?? "");
         newParams.set("page", response.pagination.page.toString());
@@ -224,19 +223,16 @@ export function MediaClient() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [router, searchParams, pathname]);
 
-  // Fetch data on URL search params change
   useEffect(() => {
     loadAssets(page, pageSize, searchParam);
-  }, [page, pageSize, searchParam]);
+  }, [page, pageSize, searchParam, loadAssets]);
 
-  // Keep searchInput in sync with URL search parameter
   useEffect(() => {
     setSearchInput(searchParam);
   }, [searchParam]);
 
-  // Debounce searchInput and update URL
   useEffect(() => {
     if (searchInput === searchParam) return;
 
@@ -245,7 +241,7 @@ export function MediaClient() {
     }, 300);
 
     return () => clearTimeout(timer);
-  }, [searchInput, searchParam]);
+  }, [searchInput, searchParam, updateUrlParams]);
 
   async function handleUpload(files: FileList | null) {
     if (!files?.length) return;
@@ -276,15 +272,26 @@ export function MediaClient() {
     });
     if (!confirmed) return;
 
+    const prevAssets = assets;
+
+    setAssets((a) => a.filter((x) => x.name !== key));
+    setPagination((p) => {
+      const totalItems = p.totalItems - 1;
+      const totalPages = Math.ceil(totalItems / p.pageSize) || 1;
+      return { ...p, totalItems, totalPages };
+    });
+    if (previewAsset?.name === key) setPreviewAsset(null);
+
     try {
-      await api("/api/assets", {
-        method: "DELETE",
-        body: { key },
-      });
+      await api("/api/assets", { method: "DELETE", body: { key } });
       appToast.success("File berhasil dihapus");
-      if (previewAsset?.name === key) setPreviewAsset(null);
-      await loadAssets(page, pageSize, searchParam);
     } catch (err) {
+      setAssets(prevAssets);
+      setPagination((p) => {
+        const totalItems = p.totalItems + 1;
+        const totalPages = Math.ceil(totalItems / p.pageSize) || 1;
+        return { ...p, totalItems, totalPages };
+      });
       appToast.error(err instanceof Error ? err.message : "Gagal menghapus file");
     }
   }
