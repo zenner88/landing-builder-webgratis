@@ -41,6 +41,7 @@ const GROUPS: ReadonlyArray<{
   permissions: ReadonlyArray<string>;
 }> = [
   {
+    id: 1,
     key: "superadmin",
     name: "Superadmin",
     description: "Akses penuh ke seluruh sistem. Reserved untuk owner/pemilik aplikasi.",
@@ -111,17 +112,32 @@ async function main() {
 
   console.log("Upserting default groups...");
   for (const g of GROUPS) {
-    const { rows: grpRows } = await pool.query<{ id: number }>(
-      `INSERT INTO groups (key, name, description, "isSystem", "createdAt", "updatedAt")
-       VALUES ($1, $2, $3, $4, NOW(), NOW())
-       ON CONFLICT (key) DO UPDATE SET
-         name = $2,
-         description = $3,
-         "isSystem" = $4,
-         "updatedAt" = NOW()
-       RETURNING id`,
-      [g.key, g.name, g.description, g.isSystem]
-    );
+    const query =
+      g.id === 1
+        ? `INSERT INTO groups (id, key, name, description, "isSystem", "createdAt", "updatedAt")
+           VALUES ($1, $2, $3, $4, $5, NOW(), NOW())
+           ON CONFLICT (id) DO UPDATE SET
+             key = EXCLUDED.key,
+             name = EXCLUDED.name,
+             description = EXCLUDED.description,
+             "isSystem" = EXCLUDED."isSystem",
+             "updatedAt" = NOW()
+           RETURNING id`
+        : `INSERT INTO groups (key, name, description, "isSystem", "createdAt", "updatedAt")
+           VALUES ($1, $2, $3, $4, NOW(), NOW())
+           ON CONFLICT (key) DO UPDATE SET
+             name = $2,
+             description = $3,
+             "isSystem" = $4,
+             "updatedAt" = NOW()
+           RETURNING id`;
+
+    const params =
+      g.id === 1
+        ? [g.id, g.key, g.name, g.description, g.isSystem]
+        : [g.key, g.name, g.description, g.isSystem];
+
+    const { rows: grpRows } = await pool.query<{ id: number }>(query, params);
     const existingId = grpRows[0].id;
 
     await pool.query(`DELETE FROM group_permissions WHERE "groupId" = $1`, [existingId]);

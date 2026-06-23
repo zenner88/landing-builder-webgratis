@@ -22,10 +22,7 @@ async function main() {
 
   const now = new Date().toISOString();
 
-  const { rows: groupRows } = await pool.query<{ id: string }>(
-    `SELECT id FROM groups WHERE key = 'superadmin' LIMIT 1`
-  );
-  const superadminGroupId = groupRows[0]?.id ?? null;
+  const superadminGroupId = 1;
 
   await pool.query(
     `INSERT INTO "User" (id, email, "displayName", "passwordHash", superadmin, "groupId", "createdAt", "updatedAt")

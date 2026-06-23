@@ -71,6 +71,10 @@ export async function updateUser(
     domainIds?: ReadonlyArray<number>;
   }
 ) {
+  if (id === RESERVED_SUPERADMIN_USER_ID) {
+    return { error: "User superadmin tidak bisa diedit", status: 403 as const };
+  }
+
   const update: {
     displayName?: string;
     email?: string;

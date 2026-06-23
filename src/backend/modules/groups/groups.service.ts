@@ -1,6 +1,9 @@
 import * as groupsRepository from "./groups.repository";
 import { isUniqueViolationError } from "@/backend/utils/db-errors";
 
+const RESERVED_SUPERADMIN_GROUP_ID = 1;
+const RESERVED_SUPERADMIN_GROUP_KEY = "superadmin";
+
 export async function getGroups() {
   return groupsRepository.findManyGroups();
 }
@@ -29,6 +32,9 @@ export async function createGroup(data: {
   }
   if (!name) {
     return { error: "Nama wajib diisi", status: 400 as const };
+  }
+  if (key === RESERVED_SUPERADMIN_GROUP_KEY) {
+    return { error: "Key superadmin di-reserve sistem", status: 403 as const };
   }
   if (name.length > 100) {
     return { error: "Nama terlalu panjang", status: 400 as const };
@@ -65,6 +71,9 @@ export async function updateGroup(
 ) {
   const existing = await groupsRepository.findGroupById(id);
   if (!existing) return { error: "Group tidak ditemukan", status: 404 as const };
+  if (id === RESERVED_SUPERADMIN_GROUP_ID) {
+    return { error: "Group superadmin tidak bisa diedit", status: 403 as const };
+  }
   if (existing.isSystem && data.permissionIds !== undefined) {
     return { error: "Group sistem tidak bisa diedit permission-nya", status: 403 as const };
   }
@@ -93,5 +102,9 @@ export async function updateGroup(
 }
 
 export async function deleteGroup(id: number) {
+  if (id === RESERVED_SUPERADMIN_GROUP_ID) {
+    return { error: "Group superadmin tidak bisa dihapus", status: 403 as const };
+  }
+
   return groupsRepository.deleteGroup(id);
 }
