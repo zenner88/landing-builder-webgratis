@@ -7,17 +7,21 @@ import { Save, Eye, EyeOff, Loader2 } from "lucide-react";
 import { api } from "@/lib/api";
 import { appToast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 import { DestackEditor } from "./destack-editor";
 
 type PageActionsProps = {
   id: number;
   published: boolean;
+  domainId: number | null;
+  domains: Array<{ id: number; host: string }>;
 };
 
-export function PageActions({ id, published }: PageActionsProps) {
+export function PageActions({ id, published, domainId, domains }: PageActionsProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [updatingDomain, setUpdatingDomain] = useState(false);
 
   function togglePublish() {
     startTransition(async () => {
@@ -34,8 +38,43 @@ export function PageActions({ id, published }: PageActionsProps) {
     });
   }
 
+  async function handleDomainChange(newDomainIdStr: string) {
+    const newDomainId = newDomainIdStr === "global" ? null : Number(newDomainIdStr);
+    setUpdatingDomain(true);
+    try {
+      await api(`/api/pages/${id}`, {
+        method: "PATCH",
+        body: { domainId: newDomainId },
+      });
+      appToast.success("Domain halaman diperbarui");
+      router.refresh();
+    } catch (err) {
+      appToast.error(err instanceof Error ? err.message : "Gagal update domain");
+    } finally {
+      setUpdatingDomain(false);
+    }
+  }
+
   return (
     <div className="flex items-center gap-2.5">
+      <Select
+        value={domainId === null ? "global" : String(domainId)}
+        onValueChange={handleDomainChange}
+        disabled={pending || updatingDomain}
+      >
+        <SelectTrigger className="w-[180px] bg-background border border-input text-xs h-8 rounded-md">
+          <SelectValue placeholder="Pilih domain..." />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="global">Global (Semua Host)</SelectItem>
+          {domains.map((d) => (
+            <SelectItem key={d.id} value={String(d.id)}>
+              {d.host}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+
       <Button
         type="button"
         variant={published ? "outline" : "default"}

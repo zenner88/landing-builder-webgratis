@@ -1,10 +1,14 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { ChevronLeft, ExternalLink } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { PageActions } from "./editor-shell";
 import { DestackEditor } from "./destack-editor";
+import { getCurrentSession } from "@/backend/utils/auth";
+import { toActor } from "@/backend/utils/permissions";
+import { canManageDomains } from "@/backend/modules/domains/domains.service";
+import { findManyDomains, findDomainsByIds, findAssignedDomainIdsByUserId } from "@/backend/modules/domains/domains.repository";
 
 export const dynamic = "force-dynamic";
 
@@ -15,9 +19,23 @@ export default async function EditPage({
 }) {
   const { id } = await params;
 
+  const session = await getCurrentSession();
+  if (!session) redirect("/admin/login");
+
+  const actor = toActor(session, session.permissions);
   const { getPageById } = await import("@/backend/modules/pages/pages.service");
-  const page = await getPageById(Number(id));
+  const page = await getPageById(Number(id), actor);
   if (!page) notFound();
+
+  const domainIds = actor ? await findAssignedDomainIdsByUserId(actor.userId) : [];
+  const domains = canManageDomains(actor)
+    ? await findManyDomains()
+    : (actor ? await findDomainsByIds(domainIds) : []);
+
+  const normalizedDomains = domains.map((d) => ({
+    id: d.id,
+    host: d.host,
+  }));
 
   return (
     <div className="flex h-screen flex-col bg-background">
@@ -37,13 +55,18 @@ export default async function EditPage({
 
         <div className="flex items-center gap-3">
           {page.published ? (
-            <Button asChild variant="outline" size="sm">
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              title={page.domain ? `Hanya dapat diakses melalui domain: ${page.domain.host}` : "Dapat diakses dari semua host"}
+            >
               <a href={`/p/${page.slug}`} target="_blank" rel="noopener noreferrer">
                 <ExternalLink className="mr-1.5 h-3.5 w-3.5" /> View Page
               </a>
             </Button>
           ) : null}
-          <PageActions id={page.id} published={page.published} />
+          <PageActions id={page.id} published={page.published} domainId={page.domainId} domains={normalizedDomains} />
         </div>
       </div>
 

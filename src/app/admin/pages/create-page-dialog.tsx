@@ -8,6 +8,16 @@ import { api } from "@/lib/api";
 import { appToast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+type DomainOption = {
+  id: number;
+  host: string;
+};
+
+interface CreatePageDialogProps {
+  domains?: DomainOption[];
+}
 import {
   Dialog,
   DialogContent,
@@ -33,11 +43,12 @@ function slugify(input: string): string {
     .slice(0, 64);
 }
 
-export function CreatePageDialog() {
+export function CreatePageDialog({ domains = [] }: CreatePageDialogProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
+  const [domainId, setDomainId] = useState<number | null>(null);
   const [slugTouched, setSlugTouched] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -62,7 +73,7 @@ export function CreatePageDialog() {
     try {
       const data = await api<{ id: string }>("/api/pages", {
         method: "POST",
-        body: { title: title.trim(), slug: effectiveSlug },
+        body: { title: title.trim(), slug: effectiveSlug, domainId },
       });
       appToast.success("Halaman berhasil dibuat");
       setOpen(false);
@@ -80,6 +91,7 @@ export function CreatePageDialog() {
     if (!isOpen) {
       setTitle("");
       setSlug("");
+      setDomainId(null);
       setSlugTouched(false);
       setError(null);
       setPending(false);
@@ -134,6 +146,29 @@ export function CreatePageDialog() {
               required
               disabled={pending}
             />
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-xs font-medium text-foreground" htmlFor="modal-domain">
+              Domain Penargetan
+            </label>
+            <Select
+              value={domainId === null ? "global" : String(domainId)}
+              onValueChange={(val) => setDomainId(val === "global" ? null : Number(val))}
+              disabled={pending}
+            >
+              <SelectTrigger className="bg-background border border-input text-sm h-9 rounded-md">
+                <SelectValue placeholder="Pilih domain..." />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="global">Tidak terpengaruh domain (Global)</SelectItem>
+                {domains.map((d) => (
+                  <SelectItem key={d.id} value={String(d.id)}>
+                    {d.host}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="rounded-lg bg-muted/50 p-3 border border-border space-y-1.5">

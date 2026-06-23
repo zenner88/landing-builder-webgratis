@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-
-import { api } from "@/lib/api";
+import { headers } from "next/headers";
+import { getPublicPage } from "@/backend/modules/pages/pages.service";
 
 export const dynamic = "force-dynamic";
 
@@ -9,15 +9,11 @@ type Props = {
   params: Promise<{ slug: string }>;
 };
 
-type PageData = {
-  html: string;
-  css: string;
-  title: string;
-};
-
 async function loadPage(slug: string) {
   try {
-    return await api<PageData>(`/api/pages/public/${slug}`);
+    const headersList = await headers();
+    const host = headersList.get("x-forwarded-host") || headersList.get("host") || "";
+    return await getPublicPage(slug, host);
   } catch {
     return null;
   }

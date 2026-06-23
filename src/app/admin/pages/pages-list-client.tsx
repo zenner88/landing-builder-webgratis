@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Search, ExternalLink, Pencil, Calendar, Copy, Loader2, LayoutTemplate } from "lucide-react";
+import { Search, ExternalLink, Pencil, Calendar, Copy, Loader2, LayoutTemplate, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardTitle, CardDescription } from "@/components/ui/card";
@@ -26,14 +26,16 @@ type PageData = {
   title: string;
   published: boolean;
   updatedAt: string | Date;
+  domainId: number | null;
+  domain: { id: number; host: string } | null;
 };
 
 type Props = {
   initialPages: PageData[];
-  isSuperadmin?: boolean;
+  canManageTemplates?: boolean;
 };
 
-export function PagesListClient({ initialPages, isSuperadmin }: Props) {
+export function PagesListClient({ initialPages, canManageTemplates }: Props) {
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [duplicatingId, setDuplicatingId] = useState<number | null>(null);
@@ -105,8 +107,19 @@ export function PagesListClient({ initialPages, isSuperadmin }: Props) {
                       </Badge>
                     )}
                   </div>
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
                     <span className="font-mono text-[11px]">/p/{p.slug}</span>
+                    <span className="text-muted-foreground/30">|</span>
+                    {p.domain ? (
+                      <Badge variant="outline" className="text-[10px] font-medium border-border/80 px-2 py-0 h-auto flex items-center gap-1">
+                        <Globe className="h-2.5 w-2.5 text-muted-foreground" />
+                        {p.domain.host}
+                      </Badge>
+                    ) : (
+                      <Badge variant="outline" className="text-[10px] font-medium border-border/80 bg-muted/30 px-2 py-0 h-auto">
+                        Global
+                      </Badge>
+                    )}
                     <span className="text-muted-foreground/30">|</span>
                     <span className="flex items-center gap-1">
                       <Calendar className="h-3 w-3 text-muted-foreground" /> {formatDate(p.updatedAt)}
@@ -116,7 +129,12 @@ export function PagesListClient({ initialPages, isSuperadmin }: Props) {
                 <div className="flex items-center gap-2 flex-wrap">
                   {p.published ? (
                     <Button asChild variant="ghost" size="sm">
-                      <a href={`/p/${p.slug}`} target="_blank" rel="noopener noreferrer">
+                      <a
+                        href={`/p/${p.slug}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={p.domain ? `Hanya dapat diakses melalui domain: ${p.domain.host}` : "Dapat diakses dari semua host"}
+                      >
                         <ExternalLink className="mr-1 h-3 w-3" /> Lihat
                       </a>
                     </Button>
@@ -153,7 +171,7 @@ export function PagesListClient({ initialPages, isSuperadmin }: Props) {
                     Duplicate
                   </Button>
                   <DeletePageButton id={p.id} title={p.title} />
-                  {isSuperadmin && (
+                  {canManageTemplates && (
                     <Button
                       variant="ghost"
                       size="sm"

@@ -6,6 +6,10 @@ import { CreatePageDialog } from "./pages/create-page-dialog";
 import { Badge } from "@/components/ui/badge";
 import { getCurrentSession } from "@/backend/utils/auth";
 import { getPageStats } from "@/backend/modules/pages/pages.service";
+import { redirect } from "next/navigation";
+import { toActor } from "@/backend/utils/permissions";
+import { canManageDomains } from "@/backend/modules/domains/domains.service";
+import { findManyDomains, findDomainsByIds, findAssignedDomainIdsByUserId } from "@/backend/modules/domains/domains.repository";
 
 export const dynamic = "force-dynamic";
 
@@ -23,12 +27,31 @@ type RecentPage = {
   title: string;
   published: boolean;
   updatedAt: Date;
+  domainId: number | null;
+  domain: {
+    id: number;
+    host: string;
+  } | null;
 };
 
 export default async function AdminDashboard() {
   const session = await getCurrentSession();
-  const userId = session?.superadmin ? undefined : session?.userId;
-  const stats = await getPageStats(userId);
+  if (!session) redirect("/admin/login");
+
+  const actor = toActor(session, session.permissions);
+  const hasFullDomainAccess = canManageDomains(actor);
+  const stats = await getPageStats(hasFullDomainAccess ? undefined : session.userId);
+
+  const domainIds = actor ? await findAssignedDomainIdsByUserId(actor.userId) : [];
+  const domains = hasFullDomainAccess
+    ? await findManyDomains()
+    : (actor ? await findDomainsByIds(domainIds) : []);
+
+  const normalizedDomains = domains.map((d) => ({
+    id: d.id,
+    host: d.host,
+  }));
+
   const recentPages: RecentPage[] = stats.recentPages.map((p) => ({
     ...p,
     updatedAt: p.updatedAt instanceof Date ? p.updatedAt : new Date(p.updatedAt),
@@ -46,7 +69,7 @@ export default async function AdminDashboard() {
             Overview halaman landing Anda.
           </p>
         </div>
-        <CreatePageDialog />
+        <CreatePageDialog domains={normalizedDomains} />
       </div>
 
       {/* Stats Section */}
@@ -111,8 +134,19 @@ export default async function AdminDashboard() {
                         </Badge>
                       )}
                     </div>
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
                       <span className="font-mono text-[11px]">/p/{page.slug}</span>
+                      <span className="text-muted-foreground/40">|</span>
+                      {page.domain ? (
+                        <Badge variant="outline" className="text-[10px] font-medium border-border/80 px-2 py-0 h-auto flex items-center gap-1">
+                          <Globe className="h-2.5 w-2.5 text-muted-foreground" />
+                          {page.domain.host}
+                        </Badge>
+                      ) : (
+                        <Badge variant="outline" className="text-[10px] font-medium border-border/80 bg-muted/30 px-2 py-0 h-auto">
+                          Global
+                        </Badge>
+                      )}
                       <span className="text-muted-foreground/40">|</span>
                       <span className="flex items-center gap-1">
                         <Calendar className="h-3 w-3" /> {formatDate(page.updatedAt)}
