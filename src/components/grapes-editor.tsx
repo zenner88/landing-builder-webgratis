@@ -6,6 +6,7 @@ import { ArrowLeft, Eye, EyeOff, Loader2 } from "lucide-react";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { AssetPicker } from "@/components/asset-picker";
+import { AiChatSheet } from "@/components/ai-chat-sheet";
 
 const THEMES = [
   { folder: "flowbite", label: "Flowbite" },
@@ -21,7 +22,7 @@ const CANVAS_STYLE_COPY_ATTR = "data-canvas-style-copy";
 type Props = { pageId: number; slug: string; hideHeader?: boolean };
 type ThemeComponent = { folder: string; source: string; preview?: string };
 type AssetItem = { src: string; type?: string; name?: string };
-type GrapesEditorInstance = {
+export type GrapesEditorInstance = {
   AssetManager: {
     add: (assets: AssetItem[] | AssetItem | string) => void;
   };
@@ -60,7 +61,7 @@ type GrapesEditorInstance = {
   destroy: () => void;
   getComponents: () => unknown;
   getCss: () => string;
-  getHtml: () => string;
+  getHtml: (options?: { target?: unknown }) => string;
   getSelected: () => {
     get: (key: string) => string | undefined;
     set: (key: string, value: string) => void;
@@ -160,6 +161,7 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
   const [publishedError, setPublishedError] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<string>("");
   const [showAssetPicker, setShowAssetPicker] = useState(false);
+  const [aiSheetOpen, setAiSheetOpen] = useState(false);
   const assetTargetRef = useRef<ReturnType<GrapesEditorInstance["getSelected"]>>(null);
 
   useEffect(() => {
@@ -237,12 +239,27 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
         },
       });
 
+      editor.Commands.add("custom:ai-generate", {
+        run() {
+          setAiSheetOpen(true);
+        },
+      });
+
       editor.Panels.addButton("options", {
         id: "open-assets",
         label: "Assets",
         command: "custom:open-assets",
         attributes: {
           title: "Assets",
+        },
+      });
+
+      editor.Panels.addButton("options", {
+        id: "ai-generate",
+        label: "✨ AI",
+        command: "custom:ai-generate",
+        attributes: {
+          title: "AI Chat Assistant",
         },
       });
 
@@ -498,6 +515,11 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
         open={showAssetPicker}
         onSelect={handleSelectAsset}
         onClose={() => { setShowAssetPicker(false); assetTargetRef.current = null; }}
+      />
+      <AiChatSheet
+        open={aiSheetOpen}
+        onOpenChange={setAiSheetOpen}
+        editor={editorRef.current}
       />
     </div>
   );
