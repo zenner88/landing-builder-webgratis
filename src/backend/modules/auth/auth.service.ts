@@ -15,7 +15,10 @@ export async function login(email: string, password: string) {
   try {
     const session = await createSession(user.id);
     return { ...session, user: { id: user.id, superadmin: user.superadmin, displayName: user.displayName, email: user.email } };
-  } catch {
+  } catch (err) {
+    if (process.env.NODE_ENV !== "production") {
+      console.error("createSession failed:", err);
+    }
     return { error: "Failed to create session", status: 500 as const };
   }
 }
