@@ -1,4 +1,4 @@
-import { db } from "@/backend/utils/kysely";
+import { createTextId, db, nowDate } from "@/backend/utils/kysely";
 
 export default async function handler(req, res) {
   const slug = req.query.slug;
@@ -6,17 +6,21 @@ export default async function handler(req, res) {
 
   if (req.method === "POST") {
     const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
+    const now = nowDate();
     await db
       .insertInto("Page")
       .values({
+        id: createTextId(),
         slug,
         title: slug,
         html: JSON.stringify(body),
         published: false,
+        updatedAt: now,
       })
       .onConflict((oc) =>
         oc.column("slug").doUpdateSet({
           html: JSON.stringify(body),
+          updatedAt: now,
         })
       )
       .execute();

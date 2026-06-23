@@ -1,4 +1,4 @@
-import { db } from "@/backend/utils/kysely";
+import { createTextId, db, nowDate } from "@/backend/utils/kysely";
 
 export type PageListItem = {
   id: string;
@@ -40,9 +40,11 @@ export async function createPage(data: {
   description?: string;
   thumbnail?: string;
 }) {
+  const now = nowDate();
   return db
     .insertInto("Page")
     .values({
+      id: createTextId(),
       title: data.title,
       slug: data.slug,
       html: data.html ?? "",
@@ -50,6 +52,7 @@ export async function createPage(data: {
       isTemplate: data.isTemplate ?? false,
       description: data.description ?? null,
       thumbnail: data.thumbnail ?? null,
+      updatedAt: now,
     })
     .returning(["id", "slug", "title"])
     .executeTakeFirstOrThrow();
@@ -66,6 +69,7 @@ export async function updatePage(
     thumbnail?: string | null;
   }
 ) {
+  const now = nowDate();
   const update: Record<string, unknown> = {};
   if (data.html !== undefined) update.html = data.html;
   if (data.published !== undefined) update.published = data.published;
@@ -73,6 +77,7 @@ export async function updatePage(
   if (data.isTemplate !== undefined) update.isTemplate = data.isTemplate;
   if (data.description !== undefined) update.description = data.description;
   if (data.thumbnail !== undefined) update.thumbnail = data.thumbnail;
+  update.updatedAt = now;
 
   return db
     .updateTable("Page")

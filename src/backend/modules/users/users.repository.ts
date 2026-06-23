@@ -1,4 +1,4 @@
-import { db } from "@/backend/utils/kysely";
+import { db, nowDate } from "@/backend/utils/kysely";
 
 type UserRow = {
   id: number;
@@ -71,9 +71,13 @@ export async function createUser(data: {
   passwordHash: string;
   groupId: string | null;
 }) {
+  const now = nowDate();
   const created = await db
     .insertInto("User")
-    .values(data)
+    .values({
+      ...data,
+      updatedAt: now,
+    })
     .returning("id")
     .executeTakeFirstOrThrow();
 
@@ -89,11 +93,13 @@ export async function updateUser(
     groupId?: string | null;
   }
 ) {
+  const now = nowDate();
   const update: Record<string, unknown> = {};
   if (data.displayName !== undefined) update.displayName = data.displayName;
   if (data.email !== undefined) update.email = data.email;
   if (data.passwordHash !== undefined) update.passwordHash = data.passwordHash;
   if (data.groupId !== undefined) update.groupId = data.groupId;
+  update.updatedAt = now;
 
   await db.updateTable("User").set(update).where("id", "=", id).executeTakeFirst();
   return findUserById(id);

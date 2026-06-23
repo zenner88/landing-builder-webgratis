@@ -1,4 +1,5 @@
 import { Kysely, PostgresDialect, type Generated } from "kysely";
+import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 
 export type Database = {
@@ -78,4 +79,12 @@ export const db = globalThis.__landingBuilderDb ?? createDb();
 
 if (process.env.NODE_ENV !== "production") {
   globalThis.__landingBuilderDb = db;
+}
+
+export function createTextId() {
+  return randomUUID();
+}
+
+export function nowDate() {
+  return new Date();
 }

@@ -1,5 +1,5 @@
 import { sql, type Kysely, type Transaction } from "kysely";
-import { db, type Database } from "@/backend/utils/kysely";
+import { createTextId, db, nowDate, type Database } from "@/backend/utils/kysely";
 
 type GroupSummaryRow = {
   id: string;
@@ -106,12 +106,15 @@ export async function createGroup(data: {
   permissionIds: ReadonlyArray<string>;
 }) {
   return db.transaction().execute(async (trx) => {
+    const now = nowDate();
     const group = await trx
       .insertInto("groups")
       .values({
+        id: createTextId(),
         key: data.key,
         name: data.name,
         description: data.description ?? null,
+        updatedAt: now,
       })
       .returning("id")
       .executeTakeFirstOrThrow();
@@ -119,7 +122,13 @@ export async function createGroup(data: {
     if (data.permissionIds.length > 0) {
       await trx
         .insertInto("group_permissions")
-        .values(data.permissionIds.map((permissionId) => ({ groupId: group.id, permissionId })))
+        .values(
+          data.permissionIds.map((permissionId) => ({
+            id: createTextId(),
+            groupId: group.id,
+            permissionId,
+          }))
+        )
         .execute();
     }
 
@@ -141,9 +150,11 @@ export async function updateGroup(
   }
 ) {
   return db.transaction().execute(async (trx) => {
+    const now = nowDate();
     const update: Record<string, unknown> = {};
     if (data.name !== undefined) update.name = data.name;
     if (data.description !== undefined) update.description = data.description ?? null;
+    update.updatedAt = now;
 
     if (Object.keys(update).length > 0) {
       await trx.updateTable("groups").set(update).where("id", "=", id).executeTakeFirst();
@@ -154,7 +165,13 @@ export async function updateGroup(
       if (data.permissionIds.length > 0) {
         await trx
           .insertInto("group_permissions")
-          .values(data.permissionIds.map((permissionId) => ({ groupId: id, permissionId })))
+          .values(
+            data.permissionIds.map((permissionId) => ({
+              id: createTextId(),
+              groupId: id,
+              permissionId,
+            }))
+          )
           .execute();
       }
     }

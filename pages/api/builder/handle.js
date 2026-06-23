@@ -1,4 +1,4 @@
-import { db } from "@/backend/utils/kysely";
+import { createTextId, db, nowDate } from "@/backend/utils/kysely";
 import fs from "node:fs/promises";
 import path from "node:path";
 
@@ -27,12 +27,14 @@ export default async function handler(req, res) {
 
     if (req.method === "POST") {
       const html = await getBody(req);
+      const now = nowDate();
       await db
         .insertInto("Page")
-        .values({ slug, title: slug, html, published: false })
+        .values({ id: createTextId(), slug, title: slug, html, published: false, updatedAt: now })
         .onConflict((oc) =>
           oc.column("slug").doUpdateSet({
             html,
+            updatedAt: now,
           })
         )
         .execute();
@@ -49,12 +51,14 @@ export default async function handler(req, res) {
     try {
       const filePath = path.join(process.cwd(), "data", `${slug}.html`);
       const html = await fs.readFile(filePath, "utf-8");
+      const now = nowDate();
       await db
         .insertInto("Page")
-        .values({ slug, title: slug, html, published: false })
+        .values({ id: createTextId(), slug, title: slug, html, published: false, updatedAt: now })
         .onConflict((oc) =>
           oc.column("slug").doUpdateSet({
             html,
+            updatedAt: now,
           })
         )
         .execute();
