@@ -10,6 +10,7 @@ type CurrentUser = {
   superadmin: boolean;
   displayName: string;
   email: string;
+  groupName?: string | null;
   permissions: ReadonlyArray<string>;
 };
 

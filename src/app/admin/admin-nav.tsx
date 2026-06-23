@@ -14,6 +14,7 @@ type CurrentUser = {
   superadmin: boolean;
   displayName: string;
   email: string;
+  groupName?: string | null;
   permissions: ReadonlyArray<string>;
 };
 
@@ -48,16 +49,16 @@ export function AdminNav({ user, isOpen, onToggle }: AdminNavProps) {
     { href: "/admin/pages", label: "Pages", icon: FileText, moduleId: MODULES.PAGES },
     { href: "/admin/media", label: "Media", icon: Image, moduleId: MODULES.MEDIA },
     { href: "/admin/templates", label: "Templates", icon: LayoutTemplate, moduleId: MODULES.TEMPLATES },
-    { href: "/admin/users", label: "Users", icon: Users, moduleId: MODULES.USERS, superadminOnly: true },
-    { href: "/admin/groups", label: "Group Access", icon: Shield, moduleId: MODULES.GROUPS, superadminOnly: true },
+    { href: "/admin/users", label: "Users", icon: Users, moduleId: MODULES.USERS },
+    { href: "/admin/groups", label: "Group Access", icon: Shield, moduleId: MODULES.GROUPS },
+    { href: "/admin/domains", label: "Domains", icon: Globe, moduleId: MODULES.DOMAINS },
   ];
 
   const actor = user
-    ? { userId: user.userId, superadmin: user.superadmin, permissions: user.permissions }
+    ? { userId: user.userId, permissions: user.permissions }
     : null;
 
   const menuItems = allMenuItems.filter((item) => {
-    if (item.superadminOnly && !user?.superadmin) return false;
     if (item.moduleId && !isModuleVisible(actor, item.moduleId)) return false;
     return true;
   });
@@ -177,7 +178,7 @@ export function AdminNav({ user, isOpen, onToggle }: AdminNavProps) {
                 {user?.displayName ?? "Admin Console"}
               </p>
               <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider mt-0.5">
-                {user?.superadmin ? "Superadmin" : "User"}
+                {user?.groupName || "Administrator"}
               </p>
             </div>
             <div className="px-2 py-1 mb-3">
