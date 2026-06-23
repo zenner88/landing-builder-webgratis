@@ -20,15 +20,17 @@ async function main() {
   const displayName = "Superadmin";
   const passwordHash = hashPassword(password);
 
+  const now = new Date().toISOString();
   await pool.query(
-    `INSERT INTO "User" (id, email, "displayName", "passwordHash", superadmin)
-     VALUES (1, $1, $2, $3, true)
+    `INSERT INTO "User" (id, email, "displayName", "passwordHash", superadmin, "createdAt", "updatedAt")
+     VALUES (1, $1, $2, $3, true, $4, $4)
      ON CONFLICT (id) DO UPDATE SET
        email = $1,
        "displayName" = $2,
        "passwordHash" = $3,
-       superadmin = true`,
-    [email, displayName, passwordHash]
+       superadmin = true,
+       "updatedAt" = $4`,
+    [email, displayName, passwordHash, now]
   );
 
   console.log(`Superadmin seeded: ${email} / ${password}`);

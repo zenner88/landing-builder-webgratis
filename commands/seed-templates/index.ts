@@ -240,17 +240,19 @@ async function main() {
   const pool = new Pool({ connectionString: url });
   console.log("Reseeding templates...");
 
+  const now = new Date().toISOString();
   for (const t of TEMPLATES) {
     await pool.query(
-      `INSERT INTO "Page" (slug, title, html, description, "isTemplate", published)
-       VALUES ($1, $2, $3, $4, true, true)
+      `INSERT INTO "Page" (slug, title, html, description, "isTemplate", published, "createdAt", "updatedAt")
+       VALUES ($1, $2, $3, $4, true, true, $5, $5)
        ON CONFLICT (slug) DO UPDATE SET
          title = $2,
          html = $3,
          description = $4,
          "isTemplate" = true,
-         published = true`,
-      [t.slug, t.title, t.html, t.description]
+         published = true,
+         "updatedAt" = $5`,
+      [t.slug, t.title, t.html, t.description, now]
     );
     console.log(`  Upserted "${t.title}"`);
   }
