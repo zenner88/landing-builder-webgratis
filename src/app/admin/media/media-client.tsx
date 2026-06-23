@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
+import Image from "next/image";
 import {
   Upload,
   Trash2,
@@ -59,18 +60,22 @@ function MediaImage({
   src,
   alt,
   className,
+  wrapperClassName,
   loading = "lazy",
+  unoptimized = false,
 }: {
   src: string;
   alt: string;
   className?: string;
+  wrapperClassName?: string;
   loading?: "lazy" | "eager";
+  unoptimized?: boolean;
 }) {
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState(false);
 
   return (
-    <div className="relative w-full h-full flex items-center justify-center min-h-[150px]">
+    <div className={cn("relative w-full h-full flex items-center justify-center", wrapperClassName)}>
       {!loaded && !error && (
         <div className="absolute inset-0 bg-muted-foreground/5 animate-pulse flex items-center justify-center">
           <ImageIcon className="h-6 w-6 text-muted-foreground/30 animate-pulse" />
@@ -82,15 +87,20 @@ function MediaImage({
           <span className="text-[10px] text-muted-foreground font-medium truncate max-w-full">Gagal memuat</span>
         </div>
       ) : (
-        <img
+        <Image
           src={src}
           alt={alt}
-          className={`${className} transition-all duration-300 ${
-            loaded ? "opacity-100 scale-100" : "opacity-0 scale-95"
-          }`}
+          fill
+          unoptimized={unoptimized}
+          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 200px"
+          className={cn(
+            "object-cover transition-transform transition-opacity duration-300",
+            loaded ? "opacity-100 scale-100" : "opacity-0 scale-95",
+            className
+          )}
           onLoad={() => setLoaded(true)}
           onError={() => setError(true)}
-          loading={loading}
+          priority={loading === "eager"}
         />
       )}
     </div>
@@ -495,7 +505,8 @@ export function MediaClient() {
                 <MediaImage
                   src={asset.src}
                   alt={getDisplayName(asset.name)}
-                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  wrapperClassName="min-h-[150px]"
+                  className="transition-transform duration-300 ease-out group-hover:scale-105"
                   loading="lazy"
                 />
                 <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors duration-200 flex items-center justify-center opacity-0 group-hover:opacity-100">
@@ -541,11 +552,10 @@ export function MediaClient() {
               className="flex items-center gap-3 px-4 py-2.5 hover:bg-muted/30 transition-colors cursor-pointer"
               onClick={() => setPreviewAsset(asset)}
             >
-              <div className="h-10 w-10 rounded-md overflow-hidden bg-muted shrink-0 border border-border">
+              <div className="h-10 w-10 relative rounded-md overflow-hidden bg-muted shrink-0 border border-border">
                 <MediaImage
                   src={asset.src}
                   alt={getDisplayName(asset.name)}
-                  className="h-full w-full object-cover"
                   loading="lazy"
                 />
               </div>
@@ -664,11 +674,13 @@ export function MediaClient() {
           </DialogHeader>
           {previewAsset && (
             <div className="space-y-4 pt-2">
-              <div className="flex items-center justify-center bg-muted/30 border border-border/50 rounded-xl overflow-hidden max-h-[50vh] min-h-[200px] w-full">
+              <div className="flex items-center justify-center bg-muted/30 border border-border/50 rounded-xl overflow-hidden max-h-[50vh] min-h-[200px] w-full relative">
                 <MediaImage
                   src={previewAsset.src}
                   alt={getDisplayName(previewAsset.name)}
-                  className="max-w-full max-h-[50vh] object-contain"
+                  unoptimized
+                  wrapperClassName="min-h-[200px]"
+                  className="object-contain"
                   loading="eager"
                 />
               </div>
