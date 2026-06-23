@@ -29,3 +29,16 @@
   font-size: 0.75rem;
   text-align: center;
 }
+
+.gjs-am-assets {
+  contain: layout style paint;
+}
+
+.gjs-am-asset {
+  contain: layout style paint;
+  content-visibility: auto;
+}
+
+.gjs-am-preview {
+  background-size: contain !important;
+}

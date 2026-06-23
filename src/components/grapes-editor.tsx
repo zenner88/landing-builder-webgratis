@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, Eye, EyeOff, Loader2 } from "lucide-react";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
+import { AssetPicker } from "@/components/asset-picker";
 
 const THEMES = [
   { folder: "flowbite", label: "Flowbite" },
@@ -158,6 +159,8 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
   const [publishedPending, startPublishedTransition] = useTransition();
   const [publishedError, setPublishedError] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<string>("");
+  const [showAssetPicker, setShowAssetPicker] = useState(false);
+  const assetTargetRef = useRef<ReturnType<GrapesEditorInstance["getSelected"]>>(null);
 
   useEffect(() => {
     api<{ published?: boolean } | null>(`/api/pages/${pageId}`)
@@ -229,11 +232,8 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
 
       editor.Commands.add("custom:open-assets", {
         run(currentEditor) {
-          const selected = currentEditor.getSelected();
-          currentEditor.runCommand("open-assets", {
-            target: selected ?? undefined,
-            types: ["image"],
-          });
+          assetTargetRef.current = currentEditor.getSelected();
+          setShowAssetPicker(true);
         },
       });
 
@@ -396,6 +396,18 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
     };
   }, [slug, debouncedSave]);
 
+  function handleSelectAsset(src: string) {
+    const editor = editorRef.current;
+    if (!editor) return;
+    const target = assetTargetRef.current;
+    if (target) {
+      target.set("src", src);
+    }
+    editor.AssetManager.add({ src, type: "image" });
+    setShowAssetPicker(false);
+    assetTargetRef.current = null;
+  }
+
   function togglePublish() {
     setPublishedError(null);
     startPublishedTransition(async () => {
@@ -481,6 +493,11 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
         ref={containerRef}
         className="flex-1"
         style={{ minHeight: 0 }}
+      />
+      <AssetPicker
+        open={showAssetPicker}
+        onSelect={handleSelectAsset}
+        onClose={() => { setShowAssetPicker(false); assetTargetRef.current = null; }}
       />
     </div>
   );
