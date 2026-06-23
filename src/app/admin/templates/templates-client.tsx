@@ -2,7 +2,7 @@
 
 import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { LayoutTemplate, Loader2, Copy, Pencil, Eye, Plus, Trash2, Search } from "lucide-react";
+import { LayoutTemplate, Loader2, Copy, Pencil, Eye, Plus, Trash2, Search, LayoutGrid, List } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -17,6 +17,7 @@ import {
 import { api } from "@/lib/api";
 import { appToast } from "@/lib/toast";
 import { confirmModal } from "@/lib/confirm-modal";
+import { cn } from "@/lib/utils";
 
 const GRADIENTS = [
   "from-violet-600 to-indigo-700",
@@ -44,6 +45,7 @@ type Props = {
 export function TemplatesClient({ templates, isSuperadmin }: Props) {
   const router = useRouter();
   const [search, setSearch] = useState("");
+  const [view, setView] = useState<"grid" | "list">("grid");
   const [useTarget, setUseTarget] = useState<TemplateItem | null>(null);
   const [newTitle, setNewTitle] = useState("");
   const [newSlug, setNewSlug] = useState("");
@@ -196,8 +198,40 @@ export function TemplatesClient({ templates, isSuperadmin }: Props) {
             className="pl-10 bg-background border border-input focus-visible:ring-ring/20 focus-visible:border-ring transition-all text-sm h-10 rounded-md"
           />
         </div>
-        <div className="text-xs text-muted-foreground font-medium self-center px-1">
-          {filtered.length} dari {templates.length} template
+        <div className="flex items-center gap-3">
+          <div className="text-xs text-muted-foreground font-medium self-center px-1">
+            {filtered.length} dari {templates.length} template
+          </div>
+          <div className="flex items-center gap-0.5 rounded-md border border-border bg-background p-0.5">
+            <button
+              type="button"
+              onClick={() => setView("grid")}
+              className={cn(
+                "inline-flex h-7 w-7 items-center justify-center rounded transition-colors cursor-pointer",
+                view === "grid"
+                  ? "bg-primary/10 text-primary"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+              title="Tampilan kartu"
+              aria-label="Tampilan kartu"
+            >
+              <LayoutGrid className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setView("list")}
+              className={cn(
+                "inline-flex h-7 w-7 items-center justify-center rounded transition-colors cursor-pointer",
+                view === "list"
+                  ? "bg-primary/10 text-primary"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+              title="Tampilan daftar"
+              aria-label="Tampilan daftar"
+            >
+              <List className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -215,7 +249,7 @@ export function TemplatesClient({ templates, isSuperadmin }: Props) {
                 : "Template akan tampil di sini ketika superadmin membuatnya."}
           </p>
         </div>
-      ) : (
+      ) : view === "grid" ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {filtered.map((t) => (
               <div
@@ -295,6 +329,74 @@ export function TemplatesClient({ templates, isSuperadmin }: Props) {
                   </div>
                 </div>
               </div>
+          ))}
+        </div>
+      ) : (
+        <div className="border border-border bg-card rounded-lg overflow-hidden divide-y divide-border">
+          {filtered.map((t) => (
+            <div
+              key={t.id}
+              className="flex items-center gap-3 px-4 py-2.5 hover:bg-muted/30 transition-colors"
+            >
+              <div className="h-10 w-16 rounded-md overflow-hidden bg-muted shrink-0 border border-border">
+                {t.thumbnail ? (
+                  <img
+                    src={t.thumbnail}
+                    alt={t.title}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <div className={`h-full w-full bg-gradient-to-br ${GRADIENTS[templates.indexOf(t) % GRADIENTS.length]} flex items-center justify-center`}>
+                    <LayoutTemplate className="h-4 w-4 text-white" />
+                  </div>
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-foreground truncate">{t.title}</p>
+                {t.description && (
+                  <p className="text-xs text-muted-foreground truncate">{t.description}</p>
+                )}
+              </div>
+              <div className="flex items-center gap-1 shrink-0">
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={() => openPreview(t)}
+                  title="Preview"
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={() => openUseDialog(t)}
+                  title="Use Template"
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                </Button>
+                {isSuperadmin ? (
+                  <>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => router.push(`/admin/pages/${t.id}/edit`)}
+                      title="Edit template"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => handleDelete(t)}
+                      title="Hapus template"
+                      className="text-destructive hover:text-destructive"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </>
+                ) : null}
+              </div>
+            </div>
           ))}
         </div>
       )}

@@ -9,6 +9,8 @@ import {
   Search,
   ImageIcon,
   Loader2,
+  LayoutGrid,
+  List,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,6 +24,7 @@ import {
 import { api } from "@/lib/api";
 import { appToast } from "@/lib/toast";
 import { confirmModal } from "@/lib/confirm-modal";
+import { cn } from "@/lib/utils";
 
 type AssetItem = {
   src: string;
@@ -81,6 +84,7 @@ export function MediaClient() {
   const [assets, setAssets] = useState<AssetItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [view, setView] = useState<"grid" | "list">("grid");
   const [uploading, setUploading] = useState(false);
   const [previewAsset, setPreviewAsset] = useState<AssetItem | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -211,8 +215,40 @@ export function MediaClient() {
             className="pl-10 bg-background border border-input focus-visible:ring-ring/20 focus-visible:border-ring transition-all text-sm h-10 rounded-md"
           />
         </div>
-        <div className="text-xs text-muted-foreground font-medium self-center px-1">
-          {filtered.length} dari {assets.length} file
+        <div className="flex items-center gap-3">
+          <div className="text-xs text-muted-foreground font-medium self-center px-1">
+            {filtered.length} dari {assets.length} file
+          </div>
+          <div className="flex items-center gap-0.5 rounded-md border border-border bg-background p-0.5">
+            <button
+              type="button"
+              onClick={() => setView("grid")}
+              className={cn(
+                "inline-flex h-7 w-7 items-center justify-center rounded transition-colors cursor-pointer",
+                view === "grid"
+                  ? "bg-primary/10 text-primary"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+              title="Tampilan kartu"
+              aria-label="Tampilan kartu"
+            >
+              <LayoutGrid className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setView("list")}
+              className={cn(
+                "inline-flex h-7 w-7 items-center justify-center rounded transition-colors cursor-pointer",
+                view === "list"
+                  ? "bg-primary/10 text-primary"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+              title="Tampilan daftar"
+              aria-label="Tampilan daftar"
+            >
+              <List className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -276,7 +312,7 @@ export function MediaClient() {
             </div>
           </CardContent>
         </Card>
-      ) : (
+      ) : view === "grid" ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
           {filtered.map((asset) => (
             <Card
@@ -324,6 +360,56 @@ export function MediaClient() {
                 </p>
               </div>
             </Card>
+          ))}
+        </div>
+      ) : (
+        <div className="border border-border bg-card rounded-lg overflow-hidden divide-y divide-border">
+          {filtered.map((asset) => (
+            <div
+              key={asset.name}
+              className="flex items-center gap-3 px-4 py-2.5 hover:bg-muted/30 transition-colors cursor-pointer"
+              onClick={() => setPreviewAsset(asset)}
+            >
+              <div className="h-10 w-10 rounded-md overflow-hidden bg-muted shrink-0 border border-border">
+                <MediaImage
+                  src={asset.src}
+                  alt={getDisplayName(asset.name)}
+                  className="h-full w-full object-cover"
+                  loading="lazy"
+                />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-foreground truncate">
+                  {getDisplayName(asset.name)}
+                </p>
+                <p className="text-xs text-muted-foreground truncate font-mono">
+                  {asset.src}
+                </p>
+              </div>
+              <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={() => copyUrl(asset.src)}
+                  title="Salin URL"
+                >
+                  {copiedId === asset.src ? (
+                    <Check className="h-3.5 w-3.5 text-emerald-600" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" />
+                  )}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={() => handleDelete(asset.name)}
+                  title="Hapus"
+                  className="text-destructive hover:text-destructive"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            </div>
           ))}
         </div>
       )}
