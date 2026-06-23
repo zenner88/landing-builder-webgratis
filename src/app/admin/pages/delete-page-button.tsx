@@ -9,7 +9,7 @@ import { appToast } from "@/lib/toast";
 import { confirmModal } from "@/lib/confirm-modal";
 import { Button } from "@/components/ui/button";
 
-export function DeletePageButton({ id, title }: { id: string; title: string }) {
+export function DeletePageButton({ id, title }: { id: number; title: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 

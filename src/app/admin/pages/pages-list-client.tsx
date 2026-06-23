@@ -21,7 +21,7 @@ import { appToast } from "@/lib/toast";
 import { DeletePageButton } from "./delete-page-button";
 
 type PageData = {
-  id: string;
+  id: number;
   slug: string;
   title: string;
   published: boolean;
@@ -36,7 +36,7 @@ type Props = {
 export function PagesListClient({ initialPages, isSuperadmin }: Props) {
   const router = useRouter();
   const [search, setSearch] = useState("");
-  const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
+  const [duplicatingId, setDuplicatingId] = useState<number | null>(null);
   const [templateDialog, setTemplateDialog] = useState<PageData | null>(null);
   const [templateDesc, setTemplateDesc] = useState("");
 
@@ -133,7 +133,7 @@ export function PagesListClient({ initialPages, isSuperadmin }: Props) {
                     onClick={async () => {
                       setDuplicatingId(p.id);
                       try {
-                        const data = await api<{ id: string }>(
+                        const data = await api<{ id: number }>(
                           `/api/pages/${p.id}/duplicate`,
                           { method: "POST" }
                         );

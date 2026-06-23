@@ -21,7 +21,7 @@ import { Badge } from "@/components/ui/badge";
 import { PERMISSION_LIST, MODULES, type ModuleId } from "@/backend/utils/permissions";
 
 type GroupItem = {
-  id: string;
+  id: number;
   key: string;
   name: string;
   description: string | null;
@@ -31,7 +31,7 @@ type GroupItem = {
   _count: { users: number; permissions: number };
 };
 
-type Permission = { id: string; key: string; label: string };
+type Permission = { id: number; key: string; label: string };
 
 type DialogMode = "create" | "edit" | null;
 
@@ -104,7 +104,7 @@ export function GroupsClient({
     key: "",
     name: "",
     description: "",
-    permissionIds: [] as string[],
+    permissionIds: [] as number[],
   });
   const [formError, setFormError] = useState<string | null>(null);
   const [formPending, setFormPending] = useState(false);
@@ -169,7 +169,7 @@ export function GroupsClient({
     const modulePerms = PERMISSIONS_BY_MODULE[moduleId] ?? [];
     const ids = modulePerms
       .map((p) => permissionIdByKey.get(p.key))
-      .filter((id): id is string => Boolean(id));
+      .filter((id): id is number => Boolean(id));
     setForm((prev) => {
       const allOn = ids.every((id) => prev.permissionIds.includes(id));
       return {
@@ -185,7 +185,7 @@ export function GroupsClient({
     const modulePerms = PERMISSIONS_BY_MODULE[moduleId] ?? [];
     const ids = modulePerms
       .map((p) => permissionIdByKey.get(p.key))
-      .filter((id): id is string => Boolean(id));
+      .filter((id): id is number => Boolean(id));
     if (ids.length === 0) return false;
     return ids.every((id) => form.permissionIds.includes(id));
   }
@@ -227,7 +227,7 @@ export function GroupsClient({
         const body: {
           name?: string;
           description?: string | null;
-          permissionIds?: string[];
+          permissionIds?: number[];
         } = {
           name: form.name.trim(),
           description: form.description.trim() || null,

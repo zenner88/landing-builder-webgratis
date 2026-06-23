@@ -33,7 +33,7 @@ async function getUserIdFromToken(token: string): Promise<number | null> {
   try {
     const { payload } = await jwtVerify(token, new TextEncoder().encode(secret));
     const sessionId = payload.sessionId;
-    if (typeof sessionId !== "string") return null;
+    if (typeof sessionId !== "number") return null;
     const session = await db
       .selectFrom("Session")
       .select(["userId", "validUntil"])

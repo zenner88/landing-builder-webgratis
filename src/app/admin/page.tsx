@@ -18,7 +18,7 @@ function formatDate(d: Date | string) {
 }
 
 type RecentPage = {
-  id: string;
+  id: number;
   slug: string;
   title: string;
   published: boolean;

@@ -29,7 +29,7 @@ const GRADIENTS = [
 ];
 
 type TemplateItem = {
-  id: string;
+  id: number;
   slug: string;
   title: string;
   description: string | null;
