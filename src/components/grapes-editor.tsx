@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, useTransition, useCallback } from "react";
 import Link from "next/link";
 import { ArrowLeft, Eye, EyeOff, Loader2 } from "lucide-react";
-import "grapesjs/dist/css/grapes.min.css";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 
@@ -128,13 +127,39 @@ function syncCanvasStyles(editor: {
     .querySelectorAll(`[${CANVAS_STYLE_COPY_ATTR}="true"]`)
     .forEach((node: Element) => node.remove());
 
+  // Copy style tags
   document.head
     .querySelectorAll<HTMLStyleElement>("style")
     .forEach((node) => {
       const style = canvasDocument.createElement("style");
-      style.textContent = node.textContent;
+      
+      let cssText = "";
+      try {
+        if (node.sheet) {
+          cssText = Array.from(node.sheet.cssRules)
+            .map((rule) => rule.cssText)
+            .join("\n");
+        }
+      } catch {}
+
+      if (!cssText) {
+        cssText = node.textContent || "";
+      }
+
+      style.textContent = cssText;
       style.setAttribute(CANVAS_STYLE_COPY_ATTR, "true");
       canvasDocument.head.appendChild(style);
+    });
+
+  // Copy link tags
+  document.head
+    .querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')
+    .forEach((node) => {
+      const link = canvasDocument.createElement("link");
+      link.rel = "stylesheet";
+      link.href = node.href;
+      link.setAttribute(CANVAS_STYLE_COPY_ATTR, "true");
+      canvasDocument.head.appendChild(link);
     });
 }
 
@@ -188,6 +213,7 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
     if (!containerRef.current || editorRef.current) return;
 
     let cancelled = false;
+    let observer: MutationObserver | null = null;
 
     (async () => {
       const grapesjs = (await import("grapesjs")).default;
@@ -201,6 +227,7 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
         height: "100%",
         storageManager: false,
         undoManager: { trackSelection: true },
+        avoidInlineStyle: true,
         assetManager: {
           assets: existingAssets,
           upload: "/api/assets",
@@ -259,15 +286,6 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
               data.components || data["gjs-components"] || html;
             const styles = data.styles || data["gjs-styles"] || css;
 
-            if (components && components !== html) {
-              try {
-                editor.setComponents(JSON.parse(components as string));
-              } catch {
-                editor.setComponents(components as string);
-              }
-            } else if (html) {
-              editor.setComponents(html);
-            }
             if (styles && styles !== css) {
               try {
                 editor.setStyle(JSON.parse(styles as string));
@@ -276,6 +294,15 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
               }
             } else if (css) {
               editor.setStyle(css);
+            }
+            if (components && components !== html) {
+              try {
+                editor.setComponents(JSON.parse(components as string));
+              } catch {
+                editor.setComponents(components as string);
+              }
+            } else if (html) {
+              editor.setComponents(html);
             }
           }
       } catch {}
@@ -291,27 +318,39 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
       // Load destack theme blocks
       const bm = editor.BlockManager;
 
-      for (const theme of THEMES) {
-        try {
-          const components = await api<ThemeComponent[]>(
-            `/api/builder/themes?name=${theme.folder}`
-          );
+      // Load theme blocks in parallel to speed up initialization under laggy networks
+      await Promise.all(
+        THEMES.map(async (theme) => {
+          try {
+            const components = await api<ThemeComponent[]>(
+              `/api/builder/themes?name=${theme.folder}`
+            );
 
-          components.forEach((c: ThemeComponent) => {
-            const catKey = c.folder.replace(/[0-9]/g, "");
-            const displayName = c.folder
-              .replace(/([a-z])([A-Z])/g, "$1 $2")
-              .replace(/(\d)/g, " $1")
-              .trim();
+            components.forEach((c: ThemeComponent) => {
+              const catKey = c.folder.replace(/[0-9]/g, "");
+              const displayName = c.folder
+                .replace(/([a-z])([A-Z])/g, "$1 $2")
+                .replace(/(\d)/g, " $1")
+                .trim();
 
-            bm.add(`${theme.folder}-${c.folder}`, {
-              label: renderBlockLabel(displayName),
-              content: c.source,
-              category: `${theme.label} — ${catKey}`,
+              bm.add(`${theme.folder}-${c.folder}`, {
+                label: renderBlockLabel(displayName),
+                content: c.source,
+                category: `${theme.label} — ${catKey}`,
+              });
             });
-          });
-        } catch {}
-      }
+          } catch {}
+        })
+      );
+
+      // Watch for stylesheet additions in the parent document and sync them to canvas
+      observer = new MutationObserver(() => {
+        syncCanvasStyles(editor);
+      });
+      observer.observe(document.head, {
+        childList: true,
+        subtree: true,
+      });
 
       editorRef.current = editor;
       setReady(true);
@@ -323,6 +362,9 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
         editorRef.current.destroy();
         editorRef.current = null;
         if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      }
+      if (observer) {
+        observer.disconnect();
       }
     };
   }, [slug, debouncedSave]);
@@ -344,7 +386,18 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
   }
 
   return (
-    <div className="flex h-screen flex-col">
+    <div className="flex h-screen flex-col relative">
+      {!ready && (
+        <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-background/95 backdrop-blur-sm transition-opacity duration-300">
+          <div className="flex flex-col items-center gap-4">
+            <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+            <div className="flex flex-col items-center gap-1.5 text-center">
+              <p className="text-sm font-semibold text-foreground">Menyiapkan Workspace Editor...</p>
+              <p className="text-xs text-muted-foreground animate-pulse">Memuat template dan modul desain...</p>
+            </div>
+          </div>
+        </div>
+      )}
       {!hideHeader ? (
         <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-background px-4 py-2">
           <div className="flex items-center gap-3">
