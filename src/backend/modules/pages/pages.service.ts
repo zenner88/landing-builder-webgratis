@@ -1,11 +1,20 @@
 import * as pagesRepository from "./pages.repository";
-import { MODULES, type ActorWithAccess, assertModuleActionPermission } from "@/backend/utils/permissions";
+import {
+  MODULES,
+  PERMISSIONS,
+  type ActorWithAccess,
+  assertModuleActionPermission,
+  canUsePermission,
+} from "@/backend/utils/permissions";
 import { isUniqueViolationError } from "@/backend/utils/db-errors";
+import * as domainsRepository from "@/backend/modules/domains/domains.repository";
+import { normalizeDomainHost } from "@/backend/utils/domain-host";
 
 export type CreatePageInput = {
   title: string;
   slug: string;
   userId?: number;
+  domainId?: number | null;
   html?: string;
   isTemplate?: boolean;
   description?: string;
@@ -19,7 +28,35 @@ export type UpdatePageInput = {
   isTemplate?: boolean;
   description?: string;
   thumbnail?: string;
+  domainId?: number | null;
 };
+
+async function getVisibleDomainIds(userId?: number) {
+  if (userId === undefined) return undefined;
+  return domainsRepository.findAssignedDomainIdsByUserId(userId);
+}
+
+async function canActorUseDomain(
+  actor: ActorWithAccess | null,
+  domainId: number | null | undefined
+) {
+  if (domainId === undefined || domainId === null) return true;
+  if (!actor) return false;
+  if (canUsePermission(actor, PERMISSIONS.DOMAINS_VIEW)) return true;
+
+  const domainIds = await domainsRepository.findAssignedDomainIdsByUserId(actor.userId);
+  return domainIds.includes(domainId);
+}
+
+async function canActorAccessPage(actor: ActorWithAccess | null, pageId: number | null, pageDomainId: number | null) {
+  if (!actor) return false;
+  if (canUsePermission(actor, PERMISSIONS.DOMAINS_VIEW)) return true;
+  if (pageId === null) return false;
+  if (pageDomainId === null) return true;
+
+  const domainIds = await domainsRepository.findAssignedDomainIdsByUserId(actor.userId);
+  return domainIds.includes(pageDomainId);
+}
 
 export async function createPage(input: CreatePageInput, actor: ActorWithAccess | null) {
   try {
@@ -30,16 +67,23 @@ export async function createPage(input: CreatePageInput, actor: ActorWithAccess 
       title: string;
       slug: string;
       userId?: number;
+      domainId?: number | null;
       html?: string;
       isTemplate?: boolean;
       description?: string;
       thumbnail?: string;
     } = { title: input.title, slug: input.slug };
     if (input.userId !== undefined) data.userId = input.userId;
+    if (input.domainId !== undefined) data.domainId = input.domainId;
     if (input.html !== undefined) data.html = input.html;
     if (input.isTemplate !== undefined) data.isTemplate = input.isTemplate;
     if (input.description !== undefined) data.description = input.description;
     if (input.thumbnail !== undefined) data.thumbnail = input.thumbnail;
+
+    if (!(await canActorUseDomain(actor, input.domainId))) {
+      return { error: "Domain page tidak tersedia untuk user ini", status: 403 as const };
+    }
+
     const page = await pagesRepository.createPage(data);
     return { data: page, status: 201 as const };
   } catch (err) {
@@ -54,20 +98,31 @@ export async function createPage(input: CreatePageInput, actor: ActorWithAccess 
 }
 
 export async function getPages(userId?: number) {
-  return pagesRepository.findManyPages(userId);
+  const visibleDomainIds = await getVisibleDomainIds(userId);
+  return pagesRepository.findManyPages(visibleDomainIds);
 }
 
 export async function getTemplates() {
   return pagesRepository.findTemplates();
 }
 
-export async function getPageById(id: number) {
-  return pagesRepository.findPageById(id);
+export async function getPageById(id: number, actor?: ActorWithAccess | null) {
+  const page = await pagesRepository.findPageById(id);
+  if (!page) return undefined;
+  if (actor === undefined) return page;
+  return (await canActorAccessPage(actor, page.id, page.domainId)) ? page : undefined;
 }
 
-export async function getPublicPage(slug: string) {
+export async function getPublicPage(slug: string, requestHost?: string | null) {
   const page = await pagesRepository.findPageBySlug(slug);
   if (!page) return null;
+  if (page.domainId !== null) {
+    const normalizedRequestHost = normalizeDomainHost(requestHost ?? "");
+    const normalizedPageHost = normalizeDomainHost(page.domain_host ?? "");
+    if (!normalizedRequestHost || normalizedRequestHost !== normalizedPageHost) {
+      return null;
+    }
+  }
 
   let html = page.html;
   let css = "";
@@ -84,11 +139,12 @@ export async function getPublicPage(slug: string) {
 }
 
 export async function getPageStats(userId?: number) {
+  const visibleDomainIds = await getVisibleDomainIds(userId);
   const [total, published, draft, recentPages] = await Promise.all([
-    pagesRepository.countPages(userId),
-    pagesRepository.countPublishedPages(userId),
-    pagesRepository.countDraftPages(userId),
-    pagesRepository.findRecentPages(3, userId),
+    pagesRepository.countPages(visibleDomainIds),
+    pagesRepository.countPublishedPages(visibleDomainIds),
+    pagesRepository.countDraftPages(visibleDomainIds),
+    pagesRepository.findRecentPages(3, visibleDomainIds),
   ]);
   return { total, published, draft, recentPages };
 }
@@ -101,6 +157,9 @@ export async function updatePage(
   try {
     const existing = await pagesRepository.findPageById(id);
     if (!existing) {
+      return { error: "Page tidak ditemukan", status: 404 as const };
+    }
+    if (!(await canActorAccessPage(actor, existing.id, existing.domainId))) {
       return { error: "Page tidak ditemukan", status: 404 as const };
     }
 
@@ -117,6 +176,7 @@ export async function updatePage(
       isTemplate?: boolean;
       description?: string | null;
       thumbnail?: string | null;
+      domainId?: number | null;
     } = {};
     if (input.html !== undefined) data.html = input.html;
     if (input.published !== undefined) data.published = input.published;
@@ -124,6 +184,12 @@ export async function updatePage(
     if (input.isTemplate !== undefined) data.isTemplate = input.isTemplate;
     if (input.description !== undefined) data.description = input.description;
     if (input.thumbnail !== undefined) data.thumbnail = input.thumbnail;
+    if (input.domainId !== undefined) data.domainId = input.domainId;
+
+    if (!(await canActorUseDomain(actor, input.domainId))) {
+      return { error: "Domain page tidak tersedia untuk user ini", status: 403 as const };
+    }
+
     const page = await pagesRepository.updatePage(id, data);
     return { data: page, status: 200 as const };
   } catch (err) {
@@ -138,6 +204,9 @@ export async function deletePage(id: number, actor: ActorWithAccess | null) {
   try {
     const existing = await pagesRepository.findPageById(id);
     if (!existing) {
+      return { error: "Page tidak ditemukan", status: 404 as const };
+    }
+    if (!(await canActorAccessPage(actor, existing.id, existing.domainId))) {
       return { error: "Page tidak ditemukan", status: 404 as const };
     }
 

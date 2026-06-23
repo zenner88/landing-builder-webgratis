@@ -29,8 +29,21 @@ export type Database = {
     description: string | null;
     thumbnail: string | null;
     userId: number | null;
+    domainId: number | null;
     createdAt: Generated<Date>;
     updatedAt: Generated<Date>;
+  };
+  Domain: {
+    id: Generated<number>;
+    host: string;
+    createdAt: Generated<Date>;
+    updatedAt: Generated<Date>;
+  };
+  UserDomain: {
+    id: Generated<number>;
+    userId: number;
+    domainId: number;
+    createdAt: Generated<Date>;
   };
   permissions: {
     id: Generated<number>;

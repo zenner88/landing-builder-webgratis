@@ -9,13 +9,13 @@ export async function POST(
 ) {
   const session = await getCurrentSession();
   const { id } = await context.params;
+  const actor = toActor(session, session?.permissions ?? []);
 
-  const original = await getPageById(Number(id));
+  const original = await getPageById(Number(id), actor);
   if (!original) {
     return NextResponse.json({ error: "Page not found" }, { status: 404 });
   }
 
-  const actor = toActor(session);
   try {
     let newSlug = `${original.slug}-copy`;
     let counter = 1;
@@ -25,12 +25,16 @@ export async function POST(
           title: `Copy of ${original.title}`,
           slug: newSlug,
           userId: session?.userId,
+          domainId: original.domainId,
           html: original.html,
         },
         actor
       );
       if ("data" in result) {
         return NextResponse.json(result.data, { status: 201 });
+      }
+      if (result.status !== 409) {
+        return NextResponse.json({ error: result.error }, { status: result.status });
       }
       counter++;
       newSlug = `${original.slug}-copy-${counter}`;

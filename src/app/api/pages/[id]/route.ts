@@ -7,8 +7,10 @@ export async function GET(
   _request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  const session = await getCurrentSession();
+  const actor = toActor(session, session?.permissions ?? []);
   const { id } = await context.params;
-  const page = await getPageById(Number(id));
+  const page = await getPageById(Number(id), actor);
 
   if (!page) {
     return NextResponse.json({ error: "Page not found" }, { status: 404 });
@@ -30,13 +32,14 @@ export async function PATCH(
     isTemplate?: boolean;
     description?: string;
     thumbnail?: string;
+    domainId?: number | null;
   } | null;
 
   if (!body) {
     return NextResponse.json({ error: "Invalid body" }, { status: 400 });
   }
 
-  const actor = toActor(session);
+  const actor = toActor(session, session?.permissions ?? []);
   try {
     const result = await updatePage(Number(id), body, actor);
     if ("error" in result) {
@@ -58,7 +61,7 @@ export async function DELETE(
 ) {
   const session = await getCurrentSession();
   const { id } = await context.params;
-  const actor = toActor(session);
+  const actor = toActor(session, session?.permissions ?? []);
   try {
     const result = await deletePage(Number(id), actor);
     if ("error" in result) {

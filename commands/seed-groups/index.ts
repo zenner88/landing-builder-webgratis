@@ -24,11 +24,16 @@ const PERMISSIONS: ReadonlyArray<{ key: string; label: string }> = [
   { key: "groups.create", label: "Buat group" },
   { key: "groups.update", label: "Edit group" },
   { key: "groups.delete", label: "Hapus group" },
+  { key: "domains.view", label: "Lihat domain" },
+  { key: "domains.create", label: "Buat domain" },
+  { key: "domains.update", label: "Edit domain" },
+  { key: "domains.delete", label: "Hapus domain" },
 ];
 
 const ALL_PERMISSION_KEYS = PERMISSIONS.map((p) => p.key);
 
 const GROUPS: ReadonlyArray<{
+  id?: number;
   key: string;
   name: string;
   description: string;

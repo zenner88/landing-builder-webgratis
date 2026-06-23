@@ -18,6 +18,7 @@ model User {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
   pages        Page[]
+  domains      UserDomain[]
   sessions     Session[]
 
   @@index([groupId])
@@ -44,14 +45,39 @@ model Page {
   description String?
   thumbnail   String?
   userId      Int?
+  domainId    Int?
   user        User?    @relation(fields: [userId], references: [id])
+  domain      Domain?  @relation(fields: [domainId], references: [id])
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   @@index([slug])
   @@index([published])
   @@index([userId])
+  @@index([domainId])
   @@index([isTemplate])
+}
+
+model Domain {
+  id        Int          @id @default(autoincrement())
+  host      String       @unique
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  users     UserDomain[]
+  pages     Page[]
+}
+
+model UserDomain {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  domainId  Int
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  domain    Domain   @relation(fields: [domainId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, domainId])
+  @@index([userId])
+  @@index([domainId])
 }
 
 model Permission {

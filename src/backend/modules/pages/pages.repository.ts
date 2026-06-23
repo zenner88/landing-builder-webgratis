@@ -1,11 +1,18 @@
 import { db, nowDate } from "@/backend/utils/kysely";
 
+export type DomainSummary = {
+  id: number;
+  host: string;
+};
+
 export type PageListItem = {
   id: number;
   slug: string;
   title: string;
   published: boolean;
   updatedAt: Date;
+  domainId: number | null;
+  domain: DomainSummary | null;
 };
 
 export type TemplateListItem = {
@@ -27,15 +34,49 @@ export type PageRecord = {
   description: string | null;
   thumbnail: string | null;
   userId: number | null;
+  domainId: number | null;
+  domain: DomainSummary | null;
   createdAt: Date;
   updatedAt: Date;
 };
+
+function mapPageWithDomain<T extends {
+  domainId: number | null;
+  domain_id?: number | null;
+  domain_host?: string | null;
+}>(row: T) {
+  return {
+    ...row,
+    domain:
+      row.domain_id && row.domain_host
+        ? {
+            id: row.domain_id,
+            host: row.domain_host,
+          }
+        : null,
+  };
+}
+
+function applyDomainVisibilityFilter<T extends { where: (...args: unknown[]) => T }>(
+  query: T,
+  visibleDomainIds?: ReadonlyArray<number>
+) {
+  if (visibleDomainIds === undefined) return query;
+  if (visibleDomainIds.length === 0) {
+    return query.where("Page.domainId", "is", null);
+  }
+
+  return query.where((eb: any) =>
+    eb.or([eb("Page.domainId", "is", null), eb("Page.domainId", "in", visibleDomainIds)])
+  );
+}
 
 export async function createPage(data: {
   title: string;
   slug: string;
   html?: string;
   userId?: number;
+  domainId?: number | null;
   isTemplate?: boolean;
   description?: string;
   thumbnail?: string;
@@ -48,6 +89,7 @@ export async function createPage(data: {
       slug: data.slug,
       html: data.html ?? "",
       userId: data.userId,
+      domainId: data.domainId ?? null,
       isTemplate: data.isTemplate ?? false,
       description: data.description ?? null,
       thumbnail: data.thumbnail ?? null,
@@ -66,6 +108,7 @@ export async function updatePage(
     isTemplate?: boolean;
     description?: string | null;
     thumbnail?: string | null;
+    domainId?: number | null;
   }
 ) {
   const now = nowDate();
@@ -76,6 +119,7 @@ export async function updatePage(
   if (data.isTemplate !== undefined) update.isTemplate = data.isTemplate;
   if (data.description !== undefined) update.description = data.description;
   if (data.thumbnail !== undefined) update.thumbnail = data.thumbnail;
+  if (data.domainId !== undefined) update.domainId = data.domainId;
   update.updatedAt = now;
 
   return db
@@ -102,23 +146,43 @@ export async function deletePage(id: number) {
 export async function findPageBySlug(slug: string) {
   return db
     .selectFrom("Page")
-    .select(["id", "slug", "title", "html", "updatedAt"])
-    .where("slug", "=", slug)
+    .leftJoin("Domain as d", "d.id", "Page.domainId")
+    .select([
+      "Page.id",
+      "Page.slug",
+      "Page.title",
+      "Page.html",
+      "Page.updatedAt",
+      "Page.domainId",
+      "d.id as domain_id",
+      "d.host as domain_host",
+    ])
+    .where("Page.slug", "=", slug)
     .where("published", "=", true)
     .executeTakeFirst();
 }
 
-export async function findManyPages(userId?: number) {
-  let query = db
-    .selectFrom("Page")
-    .select(["id", "slug", "title", "published", "updatedAt"])
-    .where("isTemplate", "=", false);
+export async function findManyPages(visibleDomainIds?: ReadonlyArray<number>) {
+  const query = applyDomainVisibilityFilter(
+    db
+      .selectFrom("Page")
+      .leftJoin("Domain as d", "d.id", "Page.domainId")
+      .select([
+        "Page.id",
+        "Page.slug",
+        "Page.title",
+        "Page.published",
+        "Page.updatedAt",
+        "Page.domainId",
+        "d.id as domain_id",
+        "d.host as domain_host",
+      ])
+      .where("Page.isTemplate", "=", false),
+    visibleDomainIds
+  );
 
-  if (userId !== undefined) {
-    query = query.where("userId", "=", userId);
-  }
-
-  return query.orderBy("updatedAt", "desc").execute() as Promise<PageListItem[]>;
+  const rows = await query.orderBy("Page.updatedAt", "desc").execute();
+  return rows.map((row) => mapPageWithDomain(row)) as PageListItem[];
 }
 
 export async function findTemplates() {
@@ -131,69 +195,88 @@ export async function findTemplates() {
 }
 
 export async function findPageById(id: number) {
-  return db
+  const row = await db
     .selectFrom("Page")
-    .selectAll()
-    .where("id", "=", id)
-    .executeTakeFirst() as Promise<PageRecord | undefined>;
+    .leftJoin("Domain as d", "d.id", "Page.domainId")
+    .select([
+      "Page.id",
+      "Page.slug",
+      "Page.title",
+      "Page.html",
+      "Page.published",
+      "Page.isTemplate",
+      "Page.description",
+      "Page.thumbnail",
+      "Page.userId",
+      "Page.domainId",
+      "Page.createdAt",
+      "Page.updatedAt",
+      "d.id as domain_id",
+      "d.host as domain_host",
+    ])
+    .where("Page.id", "=", id)
+    .executeTakeFirst();
+
+  return row ? (mapPageWithDomain(row) as PageRecord) : undefined;
 }
 
-export async function countPages(userId?: number) {
-  let query = db
-    .selectFrom("Page")
-    .select((eb) => eb.fn.count("id").as("count"))
-    .where("isTemplate", "=", false);
-
-  if (userId !== undefined) {
-    query = query.where("userId", "=", userId);
-  }
-
+export async function countPages(visibleDomainIds?: ReadonlyArray<number>) {
+  const query = applyDomainVisibilityFilter(
+    db
+      .selectFrom("Page")
+      .select((eb) => eb.fn.count("id").as("count"))
+      .where("isTemplate", "=", false),
+    visibleDomainIds
+  );
   const result = await query.executeTakeFirstOrThrow();
   return Number(result.count);
 }
 
-export async function countPublishedPages(userId?: number) {
-  let query = db
-    .selectFrom("Page")
-    .select((eb) => eb.fn.count("id").as("count"))
-    .where("published", "=", true)
-    .where("isTemplate", "=", false);
-
-  if (userId !== undefined) {
-    query = query.where("userId", "=", userId);
-  }
-
+export async function countPublishedPages(visibleDomainIds?: ReadonlyArray<number>) {
+  const query = applyDomainVisibilityFilter(
+    db
+      .selectFrom("Page")
+      .select((eb) => eb.fn.count("id").as("count"))
+      .where("published", "=", true)
+      .where("isTemplate", "=", false),
+    visibleDomainIds
+  );
   const result = await query.executeTakeFirstOrThrow();
   return Number(result.count);
 }
 
-export async function countDraftPages(userId?: number) {
-  let query = db
-    .selectFrom("Page")
-    .select((eb) => eb.fn.count("id").as("count"))
-    .where("published", "=", false)
-    .where("isTemplate", "=", false);
-
-  if (userId !== undefined) {
-    query = query.where("userId", "=", userId);
-  }
-
+export async function countDraftPages(visibleDomainIds?: ReadonlyArray<number>) {
+  const query = applyDomainVisibilityFilter(
+    db
+      .selectFrom("Page")
+      .select((eb) => eb.fn.count("id").as("count"))
+      .where("published", "=", false)
+      .where("isTemplate", "=", false),
+    visibleDomainIds
+  );
   const result = await query.executeTakeFirstOrThrow();
   return Number(result.count);
 }
 
-export async function findRecentPages(take: number, userId?: number) {
-  let query = db
-    .selectFrom("Page")
-    .select(["id", "slug", "title", "published", "updatedAt"])
-    .where("isTemplate", "=", false);
+export async function findRecentPages(take: number, visibleDomainIds?: ReadonlyArray<number>) {
+  const query = applyDomainVisibilityFilter(
+    db
+      .selectFrom("Page")
+      .leftJoin("Domain as d", "d.id", "Page.domainId")
+      .select([
+        "Page.id",
+        "Page.slug",
+        "Page.title",
+        "Page.published",
+        "Page.updatedAt",
+        "Page.domainId",
+        "d.id as domain_id",
+        "d.host as domain_host",
+      ])
+      .where("Page.isTemplate", "=", false),
+    visibleDomainIds
+  );
 
-  if (userId !== undefined) {
-    query = query.where("userId", "=", userId);
-  }
-
-  return query
-    .orderBy("updatedAt", "desc")
-    .limit(take)
-    .execute() as Promise<PageListItem[]>;
+  const rows = await query.orderBy("Page.updatedAt", "desc").limit(take).execute();
+  return rows.map((row) => mapPageWithDomain(row)) as PageListItem[];
 }

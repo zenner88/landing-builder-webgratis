@@ -4,6 +4,7 @@ export const MODULES = {
   MEDIA: "media",
   USERS: "users",
   GROUPS: "groups",
+  DOMAINS: "domains",
 } as const;
 
 export type ModuleId = (typeof MODULES)[keyof typeof MODULES];
@@ -32,6 +33,10 @@ export const PERMISSIONS = {
   GROUPS_CREATE: "groups.create",
   GROUPS_UPDATE: "groups.update",
   GROUPS_DELETE: "groups.delete",
+  DOMAINS_VIEW: "domains.view",
+  DOMAINS_CREATE: "domains.create",
+  DOMAINS_UPDATE: "domains.update",
+  DOMAINS_DELETE: "domains.delete",
 } as const;
 
 export const PERMISSION_LIST: ReadonlyArray<{ key: string; label: string; moduleId: ModuleId; action: ModuleAction }> = [
@@ -55,6 +60,10 @@ export const PERMISSION_LIST: ReadonlyArray<{ key: string; label: string; module
   { key: PERMISSIONS.GROUPS_CREATE, label: "Buat group", moduleId: MODULES.GROUPS, action: "create" },
   { key: PERMISSIONS.GROUPS_UPDATE, label: "Edit group", moduleId: MODULES.GROUPS, action: "update" },
   { key: PERMISSIONS.GROUPS_DELETE, label: "Hapus group", moduleId: MODULES.GROUPS, action: "delete" },
+  { key: PERMISSIONS.DOMAINS_VIEW, label: "Lihat domain", moduleId: MODULES.DOMAINS, action: "view" },
+  { key: PERMISSIONS.DOMAINS_CREATE, label: "Buat domain", moduleId: MODULES.DOMAINS, action: "create" },
+  { key: PERMISSIONS.DOMAINS_UPDATE, label: "Edit domain", moduleId: MODULES.DOMAINS, action: "update" },
+  { key: PERMISSIONS.DOMAINS_DELETE, label: "Hapus domain", moduleId: MODULES.DOMAINS, action: "delete" },
 ];
 
 export const MODULE_VISIBILITY: ReadonlyArray<{ moduleId: ModuleId; label: string; requiredPermissions: ReadonlyArray<string> }> = [
@@ -63,6 +72,7 @@ export const MODULE_VISIBILITY: ReadonlyArray<{ moduleId: ModuleId; label: strin
   { moduleId: MODULES.MEDIA, label: "Media", requiredPermissions: [PERMISSIONS.MEDIA_VIEW] },
   { moduleId: MODULES.USERS, label: "Users", requiredPermissions: [PERMISSIONS.USERS_VIEW] },
   { moduleId: MODULES.GROUPS, label: "Groups", requiredPermissions: [PERMISSIONS.GROUPS_VIEW] },
+  { moduleId: MODULES.DOMAINS, label: "Domains", requiredPermissions: [PERMISSIONS.DOMAINS_VIEW] },
 ];
 
 export function getModuleActionPermission(

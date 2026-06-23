@@ -1,8 +1,10 @@
 import { hashPassword } from "@/backend/utils/auth";
 import * as usersRepository from "./users.repository";
 import * as groupsRepository from "@/backend/modules/groups/groups.repository";
+import * as domainsRepository from "@/backend/modules/domains/domains.repository";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const RESERVED_SUPERADMIN_USER_ID = 1;
 
 export async function getUsers() {
   return usersRepository.findManyUsers();
@@ -13,6 +15,7 @@ export async function createUser(data: {
   email: string;
   password: string;
   groupId?: number | null;
+  domainIds?: ReadonlyArray<number>;
 }) {
   const displayName = data.displayName.trim();
   const email = data.email.trim().toLowerCase();
@@ -39,12 +42,21 @@ export async function createUser(data: {
     }
   }
 
+  const domainIds = Array.from(new Set((data.domainIds ?? []).filter((id) => Number.isInteger(id) && id > 0)));
+  if (domainIds.length > 0) {
+    const domains = await domainsRepository.findDomainsByIds(domainIds);
+    if (domains.length !== domainIds.length) {
+      return { error: "Ada domain yang tidak ditemukan", status: 400 as const };
+    }
+  }
+
   const passwordHash = hashPassword(data.password);
   const user = await usersRepository.createUser({
     displayName,
     email,
     passwordHash,
     groupId: data.groupId ?? null,
+    domainIds,
   });
   return { data: user, status: 201 as const };
 }
@@ -56,6 +68,7 @@ export async function updateUser(
     email?: string;
     password?: string;
     groupId?: number | null;
+    domainIds?: ReadonlyArray<number>;
   }
 ) {
   const update: {
@@ -63,6 +76,7 @@ export async function updateUser(
     email?: string;
     passwordHash?: string;
     groupId?: number | null;
+    domainIds?: ReadonlyArray<number>;
   } = {};
 
   if (data.displayName !== undefined) {
@@ -104,18 +118,34 @@ export async function updateUser(
     }
   }
 
+  if (data.domainIds !== undefined) {
+    const domainIds = Array.from(new Set(data.domainIds.filter((value) => Number.isInteger(value) && value > 0)));
+    if (domainIds.length > 0) {
+      const domains = await domainsRepository.findDomainsByIds(domainIds);
+      if (domains.length !== domainIds.length) {
+        return { error: "Ada domain yang tidak ditemukan", status: 400 as const };
+      }
+    }
+    update.domainIds = domainIds;
+  }
+
   const user = await usersRepository.updateUser(id, update);
   return { data: user, status: 200 as const };
 }
 
 export async function deleteUser(id: number) {
-  if (id === 1) {
-    return { error: "Superadmin tidak bisa dihapus", status: 403 as const };
+  if (id === RESERVED_SUPERADMIN_USER_ID) {
+    return { error: "User superadmin tidak bisa dihapus", status: 403 as const };
   }
 
   const pageCount = await usersRepository.countPagesByUser(id);
   if (pageCount > 0) {
     return { error: `User memiliki ${pageCount} halaman, hapus atau pindahkan dulu`, status: 409 as const };
+  }
+
+  const domainCount = await usersRepository.countDomainsByUser(id);
+  if (domainCount > 0) {
+    return { error: `User masih memiliki ${domainCount} assignment domain`, status: 409 as const };
   }
 
   await usersRepository.deleteUser(id);

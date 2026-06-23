@@ -25,6 +25,7 @@ export async function POST(request: NextRequest) {
     | {
         title?: string;
         slug?: string;
+        domainId?: number | null;
         html?: string;
         isTemplate?: boolean;
         description?: string;
@@ -48,13 +49,14 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const actor = toActor(session);
+  const actor = toActor(session, session?.permissions ?? []);
   try {
     const result = await createPage(
       {
         title,
         slug,
         userId: session?.userId,
+        domainId: body?.domainId ?? null,
         html: body?.html,
         isTemplate: body?.isTemplate,
         description: body?.description,
