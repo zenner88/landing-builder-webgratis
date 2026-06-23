@@ -3,6 +3,8 @@
 import { useState, type FormEvent } from "react";
 import { Plus, Pencil, Trash2, Loader2, AlertCircle, Calendar } from "lucide-react";
 import { api } from "@/lib/api";
+import { appToast } from "@/lib/toast";
+import { confirmModal } from "@/lib/confirm-modal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -84,6 +86,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserData[] }) {
         };
         if (form.password) body.password = form.password;
         await api("/api/users", { method: "POST", body });
+        appToast.success("User berhasil dibuat");
       } else if (dialogMode === "edit" && editUser) {
         const body: { displayName?: string; email?: string; password?: string } = {};
         if (form.displayName !== editUser.displayName) body.displayName = form.displayName;
@@ -94,23 +97,37 @@ export function UsersClient({ initialUsers }: { initialUsers: UserData[] }) {
           return;
         }
         await api(`/api/users/${editUser.id}`, { method: "PATCH", body });
+        appToast.success("User berhasil diperbarui");
       }
       closeDialog();
       await loadUsers();
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Gagal menyimpan user");
+      const msg = err instanceof Error ? err.message : "Gagal menyimpan user";
+      setFormError(msg);
+      appToast.error(msg);
     } finally {
       setFormPending(false);
     }
   }
 
   async function handleDelete(user: UserData) {
-    if (!confirm(`Hapus user "${user.displayName}"?`)) return;
+    const confirmed = await confirmModal(
+      `Hapus user "${user.displayName}"? Tindakan ini tidak dapat dibatalkan.`,
+      {
+        title: "Hapus User",
+        confirmText: "Hapus",
+        cancelText: "Batal",
+        destructive: true,
+      }
+    );
+    if (!confirmed) return;
+
     try {
       await api(`/api/users/${user.id}`, { method: "DELETE" });
+      appToast.success(`User "${user.displayName}" dihapus`);
       await loadUsers();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal menghapus user");
+      appToast.error(err instanceof Error ? err.message : "Gagal menghapus user");
     }
   }
 

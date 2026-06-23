@@ -2,6 +2,7 @@
 
 import { LogOut } from "lucide-react";
 import { api } from "@/lib/api";
+import { appToast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -17,8 +18,14 @@ export function LogoutButton({ isMobile }: LogoutButtonProps) {
       size={isMobile ? "icon-sm" : "sm"}
       className={cn(!isMobile && "w-full justify-start")}
       onClick={async () => {
-        await api("/api/auth", { method: "DELETE" });
-        window.location.href = "/admin/login";
+        try {
+          await api("/api/auth", { method: "DELETE" });
+          appToast.success("Berhasil keluar");
+        } catch (err) {
+          appToast.error(err instanceof Error ? err.message : "Gagal keluar, coba lagi");
+        } finally {
+          window.location.href = "/admin/login";
+        }
       }}
       title="Sign out"
     >

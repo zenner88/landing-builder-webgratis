@@ -14,7 +14,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { api } from "@/lib/api";
-import { toast } from "sonner";
+import { appToast } from "@/lib/toast";
 
 const GRADIENTS = [
   "from-violet-600 to-indigo-700",
@@ -79,7 +79,7 @@ export function TemplatesClient({ templates, isSuperadmin }: Props) {
       });
 
       setUseTarget(null);
-      toast.success("Template berhasil digunakan");
+      appToast.success("Template berhasil digunakan");
       router.push(`/admin/pages/${created.id}/edit`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal menggunakan template");

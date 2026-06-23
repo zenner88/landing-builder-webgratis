@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Globe, AlertCircle, Loader2, Plus } from "lucide-react";
 
 import { api } from "@/lib/api";
+import { appToast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -63,10 +64,13 @@ export function CreatePageDialog() {
         method: "POST",
         body: { title: title.trim(), slug: effectiveSlug },
       });
+      appToast.success("Halaman berhasil dibuat");
       setOpen(false);
       router.push(`/admin/pages/${data.id}/edit`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal membuat page");
+      const msg = err instanceof Error ? err.message : "Gagal membuat page";
+      setError(msg);
+      appToast.error(msg);
       setPending(false);
     }
   }
