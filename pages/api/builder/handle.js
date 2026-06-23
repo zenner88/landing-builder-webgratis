@@ -1,4 +1,4 @@
-import { createTextId, db, nowDate } from "@/backend/utils/kysely";
+import { db, nowDate } from "@/backend/utils/kysely";
 import fs from "node:fs/promises";
 import path from "node:path";
 
@@ -30,7 +30,7 @@ export default async function handler(req, res) {
       const now = nowDate();
       await db
         .insertInto("Page")
-        .values({ id: createTextId(), slug, title: slug, html, published: false, updatedAt: now })
+        .values({ slug, title: slug, html, published: false, updatedAt: now })
         .onConflict((oc) =>
           oc.column("slug").doUpdateSet({
             html,
@@ -54,7 +54,7 @@ export default async function handler(req, res) {
       const now = nowDate();
       await db
         .insertInto("Page")
-        .values({ id: createTextId(), slug, title: slug, html, published: false, updatedAt: now })
+        .values({ slug, title: slug, html, published: false, updatedAt: now })
         .onConflict((oc) =>
           oc.column("slug").doUpdateSet({
             html,

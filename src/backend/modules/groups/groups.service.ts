@@ -5,7 +5,7 @@ export async function getGroups() {
   return groupsRepository.findManyGroups();
 }
 
-export async function getGroupById(id: string) {
+export async function getGroupById(id: number) {
   return groupsRepository.findGroupById(id);
 }
 
@@ -19,7 +19,7 @@ export async function createGroup(data: {
   key: string;
   name: string;
   description?: string | null;
-  permissionIds: ReadonlyArray<string>;
+  permissionIds: ReadonlyArray<number>;
 }) {
   const key = data.key.trim().toLowerCase();
   const name = data.name.trim();
@@ -56,11 +56,11 @@ export async function createGroup(data: {
 }
 
 export async function updateGroup(
-  id: string,
+  id: number,
   data: {
     name?: string;
     description?: string | null;
-    permissionIds?: ReadonlyArray<string>;
+    permissionIds?: ReadonlyArray<number>;
   }
 ) {
   const existing = await groupsRepository.findGroupById(id);
@@ -72,7 +72,7 @@ export async function updateGroup(
   const updateData: {
     name?: string;
     description?: string | null;
-    permissionIds?: ReadonlyArray<string>;
+    permissionIds?: ReadonlyArray<number>;
   } = {};
 
   if (data.name !== undefined) {
@@ -92,6 +92,6 @@ export async function updateGroup(
   return { data: group, status: 200 as const };
 }
 
-export async function deleteGroup(id: string) {
+export async function deleteGroup(id: number) {
   return groupsRepository.deleteGroup(id);
 }

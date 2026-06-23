@@ -10,7 +10,7 @@ export async function POST(
   const session = await getCurrentSession();
   const { id } = await context.params;
 
-  const original = await getPageById(id);
+  const original = await getPageById(Number(id));
   if (!original) {
     return NextResponse.json({ error: "Page not found" }, { status: 404 });
   }

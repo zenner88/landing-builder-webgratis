@@ -27,16 +27,21 @@ export function verifyPassword(password: string, stored: string): boolean {
 }
 
 export async function createSession(userId: number) {
-  const sessionId = randomBytes(24).toString("hex");
   const validUntil = new Date(Date.now() + SESSION_MAX_AGE_SECONDS * 1000);
 
-  const token = await new SignJWT({ sessionId })
+  const session = await db
+    .insertInto("Session")
+    .values({ userId, token: "pending", validUntil })
+    .returning("id")
+    .executeTakeFirstOrThrow();
+
+  const token = await new SignJWT({ sessionId: session.id })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime(`${SESSION_MAX_AGE_SECONDS}s`)
     .sign(getSecret());
 
-  await db.insertInto("Session").values({ id: sessionId, userId, token, validUntil }).execute();
+  await db.updateTable("Session").set({ token }).where("id", "=", session.id).execute();
 
   const { name, options } = sessionCookieAttributes();
   return { token, cookieName: name, cookieOptions: options };
@@ -79,7 +84,7 @@ export async function getCurrentSession(): Promise<SessionUser | null> {
     if (!token) return null;
 
     const { payload } = await jwtVerify(token, getSecret());
-    const sessionId = payload.sessionId as string;
+    const sessionId = Number(payload.sessionId);
     if (!sessionId) return null;
 
     const session = await db
@@ -130,7 +135,7 @@ export async function destroySession(token: string) {
 export async function verifySessionToken(token: string): Promise<boolean> {
   try {
     const { payload } = await jwtVerify(token, getSecret());
-    const sessionId = payload.sessionId as string;
+    const sessionId = Number(payload.sessionId);
     if (!sessionId) return false;
     const session = await db
       .selectFrom("Session")

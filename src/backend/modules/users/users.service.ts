@@ -12,7 +12,7 @@ export async function createUser(data: {
   displayName: string;
   email: string;
   password: string;
-  groupId?: string | null;
+  groupId?: number | null;
 }) {
   const displayName = data.displayName.trim();
   const email = data.email.trim().toLowerCase();
@@ -32,7 +32,7 @@ export async function createUser(data: {
     return { error: "Email sudah terdaftar", status: 409 as const };
   }
 
-  if (data.groupId) {
+  if (data.groupId !== undefined && data.groupId !== null) {
     const group = await groupsRepository.findGroupById(data.groupId);
     if (!group) {
       return { error: "Group tidak ditemukan", status: 400 as const };
@@ -55,14 +55,14 @@ export async function updateUser(
     displayName?: string;
     email?: string;
     password?: string;
-    groupId?: string | null;
+    groupId?: number | null;
   }
 ) {
   const update: {
     displayName?: string;
     email?: string;
     passwordHash?: string;
-    groupId?: string | null;
+    groupId?: number | null;
   } = {};
 
   if (data.displayName !== undefined) {
@@ -93,7 +93,7 @@ export async function updateUser(
   }
 
   if (data.groupId !== undefined) {
-    if (data.groupId === null || data.groupId === "") {
+    if (data.groupId === null || data.groupId === 0) {
       update.groupId = null;
     } else {
       const group = await groupsRepository.findGroupById(data.groupId);

@@ -29,13 +29,13 @@ type UserData = {
   displayName: string;
   email: string;
   superadmin: boolean;
-  groupId: string | null;
-  group: { id: string; name: string; key: string } | null;
+  groupId: number | null;
+  group: { id: number; name: string; key: string } | null;
   createdAt: string | Date;
 };
 
 type Group = {
-  id: string;
+  id: number;
   key: string;
   name: string;
   description: string | null;
@@ -69,7 +69,12 @@ export function UsersClient({
   const [error, setError] = useState<string | null>(null);
   const [dialogMode, setDialogMode] = useState<DialogMode>(null);
   const [editUser, setEditUser] = useState<UserData | null>(null);
-  const [form, setForm] = useState({
+  const [form, setForm] = useState<{
+    displayName: string;
+    email: string;
+    password: string;
+    groupId: string;
+  }>({
     displayName: "",
     email: "",
     password: "",
@@ -91,7 +96,7 @@ export function UsersClient({
       displayName: user.displayName,
       email: user.email,
       password: "",
-      groupId: user.groupId ?? NO_GROUP,
+      groupId: String(user.groupId ?? "") || NO_GROUP,
     });
     setFormError(null);
     setDialogMode("edit");
@@ -117,7 +122,7 @@ export function UsersClient({
     setFormError(null);
     setFormPending(true);
 
-    const groupIdPayload = form.groupId === NO_GROUP ? null : form.groupId;
+    const groupIdPayload = form.groupId === NO_GROUP ? null : Number(form.groupId);
 
     try {
       if (dialogMode === "create") {
@@ -125,7 +130,7 @@ export function UsersClient({
           displayName: string;
           email: string;
           password?: string;
-          groupId: string | null;
+          groupId: number | null;
         } = {
           displayName: form.displayName,
           email: form.email,
@@ -139,7 +144,7 @@ export function UsersClient({
           displayName?: string;
           email?: string;
           password?: string;
-          groupId?: string | null;
+          groupId?: number | null;
         } = {};
         if (form.displayName !== editUser.displayName) body.displayName = form.displayName;
         if (form.email !== editUser.email) body.email = form.email;
@@ -346,7 +351,7 @@ export function UsersClient({
                 <SelectContent>
                   <SelectItem value={NO_GROUP}>Tanpa group (tidak ada permission)</SelectItem>
                   {groups.map((g) => (
-                    <SelectItem key={g.id} value={g.id}>
+                    <SelectItem key={g.id} value={String(g.id)}>
                       {g.name} {g.isSystem ? "• System" : ""}
                     </SelectItem>
                   ))}

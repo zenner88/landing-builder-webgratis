@@ -1,4 +1,4 @@
-import { createTextId, db, nowDate } from "@/backend/utils/kysely";
+import { db, nowDate } from "@/backend/utils/kysely";
 
 export default async function handler(req, res) {
   const slug = req.query.slug;
@@ -10,7 +10,6 @@ export default async function handler(req, res) {
     await db
       .insertInto("Page")
       .values({
-        id: createTextId(),
         slug,
         title: slug,
         html: JSON.stringify(body),

@@ -1,8 +1,8 @@
 import { sql, type Kysely, type Transaction } from "kysely";
-import { createTextId, db, nowDate, type Database } from "@/backend/utils/kysely";
+import { db, nowDate, type Database } from "@/backend/utils/kysely";
 
 type GroupSummaryRow = {
-  id: string;
+  id: number;
   key: string;
   name: string;
   description: string | null;
@@ -60,7 +60,7 @@ function groupSummaryQuery(executor: Kysely<Database> | DatabaseTransaction = db
 
 async function getGroupSummaryById(
   executor: Kysely<Database> | DatabaseTransaction,
-  id: string
+  id: number
 ) {
   const row = await groupSummaryQuery(executor).where("g.id", "=", id).executeTakeFirst();
   return row ? mapGroupSummary(row) : undefined;
@@ -71,7 +71,7 @@ export async function findManyGroups() {
   return rows.map(mapGroupSummary);
 }
 
-export async function findGroupById(id: string) {
+export async function findGroupById(id: number) {
   const group = await getGroupSummaryById(db, id);
   if (!group) return undefined;
 
@@ -103,14 +103,13 @@ export async function createGroup(data: {
   key: string;
   name: string;
   description?: string | null;
-  permissionIds: ReadonlyArray<string>;
+  permissionIds: ReadonlyArray<number>;
 }) {
   return db.transaction().execute(async (trx) => {
     const now = nowDate();
     const group = await trx
       .insertInto("groups")
       .values({
-        id: createTextId(),
         key: data.key,
         name: data.name,
         description: data.description ?? null,
@@ -124,7 +123,6 @@ export async function createGroup(data: {
         .insertInto("group_permissions")
         .values(
           data.permissionIds.map((permissionId) => ({
-            id: createTextId(),
             groupId: group.id,
             permissionId,
           }))
@@ -142,11 +140,11 @@ export async function createGroup(data: {
 }
 
 export async function updateGroup(
-  id: string,
+  id: number,
   data: {
     name?: string;
     description?: string | null;
-    permissionIds?: ReadonlyArray<string>;
+    permissionIds?: ReadonlyArray<number>;
   }
 ) {
   return db.transaction().execute(async (trx) => {
@@ -167,7 +165,6 @@ export async function updateGroup(
           .insertInto("group_permissions")
           .values(
             data.permissionIds.map((permissionId) => ({
-              id: createTextId(),
               groupId: id,
               permissionId,
             }))
@@ -185,7 +182,7 @@ export async function updateGroup(
   });
 }
 
-export async function deleteGroup(id: string) {
+export async function deleteGroup(id: number) {
   const group = await db
     .selectFrom("groups as g")
     .leftJoin("User as u", "u.groupId", "g.id")

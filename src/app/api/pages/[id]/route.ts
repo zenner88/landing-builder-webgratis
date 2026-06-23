@@ -8,7 +8,7 @@ export async function GET(
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
-  const page = await getPageById(id);
+  const page = await getPageById(Number(id));
 
   if (!page) {
     return NextResponse.json({ error: "Page not found" }, { status: 404 });
@@ -38,7 +38,7 @@ export async function PATCH(
 
   const actor = toActor(session);
   try {
-    const result = await updatePage(id, body, actor);
+    const result = await updatePage(Number(id), body, actor);
     if ("error" in result) {
       return NextResponse.json({ error: result.error }, { status: result.status });
     }
@@ -60,7 +60,7 @@ export async function DELETE(
   const { id } = await context.params;
   const actor = toActor(session);
   try {
-    const result = await deletePage(id, actor);
+    const result = await deletePage(Number(id), actor);
     if ("error" in result) {
       return NextResponse.json({ error: result.error }, { status: result.status });
     }

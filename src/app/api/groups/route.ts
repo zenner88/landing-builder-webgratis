@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
     key?: string;
     name?: string;
     description?: string;
-    permissionIds?: string[];
+    permissionIds?: number[];
   } | null;
 
   if (!body) {

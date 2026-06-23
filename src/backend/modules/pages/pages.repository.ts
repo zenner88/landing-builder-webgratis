@@ -1,7 +1,7 @@
-import { createTextId, db, nowDate } from "@/backend/utils/kysely";
+import { db, nowDate } from "@/backend/utils/kysely";
 
 export type PageListItem = {
-  id: string;
+  id: number;
   slug: string;
   title: string;
   published: boolean;
@@ -9,7 +9,7 @@ export type PageListItem = {
 };
 
 export type TemplateListItem = {
-  id: string;
+  id: number;
   slug: string;
   title: string;
   description: string | null;
@@ -18,7 +18,7 @@ export type TemplateListItem = {
 };
 
 export type PageRecord = {
-  id: string;
+  id: number;
   slug: string;
   title: string;
   html: string;
@@ -44,7 +44,6 @@ export async function createPage(data: {
   return db
     .insertInto("Page")
     .values({
-      id: createTextId(),
       title: data.title,
       slug: data.slug,
       html: data.html ?? "",
@@ -59,7 +58,7 @@ export async function createPage(data: {
 }
 
 export async function updatePage(
-  id: string,
+  id: number,
   data: {
     html?: string;
     published?: boolean;
@@ -96,7 +95,7 @@ export async function updatePage(
     .executeTakeFirstOrThrow();
 }
 
-export async function deletePage(id: string) {
+export async function deletePage(id: number) {
   return db.deleteFrom("Page").where("id", "=", id).executeTakeFirst();
 }
 
@@ -131,7 +130,7 @@ export async function findTemplates() {
     .execute() as Promise<TemplateListItem[]>;
 }
 
-export async function findPageById(id: string) {
+export async function findPageById(id: number) {
   return db
     .selectFrom("Page")
     .selectAll()

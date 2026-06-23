@@ -1,5 +1,4 @@
 import pg from "pg";
-import { randomUUID } from "node:crypto";
 import { env } from "node:process";
 
 const { Pool } = pg;
@@ -243,18 +242,17 @@ async function main() {
 
   const now = new Date().toISOString();
   for (const t of TEMPLATES) {
-    const id = randomUUID();
     await pool.query(
-      `INSERT INTO "Page" (id, slug, title, html, description, "isTemplate", published, "createdAt", "updatedAt")
-       VALUES ($1, $2, $3, $4, $5, true, true, $6, $6)
+      `INSERT INTO "Page" (slug, title, html, description, "isTemplate", published, "createdAt", "updatedAt")
+       VALUES ($1, $2, $3, $4, true, true, $5, $5)
        ON CONFLICT (slug) DO UPDATE SET
-         title = $3,
-         html = $4,
-         description = $5,
+         title = $2,
+         html = $3,
+         description = $4,
          "isTemplate" = true,
          published = true,
-         "updatedAt" = $6`,
-      [id, t.slug, t.title, t.html, t.description, now]
+         "updatedAt" = $5`,
+      [t.slug, t.title, t.html, t.description, now]
     );
     console.log(`  Upserted "${t.title}"`);
   }

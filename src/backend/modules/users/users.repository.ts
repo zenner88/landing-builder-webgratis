@@ -5,9 +5,9 @@ type UserRow = {
   displayName: string;
   email: string;
   superadmin: boolean;
-  groupId: string | null;
+  groupId: number | null;
   createdAt: Date;
-  group_id: string | null;
+  group_id: number | null;
   group_name: string | null;
   group_key: string | null;
 };
@@ -69,7 +69,7 @@ export async function createUser(data: {
   displayName: string;
   email: string;
   passwordHash: string;
-  groupId: string | null;
+  groupId: number | null;
 }) {
   const now = nowDate();
   const created = await db
@@ -90,7 +90,7 @@ export async function updateUser(
     displayName?: string;
     email?: string;
     passwordHash?: string;
-    groupId?: string | null;
+    groupId?: number | null;
   }
 ) {
   const now = nowDate();

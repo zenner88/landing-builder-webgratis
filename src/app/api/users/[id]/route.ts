@@ -26,7 +26,7 @@ export async function PATCH(
     displayName?: string;
     email?: string;
     password?: string;
-    groupId?: string | null;
+    groupId?: number | null;
   } | null;
 
   if (!body) {

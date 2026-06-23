@@ -9,7 +9,7 @@ import { DestackEditor } from "./destack-editor";
 export const dynamic = "force-dynamic";
 
 type PageData = {
-  id: string;
+  id: number;
   slug: string;
   title: string;
   published: boolean;
@@ -23,7 +23,7 @@ export default async function EditPage({
   const { id } = await params;
 
   const { getPageById } = await import("@/backend/modules/pages/pages.service");
-  const page = await getPageById(id);
+  const page = await getPageById(Number(id));
   if (!page) notFound();
 
   return (

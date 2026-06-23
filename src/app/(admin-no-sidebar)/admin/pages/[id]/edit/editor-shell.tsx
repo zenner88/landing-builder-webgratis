@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { DestackEditor } from "./destack-editor";
 
 type PageActionsProps = {
-  id: string;
+  id: number;
   published: boolean;
 };
 
@@ -65,7 +65,7 @@ export function PageActions({ id, published }: PageActionsProps) {
 }
 
 type EditorShellProps = {
-  pageId: string;
+  pageId: number;
   slug: string;
   initialHtml: string;
 };

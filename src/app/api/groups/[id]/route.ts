@@ -13,7 +13,7 @@ export async function GET(
   if (!actor.superadmin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const { id } = await context.params;
-  const group = await getGroupById(id);
+  const group = await getGroupById(Number(id));
   if (!group) return NextResponse.json({ error: "Not found" }, { status: 404 });
   return NextResponse.json(group);
 }
@@ -31,14 +31,14 @@ export async function PATCH(
   const body = (await request.json().catch(() => null)) as {
     name?: string;
     description?: string | null;
-    permissionIds?: string[];
+    permissionIds?: number[];
   } | null;
 
   if (!body) {
     return NextResponse.json({ error: "Invalid body" }, { status: 400 });
   }
 
-  const result = await updateGroup(id, body);
+  const result = await updateGroup(Number(id), body);
   if ("error" in result) {
     return NextResponse.json({ error: result.error }, { status: result.status });
   }
@@ -55,7 +55,7 @@ export async function DELETE(
   if (!actor.superadmin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const { id } = await context.params;
-  const result = await deleteGroup(id);
+  const result = await deleteGroup(Number(id));
   if ("error" in result) {
     return NextResponse.json({ error: result.error }, { status: result.status });
   }

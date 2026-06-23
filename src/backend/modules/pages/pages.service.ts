@@ -61,7 +61,7 @@ export async function getTemplates() {
   return pagesRepository.findTemplates();
 }
 
-export async function getPageById(id: string) {
+export async function getPageById(id: number) {
   return pagesRepository.findPageById(id);
 }
 
@@ -94,7 +94,7 @@ export async function getPageStats(userId?: number) {
 }
 
 export async function updatePage(
-  id: string,
+  id: number,
   input: UpdatePageInput,
   actor: ActorWithAccess | null
 ) {
@@ -134,7 +134,7 @@ export async function updatePage(
   }
 }
 
-export async function deletePage(id: string, actor: ActorWithAccess | null) {
+export async function deletePage(id: number, actor: ActorWithAccess | null) {
   try {
     const existing = await pagesRepository.findPageById(id);
     if (!existing) {

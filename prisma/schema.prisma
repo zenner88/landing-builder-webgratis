@@ -13,7 +13,7 @@ model User {
   email        String    @unique
   passwordHash String
   superadmin   Boolean   @default(false)
-  groupId      String?
+  groupId      Int?
   group        Group?    @relation(fields: [groupId], references: [id])
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
@@ -24,7 +24,7 @@ model User {
 }
 
 model Session {
-  id         String   @id @default(cuid())
+  id         Int      @id @default(autoincrement())
   userId     Int
   user       User     @relation(fields: [userId], references: [id])
   token      String   @unique
@@ -35,7 +35,7 @@ model Session {
 }
 
 model Page {
-  id          String   @id @default(cuid())
+  id          Int      @id @default(autoincrement())
   slug        String   @unique
   title       String
   html        String   @default("")
@@ -55,7 +55,7 @@ model Page {
 }
 
 model Permission {
-  id        String              @id @default(cuid())
+  id        Int                 @id @default(autoincrement())
   key       String              @unique
   label     String
   createdAt DateTime            @default(now())
@@ -65,7 +65,7 @@ model Permission {
 }
 
 model Group {
-  id          String              @id @default(cuid())
+  id          Int                 @id @default(autoincrement())
   key         String              @unique
   name        String
   description String?
@@ -79,11 +79,11 @@ model Group {
 }
 
 model GroupPermission {
-  id           String     @id @default(cuid())
-  groupId      String
-  permissionId String
-  createdAt    DateTime   @default(now())
-  group        Group      @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  id           Int      @id @default(autoincrement())
+  groupId      Int
+  permissionId Int
+  createdAt    DateTime @default(now())
+  group        Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
   permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
 
   @@unique([groupId, permissionId])

@@ -26,7 +26,7 @@ let cachedTitle = "";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  const page = await getPageById(id);
+  const page = await getPageById(Number(id));
   if (page) cachedTitle = page.title;
   return { title: page ? `${page.title} — Preview` : "Preview" };
 }
@@ -36,7 +36,7 @@ export default async function TemplatePreview({ params }: Props) {
   if (!session) redirect("/admin/login");
 
   const { id } = await params;
-  const page = await getPageById(id);
+  const page = await getPageById(Number(id));
   if (!page || !page.isTemplate) notFound();
 
   const { html, css } = parseContent(page.html);

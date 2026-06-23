@@ -15,7 +15,7 @@ const GrapesEditor = dynamic(
 );
 
 type Props = {
-  pageId: string;
+  pageId: number;
   slug: string;
 };
 

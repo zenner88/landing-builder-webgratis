@@ -17,7 +17,7 @@ const THEMES = [
 
 const CANVAS_STYLE_COPY_ATTR = "data-canvas-style-copy";
 
-type Props = { pageId: string; slug: string; hideHeader?: boolean };
+type Props = { pageId: number; slug: string; hideHeader?: boolean };
 type ThemeComponent = { folder: string; source: string };
 type AssetItem = { src: string; type?: string; name?: string };
 type GrapesEditorInstance = {
