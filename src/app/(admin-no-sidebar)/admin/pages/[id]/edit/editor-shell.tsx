@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Save, Eye, EyeOff, Loader2 } from "lucide-react";
 
 import { api } from "@/lib/api";
+import { appToast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 
 import { DestackEditor } from "./destack-editor";
@@ -17,26 +18,24 @@ type PageActionsProps = {
 export function PageActions({ id, published }: PageActionsProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
 
   function togglePublish() {
-    setError(null);
     startTransition(async () => {
       try {
         await api(`/api/pages/${id}`, {
           method: "PATCH",
           body: { published: !published },
         });
+        appToast.success(published ? "Publikasi ditarik" : "Halaman dipublikasikan");
         router.refresh();
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Gagal update status");
+        appToast.error(err instanceof Error ? err.message : "Gagal update status");
       }
     });
   }
 
   return (
     <div className="flex items-center gap-2.5">
-      {error ? <span className="text-[11px] text-destructive font-medium">{error}</span> : null}
       <Button
         type="button"
         variant={published ? "outline" : "default"}
@@ -77,9 +76,6 @@ export function EditorShell({ pageId, slug, initialHtml }: EditorShellProps) {
   const lastPersistedRef = useRef<string>(initialHtml);
   const pendingSaveRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Poll the destack filesystem-backed HTML and sync to Postgres when it
-  // differs from what we have stored. Destack saves the HTML to
-  // data/<slug>.html via the editor; we mirror it into the Page row.
   useEffect(() => {
     let cancelled = false;
     const pendingRef = pendingSaveRef.current;
@@ -113,7 +109,6 @@ export function EditorShell({ pageId, slug, initialHtml }: EditorShellProps) {
     }
 
     const interval = setInterval(poll, 3000);
-    // Also poll immediately on mount
     void poll();
 
     return () => {
@@ -122,6 +117,28 @@ export function EditorShell({ pageId, slug, initialHtml }: EditorShellProps) {
       if (pendingRef) clearTimeout(pendingRef);
     };
   }, [pageId, slug]);
+
+  async function manualSync() {
+    setSavingState("saving");
+    try {
+      const res = await fetch(
+        `/api/builder/handle?path=/${encodeURIComponent(slug)}&ext=html`,
+        { cache: "no-store" }
+      );
+      const html = (await res.text()) ?? "";
+      await api(`/api/pages/${pageId}`, {
+        method: "PATCH",
+        body: { html },
+      });
+      lastPersistedRef.current = html;
+      setSavingState("saved");
+      setLastSavedAt(new Date());
+      appToast.success("Tersinkron ke database");
+    } catch (err) {
+      setSavingState("error");
+      appToast.error(err instanceof Error ? err.message : "Gagal sync ke database");
+    }
+  }
 
   return (
     <div className="flex h-full flex-col">
@@ -133,30 +150,7 @@ export function EditorShell({ pageId, slug, initialHtml }: EditorShellProps) {
           {savingState === "error" && "Gagal sync ke database"}
           {savingState === "idle" && "Autosave aktif"}
         </span>
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          onClick={async () => {
-            setSavingState("saving");
-            try {
-              const res = await fetch(
-                `/api/builder/handle?path=/${encodeURIComponent(slug)}&ext=html`,
-                { cache: "no-store" }
-              );
-              const html = (await res.text()) ?? "";
-              await api(`/api/pages/${pageId}`, {
-                method: "PATCH",
-                body: { html },
-              });
-              lastPersistedRef.current = html;
-              setSavingState("saved");
-              setLastSavedAt(new Date());
-            } catch {
-              setSavingState("error");
-            }
-          }}
-        >
+        <Button type="button" size="sm" variant="ghost" onClick={manualSync}>
           <Save className="mr-2 h-4 w-4" /> Sync now
         </Button>
       </div>

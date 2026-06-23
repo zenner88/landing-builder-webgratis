@@ -17,6 +17,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { api } from "@/lib/api";
+import { appToast } from "@/lib/toast";
 import { DeletePageButton } from "./delete-page-button";
 
 type PageData = {
@@ -136,9 +137,11 @@ export function PagesListClient({ initialPages, isSuperadmin }: Props) {
                           `/api/pages/${p.id}/duplicate`,
                           { method: "POST" }
                         );
+                        appToast.success("Halaman diduplikasi");
                         router.push(`/admin/pages/${data.id}/edit`);
-                      } catch {
+                      } catch (err) {
                         setDuplicatingId(null);
+                        appToast.error(err instanceof Error ? err.message : "Gagal menduplikasi halaman");
                       }
                     }}
                   >
@@ -202,12 +205,17 @@ export function PagesListClient({ initialPages, isSuperadmin }: Props) {
             <Button
               onClick={async () => {
                 if (!templateDialog) return;
-                await api(`/api/pages/${templateDialog.id}`, {
-                  method: "PATCH",
-                  body: { isTemplate: true, description: templateDesc || null },
-                });
-                setTemplateDialog(null);
-                router.refresh();
+                try {
+                  await api(`/api/pages/${templateDialog.id}`, {
+                    method: "PATCH",
+                    body: { isTemplate: true, description: templateDesc || null },
+                  });
+                  appToast.success("Disimpan sebagai template");
+                  setTemplateDialog(null);
+                  router.refresh();
+                } catch (err) {
+                  appToast.error(err instanceof Error ? err.message : "Gagal menyimpan template");
+                }
               }}
             >
               Simpan

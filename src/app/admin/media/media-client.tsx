@@ -20,7 +20,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { api } from "@/lib/api";
-import { toast } from "sonner";
+import { appToast } from "@/lib/toast";
+import { confirmModal } from "@/lib/confirm-modal";
 
 type AssetItem = {
   src: string;
@@ -49,7 +50,7 @@ export function MediaClient() {
       const data = await api<{ data: AssetItem[] }>("/api/assets");
       setAssets(data.data ?? []);
     } catch {
-      toast.error("Gagal memuat media");
+      appToast.error("Gagal memuat media");
     } finally {
       setLoading(false);
     }
@@ -79,10 +80,10 @@ export function MediaClient() {
         throw new Error(err?.error ?? "Upload gagal");
       }
 
-      toast.success(`${files.length} file berhasil diupload`);
+      appToast.success(`${files.length} file berhasil diupload`);
       await loadAssets();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Upload gagal");
+      appToast.error(err instanceof Error ? err.message : "Upload gagal");
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -90,18 +91,23 @@ export function MediaClient() {
   }
 
   async function handleDelete(key: string) {
-    if (!window.confirm("Hapus file ini?")) return;
+    const confirmed = await confirmModal("Hapus file ini?", {
+      title: "Hapus Media",
+      confirmText: "Hapus",
+      destructive: true,
+    });
+    if (!confirmed) return;
 
     try {
       await api("/api/assets", {
         method: "DELETE",
         body: { key },
       });
-      toast.success("File berhasil dihapus");
+      appToast.success("File berhasil dihapus");
       if (previewAsset?.name === key) setPreviewAsset(null);
       await loadAssets();
-    } catch {
-      toast.error("Gagal menghapus file");
+    } catch (err) {
+      appToast.error(err instanceof Error ? err.message : "Gagal menghapus file");
     }
   }
 
@@ -110,10 +116,10 @@ export function MediaClient() {
       const url = `${window.location.origin}${src}`;
       await navigator.clipboard.writeText(url);
       setCopiedId(src);
-      toast.success("URL disalin");
+      appToast.success("URL disalin");
       setTimeout(() => setCopiedId(null), 2000);
     } catch {
-      toast.error("Gagal menyalin URL");
+      appToast.error("Gagal menyalin URL");
     }
   }
 

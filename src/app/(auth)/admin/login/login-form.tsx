@@ -6,6 +6,7 @@ import { Mail, Lock, Loader2, AlertCircle, Eye, EyeOff } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { appToast } from "@/lib/toast";
 
 export function LoginForm({ next }: { next: string }) {
   const router = useRouter();
@@ -29,15 +30,20 @@ export function LoginForm({ next }: { next: string }) {
       });
 
       if (res.status === 0 || res.ok || (res.status >= 200 && res.status < 400)) {
+        appToast.success("Login berhasil");
         router.push(next);
         router.refresh();
         return;
       }
 
       const data = (await res.json().catch(() => ({}))) as { error?: string };
-      setError(data.error ?? "Email atau password salah.");
+      const msg = data.error ?? "Email atau password salah.";
+      setError(msg);
+      appToast.error(msg);
     } catch {
-      setError("Kesalahan jaringan, periksa koneksi Anda.");
+      const msg = "Kesalahan jaringan, periksa koneksi Anda.";
+      setError(msg);
+      appToast.error(msg);
     } finally {
       setPending(false);
     }

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Figtree, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
+import { Toaster } from "@/components/ui/sonner";
+import { ConfirmModalProvider } from "@/components/global/confirm-modal-provider";
 import "./globals.css";
 
 const figtree = Figtree({
@@ -32,7 +34,8 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          {children}
+          <ConfirmModalProvider>{children}</ConfirmModalProvider>
+          <Toaster richColors position="top-center" />
         </ThemeProvider>
       </body>
     </html>
