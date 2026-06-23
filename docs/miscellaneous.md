@@ -51,3 +51,27 @@ Copy `.env.example` to `.env` and fill in the values. All secrets stay server-si
 `JWT_SECRET` is the **session token signing key**, not a user password. User passwords are hashed and stored in `User.passwordHash` (see `command/seed-superadmin.ts`). The JWT secret must be available **before** any DB read happens (middleware, server components, route handlers verify tokens on every request), so it can't depend on the DB. Storing it in the DB would also defeat its purpose — anyone with DB read access could mint valid sessions for any user.
 
 Rotate by setting a new value and restarting the app; all existing sessions become invalid.
+
+## Performance Tips
+
+### Server-side data fetching
+
+Server components should call **service functions directly** (`@/backend/modules/...`), not `api()` from `@/lib/api`. The `api()` helper uses `fetch()` which on the server side performs a full HTTP roundtrip to `localhost:3000` (the same Next.js process) — adding 100–300 ms per page load. For client-side mutations `api()` is required.
+
+```ts
+// ❌ Server component — HTTP roundtrip to self
+const stats = await api("/api/pages/stats");
+
+// ✅ Server component — direct DB call
+import { getPageStats } from "@/backend/modules/pages/pages.service";
+const stats = await getPageStats(userId);
+```
+
+### Prisma query logging
+
+By default Prisma logs only errors. To inspect generated SQL during debugging, set `PRISMA_LOG=true` in `.env`. Otherwise leave it off — query logging adds noticeable overhead and noise in dev.
+
+```
+PRISMA_LOG=false   # default (only errors)
+PRISMA_LOG=true    # verbose (queries + warnings + errors)
+```

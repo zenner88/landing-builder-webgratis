@@ -1,23 +1,14 @@
 import { PagesListClient } from "./pages-list-client";
 import { CreatePageDialog } from "./create-page-dialog";
-import { api } from "@/lib/api";
 import { getCurrentSession } from "@/backend/utils/auth";
+import { getPages } from "@/backend/modules/pages/pages.service";
 
 export const dynamic = "force-dynamic";
 
-type PageData = {
-  id: string;
-  slug: string;
-  title: string;
-  published: boolean;
-  updatedAt: Date;
-};
-
 export default async function PagesList() {
-  const [pages, session] = await Promise.all([
-    api<PageData[]>("/api/pages"),
-    getCurrentSession(),
-  ]);
+  const session = await getCurrentSession();
+  const userId = session?.superadmin ? undefined : session?.userId;
+  const pages = await getPages(userId);
 
   return (
     <div className="flex-1 space-y-6 p-6 md:p-10 max-w-6xl mx-auto w-full">

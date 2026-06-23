@@ -112,16 +112,7 @@ export function MediaClient() {
         formData.append("files", file);
       }
 
-      const res = await fetch("/api/assets", {
-        method: "POST",
-        body: formData,
-      });
-
-      if (!res.ok) {
-        const err = await res.json().catch(() => null);
-        throw new Error(err?.error ?? "Upload gagal");
-      }
-
+      await api("/api/assets", { method: "POST", body: formData });
       appToast.success(`${files.length} file berhasil diupload`);
       await loadAssets();
     } catch (err) {

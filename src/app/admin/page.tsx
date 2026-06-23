@@ -4,7 +4,8 @@ import { ArrowRight, Calendar, FileText, Globe, FileEdit } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CreatePageDialog } from "./pages/create-page-dialog";
 import { Badge } from "@/components/ui/badge";
-import { api } from "@/lib/api";
+import { getCurrentSession } from "@/backend/utils/auth";
+import { getPageStats } from "@/backend/modules/pages/pages.service";
 
 export const dynamic = "force-dynamic";
 
@@ -16,21 +17,22 @@ function formatDate(d: Date | string) {
   });
 }
 
-type PageStats = {
-  total: number;
-  published: number;
-  draft: number;
-  recentPages: Array<{
-    id: string;
-    slug: string;
-    title: string;
-    published: boolean;
-    updatedAt: Date;
-  }>;
+type RecentPage = {
+  id: string;
+  slug: string;
+  title: string;
+  published: boolean;
+  updatedAt: Date;
 };
 
 export default async function AdminDashboard() {
-  const stats = await api<PageStats>("/api/pages/stats");
+  const session = await getCurrentSession();
+  const userId = session?.superadmin ? undefined : session?.userId;
+  const stats = await getPageStats(userId);
+  const recentPages: RecentPage[] = stats.recentPages.map((p) => ({
+    ...p,
+    updatedAt: p.updatedAt instanceof Date ? p.updatedAt : new Date(p.updatedAt),
+  }));
 
   return (
     <div className="flex-1 space-y-8 p-6 md:p-10 max-w-6xl mx-auto w-full">
@@ -94,7 +96,7 @@ export default async function AdminDashboard() {
             </div>
           ) : (
             <div className="divide-y divide-border">
-              {stats.recentPages.map((page) => (
+              {recentPages.map((page) => (
                 <div key={page.id} className="flex items-center justify-between px-5 py-3.5 hover:bg-muted/30 transition-colors">
                   <div className="space-y-1 min-w-0 pr-4">
                     <div className="flex items-center gap-2.5">

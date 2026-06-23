@@ -2,7 +2,7 @@
 
 import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { LayoutTemplate, Loader2, Copy, Pencil, Eye, Plus, Trash2 } from "lucide-react";
+import { LayoutTemplate, Loader2, Copy, Pencil, Eye, Plus, Trash2, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -186,13 +186,19 @@ export function TemplatesClient({ templates, isSuperadmin }: Props) {
         ) : null}
       </div>
 
-      <div className="relative max-w-md">
-        <Input
-          placeholder="Cari template..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="bg-background border border-input focus-visible:ring-ring/20 focus-visible:border-ring transition-all text-sm h-10 rounded-md"
-        />
+      <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center justify-between bg-card p-4 rounded-lg border border-border">
+        <div className="relative flex-1 max-w-md">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Cari template..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-10 bg-background border border-input focus-visible:ring-ring/20 focus-visible:border-ring transition-all text-sm h-10 rounded-md"
+          />
+        </div>
+        <div className="text-xs text-muted-foreground font-medium self-center px-1">
+          {filtered.length} dari {templates.length} template
+        </div>
       </div>
 
       {filtered.length === 0 ? (

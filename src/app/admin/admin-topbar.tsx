@@ -11,9 +11,8 @@ interface AdminTopbarProps {
 
 export function AdminTopbar({ onSidebarToggle }: AdminTopbarProps) {
   const pathname = usePathname();
-  const segments = pathname ? pathname.split("/").filter(Boolean) : [];
-
   const breadcrumbItems = React.useMemo(() => {
+    const segments = pathname ? pathname.split("/").filter(Boolean) : [];
     const resolvedSegments = segments.map((seg) => {
       if (seg === "admin") return "Admin";
       if (seg === "pages") return "Pages";
@@ -28,7 +27,7 @@ export function AdminTopbar({ onSidebarToggle }: AdminTopbarProps) {
     }
 
     return resolvedSegments.slice(1);
-  }, [segments]);
+  }, [pathname]);
 
   return (
     <header className="sticky top-0 z-10 h-14 bg-card border-b border-border px-5 flex items-center justify-between shrink-0">

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Plus, Pencil, Trash2, Loader2, AlertCircle, Calendar, Shield } from "lucide-react";
+import { Plus, Pencil, Trash2, Loader2, AlertCircle, Calendar, Shield, Search } from "lucide-react";
 import { api } from "@/lib/api";
 import { appToast } from "@/lib/toast";
 import { confirmModal } from "@/lib/confirm-modal";
@@ -65,6 +65,7 @@ export function UsersClient({
   groups: Group[];
 }) {
   const [users, setUsers] = useState<UserData[]>(initialUsers);
+  const [search, setSearch] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [dialogMode, setDialogMode] = useState<DialogMode>(null);
   const [editUser, setEditUser] = useState<UserData | null>(null);
@@ -184,6 +185,12 @@ export function UsersClient({
     }
   }
 
+  const filteredUsers = users.filter(
+    (u) =>
+      u.displayName.toLowerCase().includes(search.toLowerCase()) ||
+      u.email.toLowerCase().includes(search.toLowerCase())
+  );
+
   return (
     <div className="flex-1 space-y-6 p-6 md:p-10 max-w-6xl mx-auto w-full">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6">
@@ -208,14 +215,29 @@ export function UsersClient({
         </div>
       ) : null}
 
+      <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center justify-between bg-card p-4 rounded-lg border border-border">
+        <div className="relative flex-1 max-w-md">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Cari berdasarkan nama atau email..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-10 bg-background border border-input focus-visible:ring-ring/20 focus-visible:border-ring transition-all text-sm h-10 rounded-md"
+          />
+        </div>
+        <div className="text-xs text-muted-foreground font-medium self-center px-1">
+          {filteredUsers.length} dari {users.length} user
+        </div>
+      </div>
+
       <div className="border border-border bg-card rounded-lg overflow-hidden">
-        {users.length === 0 ? (
+        {filteredUsers.length === 0 ? (
           <div className="text-center py-12 text-sm text-muted-foreground">
-            Belum ada pengguna.
+            {search ? `Tidak ada user yang cocok dengan "${search}"` : "Belum ada pengguna."}
           </div>
         ) : (
           <div className="divide-y divide-border">
-            {users.map((user) => (
+            {filteredUsers.map((user) => (
               <div key={user.id} className="flex items-center justify-between px-5 py-3.5 hover:bg-muted/30 transition-colors">
                 <div className="space-y-1 min-w-0 pr-4">
                   <div className="flex items-center gap-2.5 flex-wrap">

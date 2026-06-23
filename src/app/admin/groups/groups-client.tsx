@@ -1,23 +1,24 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Plus, Pencil, Trash2, Loader2, AlertCircle, Shield } from "lucide-react";
+import { Plus, Pencil, Trash2, Loader2, AlertCircle, Shield, Eye, Settings, X, Check, Search } from "lucide-react";
 import { api } from "@/lib/api";
 import { appToast } from "@/lib/toast";
 import { confirmModal } from "@/lib/confirm-modal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { PERMISSION_LIST } from "@/backend/utils/permissions";
+import { PERMISSION_LIST, MODULES, type ModuleId } from "@/backend/utils/permissions";
 
 type GroupItem = {
   id: string;
@@ -36,13 +37,57 @@ type DialogMode = "create" | "edit" | null;
 
 type PermissionEntry = (typeof PERMISSION_LIST)[number];
 
-const PERMISSIONS_BY_MODULE: Record<string, PermissionEntry[]> = PERMISSION_LIST.reduce(
+type ModuleGroupOrder = "content" | "people";
+
+const MODULE_GROUP_ORDER: ReadonlyArray<{ id: ModuleGroupOrder; label: string }> = [
+  { id: "content", label: "Content" },
+  { id: "people", label: "People" },
+];
+
+const MODULE_GROUP_MAP: Record<ModuleId, ModuleGroupOrder> = {
+  [MODULES.PAGES]: "content",
+  [MODULES.TEMPLATES]: "content",
+  [MODULES.MEDIA]: "content",
+  [MODULES.USERS]: "people",
+  [MODULES.GROUPS]: "people",
+};
+
+const MODULE_LABEL: Record<ModuleId, string> = {
+  [MODULES.PAGES]: "Pages",
+  [MODULES.TEMPLATES]: "Templates",
+  [MODULES.MEDIA]: "Media",
+  [MODULES.USERS]: "Users",
+  [MODULES.GROUPS]: "Groups",
+};
+
+const MODULE_ORDER: ReadonlyArray<ModuleId> = [
+  MODULES.PAGES,
+  MODULES.TEMPLATES,
+  MODULES.MEDIA,
+  MODULES.USERS,
+  MODULES.GROUPS,
+];
+
+const PERMISSIONS_BY_MODULE: Record<ModuleId, PermissionEntry[]> = PERMISSION_LIST.reduce(
   (acc, p) => {
     (acc[p.moduleId] ??= []).push(p);
     return acc;
   },
-  {} as Record<string, PermissionEntry[]>
+  {} as Record<ModuleId, PermissionEntry[]>
 );
+
+function slugify(input: string): string {
+  return input
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9\s_-]/g, "")
+    .trim()
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 50);
+}
 
 export function GroupsClient({
   initialGroups,
@@ -52,6 +97,7 @@ export function GroupsClient({
   permissions: Permission[];
 }) {
   const [groups, setGroups] = useState<GroupItem[]>(initialGroups);
+  const [search, setSearch] = useState("");
   const [dialogMode, setDialogMode] = useState<DialogMode>(null);
   const [editGroup, setEditGroup] = useState<GroupItem | null>(null);
   const [form, setForm] = useState({
@@ -62,6 +108,7 @@ export function GroupsClient({
   });
   const [formError, setFormError] = useState<string | null>(null);
   const [formPending, setFormPending] = useState(false);
+  const [openedModuleId, setOpenedModuleId] = useState<ModuleId | null>(null);
 
   const permissionIdByKey = new Map(permissions.map((p) => [p.key, p.id]));
 
@@ -69,6 +116,7 @@ export function GroupsClient({
     setEditGroup(null);
     setForm({ key: "", name: "", description: "", permissionIds: [] });
     setFormError(null);
+    setOpenedModuleId(null);
     setDialogMode("create");
   }
 
@@ -85,6 +133,7 @@ export function GroupsClient({
         permissionIds: detail.permissions.map((gp) => gp.permission.id),
       });
       setFormError(null);
+      setOpenedModuleId(null);
       setDialogMode("edit");
     } catch (err) {
       appToast.error(err instanceof Error ? err.message : "Gagal memuat group");
@@ -94,6 +143,15 @@ export function GroupsClient({
   function closeDialog() {
     setDialogMode(null);
     setEditGroup(null);
+    setOpenedModuleId(null);
+  }
+
+  function updateName(name: string) {
+    setForm((prev) => ({
+      ...prev,
+      name,
+      key: prev.key && prev.key !== slugify(prev.name) ? prev.key : slugify(name),
+    }));
   }
 
   function togglePermission(permissionKey: string) {
@@ -104,6 +162,32 @@ export function GroupsClient({
         ? { ...prev, permissionIds: prev.permissionIds.filter((x) => x !== id) }
         : { ...prev, permissionIds: [...prev.permissionIds, id] }
     );
+  }
+
+  function toggleModulePermissions(moduleId: ModuleId) {
+    if (editGroup?.isSystem) return;
+    const modulePerms = PERMISSIONS_BY_MODULE[moduleId] ?? [];
+    const ids = modulePerms
+      .map((p) => permissionIdByKey.get(p.key))
+      .filter((id): id is string => Boolean(id));
+    setForm((prev) => {
+      const allOn = ids.every((id) => prev.permissionIds.includes(id));
+      return {
+        ...prev,
+        permissionIds: allOn
+          ? prev.permissionIds.filter((id) => !ids.includes(id))
+          : Array.from(new Set([...prev.permissionIds, ...ids])),
+      };
+    });
+  }
+
+  function isModuleChecked(moduleId: ModuleId) {
+    const modulePerms = PERMISSIONS_BY_MODULE[moduleId] ?? [];
+    const ids = modulePerms
+      .map((p) => permissionIdByKey.get(p.key))
+      .filter((id): id is string => Boolean(id));
+    if (ids.length === 0) return false;
+    return ids.every((id) => form.permissionIds.includes(id));
   }
 
   async function loadGroups() {
@@ -120,14 +204,21 @@ export function GroupsClient({
     setFormError(null);
     setFormPending(true);
 
+    const finalKey = form.key.trim() || slugify(form.name);
+    if (dialogMode === "create" && !finalKey) {
+      setFormError("Nama wajib diisi untuk generate key");
+      setFormPending(false);
+      return;
+    }
+
     try {
       if (dialogMode === "create") {
         await api("/api/groups", {
           method: "POST",
           body: {
-            key: form.key,
-            name: form.name,
-            description: form.description,
+            key: finalKey,
+            name: form.name.trim(),
+            description: form.description.trim() || undefined,
             permissionIds: form.permissionIds,
           },
         });
@@ -137,7 +228,10 @@ export function GroupsClient({
           name?: string;
           description?: string | null;
           permissionIds?: string[];
-        } = { name: form.name, description: form.description };
+        } = {
+          name: form.name.trim(),
+          description: form.description.trim() || null,
+        };
         if (!editGroup.isSystem) {
           body.permissionIds = form.permissionIds;
         }
@@ -175,6 +269,19 @@ export function GroupsClient({
     }
   }
 
+  const moduleGroupsWithItems = MODULE_GROUP_ORDER.map((group) => ({
+    id: group.id,
+    label: group.label,
+    items: MODULE_ORDER.filter((m) => MODULE_GROUP_MAP[m] === group.id),
+  }));
+
+  const filteredGroups = groups.filter(
+    (g) =>
+      g.name.toLowerCase().includes(search.toLowerCase()) ||
+      g.key.toLowerCase().includes(search.toLowerCase()) ||
+      (g.description ?? "").toLowerCase().includes(search.toLowerCase())
+  );
+
   return (
     <div className="flex-1 space-y-6 p-6 md:p-10 max-w-6xl mx-auto w-full">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6">
@@ -192,14 +299,29 @@ export function GroupsClient({
         </Button>
       </div>
 
+      <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center justify-between bg-card p-4 rounded-lg border border-border">
+        <div className="relative flex-1 max-w-md">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Cari berdasarkan nama, key, atau deskripsi..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-10 bg-background border border-input focus-visible:ring-ring/20 focus-visible:border-ring transition-all text-sm h-10 rounded-md"
+          />
+        </div>
+        <div className="text-xs text-muted-foreground font-medium self-center px-1">
+          {filteredGroups.length} dari {groups.length} group
+        </div>
+      </div>
+
       <div className="border border-border bg-card rounded-lg overflow-hidden">
-        {groups.length === 0 ? (
+        {filteredGroups.length === 0 ? (
           <div className="text-center py-12 text-sm text-muted-foreground">
-            Belum ada group.
+            {search ? `Tidak ada group yang cocok dengan "${search}"` : "Belum ada group."}
           </div>
         ) : (
           <div className="divide-y divide-border">
-            {groups.map((group) => (
+            {filteredGroups.map((group) => (
               <div
                 key={group.id}
                 className="flex items-center justify-between px-5 py-3.5 hover:bg-muted/30 transition-colors"
@@ -213,9 +335,6 @@ export function GroupsClient({
                         System
                       </Badge>
                     ) : null}
-                    <Badge variant="outline" className="text-[10px] font-mono px-2 py-0.5 rounded-full h-auto text-muted-foreground">
-                      {group.key}
-                    </Badge>
                   </div>
                   {group.description ? (
                     <p className="text-xs text-muted-foreground">{group.description}</p>
@@ -246,108 +365,150 @@ export function GroupsClient({
       </div>
 
       <Dialog open={dialogMode !== null} onOpenChange={(open) => !open && closeDialog()}>
-        <DialogContent className="sm:max-w-2xl p-6 max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto p-6">
           <DialogHeader className="space-y-1.5">
             <DialogTitle className="text-base font-semibold text-foreground">
-              {dialogMode === "create" ? "Buat Group" : `Edit Group: ${editGroup?.name}`}
+              {dialogMode === "create" ? "Tambah Group Access" : `Edit Group Access: ${editGroup?.name}`}
             </DialogTitle>
-            <DialogDescription className="text-sm text-muted-foreground">
-              {dialogMode === "create"
-                ? "Tambahkan group baru dengan permission sesuai peran."
-                : editGroup?.isSystem
-                  ? "Group sistem. Nama dan deskripsi bisa diedit, permission mengikuti standar sistem."
-                  : "Ubah nama, deskripsi, dan permission group."}
-            </DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleSubmit} className="space-y-4 pt-2">
-            <div className="grid grid-cols-2 gap-4">
+
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <div className="space-y-4">
               <div className="space-y-2">
-                <label className="text-xs font-medium text-foreground" htmlFor="group-key">
-                  Key
-                </label>
-                <Input
-                  id="group-key"
-                  className="bg-background border border-input text-sm h-9 rounded-md font-mono"
-                  value={form.key}
-                  onChange={(e) => setForm({ ...form, key: e.target.value })}
-                  required
-                  disabled={dialogMode === "edit" || formPending}
-                  placeholder="e.g. editor"
-                />
-              </div>
-              <div className="space-y-2">
-                <label className="text-xs font-medium text-foreground" htmlFor="group-name">
-                  Nama
-                </label>
+                <Label htmlFor="group-name">Nama Group</Label>
                 <Input
                   id="group-name"
                   className="bg-background border border-input text-sm h-9 rounded-md"
                   value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  onChange={(e) => updateName(e.target.value)}
                   required
                   disabled={formPending}
-                  placeholder="e.g. Editor"
+                  placeholder="Contoh: Manager, Staff, Admin"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="group-desc">Deskripsi</Label>
+                <Textarea
+                  id="group-desc"
+                  className="bg-background border border-input text-sm rounded-md"
+                  value={form.description}
+                  onChange={(e) => setForm({ ...form, description: e.target.value })}
+                  rows={2}
+                  disabled={formPending}
+                  placeholder="Deskripsi singkat tentang group ini..."
                 />
               </div>
             </div>
-            <div className="space-y-2">
-              <label className="text-xs font-medium text-foreground" htmlFor="group-desc">
-                Deskripsi
-              </label>
-              <Textarea
-                id="group-desc"
-                value={form.description}
-                onChange={(e) => setForm({ ...form, description: e.target.value })}
-                rows={2}
-                disabled={formPending}
-                placeholder="Jelaskan kegunaan group ini..."
-              />
-            </div>
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-medium text-foreground">Permissions</label>
-                {editGroup?.isSystem ? (
-                  <span className="text-[10px] text-muted-foreground">
-                    Group sistem - permission tidak bisa diubah
-                  </span>
-                ) : (
-                  <span className="text-[10px] text-muted-foreground">
-                    {form.permissionIds.length} dipilih
-                  </span>
-                )}
+
+            <div className="space-y-3">
+              <div className="flex items-center gap-2">
+                <Eye className="h-4 w-4 text-muted-foreground" />
+                <Label className="text-sm font-semibold">Module yang Bisa Diakses</Label>
               </div>
-              <div className="border border-border rounded-lg divide-y divide-border">
-                {Object.entries(PERMISSIONS_BY_MODULE).map(([moduleId, perms]) => (
-                  <div key={moduleId} className="p-3 space-y-2">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                      {moduleId}
+
+              {editGroup?.isSystem ? (
+                <p className="text-xs text-muted-foreground bg-muted/40 rounded-md px-3 py-2">
+                  Group sistem. Permission mengikuti standar sistem dan tidak dapat diedit.
+                </p>
+              ) : null}
+
+              <div className="space-y-4">
+                {moduleGroupsWithItems.map((group) => (
+                  <div key={group.id} className="space-y-2">
+                    <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                      {group.label}
                     </p>
-                    <div className="space-y-1.5">
-                      {perms.map((p) => {
-                        const id = permissionIdByKey.get(p.key);
-                        if (!id) return null;
-                        const checked = form.permissionIds.includes(id);
+                    <div className="grid grid-cols-1 sm:grid-cols-2 items-start gap-3">
+                      {group.items.map((moduleId) => {
+                        const modulePerms = PERMISSIONS_BY_MODULE[moduleId] ?? [];
+                        const hasPermissions = modulePerms.length > 0;
+                        const checked = isModuleChecked(moduleId);
+                        const opened = openedModuleId === moduleId;
                         return (
-                          <label
-                            key={p.key}
-                            className="flex items-center gap-2 text-xs cursor-pointer hover:bg-muted/30 px-2 py-1.5 rounded-md transition-colors"
+                          <div
+                            key={moduleId}
+                            onClick={() => hasPermissions && toggleModulePermissions(moduleId)}
+                            className="rounded-md border bg-card p-2.5 cursor-pointer transition-all select-none hover:bg-muted/30"
                           >
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              onChange={() => togglePermission(p.key)}
-                              disabled={editGroup?.isSystem || formPending}
-                              className="rounded border-input"
-                            />
-                            <span className="text-foreground flex-1">{p.label}</span>
-                            <code className="text-[10px] text-muted-foreground font-mono">{p.key}</code>
-                          </label>
+                            <div className="flex items-center gap-2">
+                              <Checkbox
+                                id={`mod-${moduleId}`}
+                                checked={checked}
+                                onCheckedChange={() => toggleModulePermissions(moduleId)}
+                                onClick={(e) => e.stopPropagation()}
+                                disabled={editGroup?.isSystem || formPending}
+                              />
+                              <Label
+                                htmlFor={`mod-${moduleId}`}
+                                className="text-sm cursor-pointer flex-1 font-medium"
+                              >
+                                {MODULE_LABEL[moduleId]}
+                              </Label>
+                              {hasPermissions ? (
+                                <Button
+                                  type="button"
+                                  size="icon"
+                                  variant={opened ? "secondary" : "ghost"}
+                                  className="h-7 w-7"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setOpenedModuleId((prev) => (prev === moduleId ? null : moduleId));
+                                  }}
+                                  title={`Atur permission ${MODULE_LABEL[moduleId]}`}
+                                  disabled={editGroup?.isSystem || formPending}
+                                >
+                                  <Settings className="h-3.5 w-3.5" />
+                                </Button>
+                              ) : (
+                                <div className="h-7 w-7" aria-hidden="true" />
+                              )}
+                            </div>
+                            {hasPermissions && opened ? (
+                              <div
+                                className="mt-2 space-y-1.5 border-t pt-2"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                {modulePerms.map((p) => {
+                                  const id = permissionIdByKey.get(p.key);
+                                  if (!id) return null;
+                                  const isChecked = form.permissionIds.includes(id);
+                                  return (
+                                    <div
+                                      key={p.key}
+                                      onClick={() => togglePermission(p.key)}
+                                      className="flex items-center gap-2 p-1.5 -mx-1 rounded hover:bg-muted/50 cursor-pointer"
+                                    >
+                                      <Checkbox
+                                        id={`perm-${p.key}`}
+                                        checked={isChecked}
+                                        onCheckedChange={() => togglePermission(p.key)}
+                                        onClick={(e) => e.stopPropagation()}
+                                        disabled={editGroup?.isSystem || formPending}
+                                      />
+                                      <Label
+                                        htmlFor={`perm-${p.key}`}
+                                        className="text-xs cursor-pointer flex-1"
+                                      >
+                                        {p.label}
+                                      </Label>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            ) : null}
+                          </div>
                         );
                       })}
                     </div>
                   </div>
                 ))}
               </div>
+
+              {!editGroup?.isSystem ? (
+                <p className="text-[10px] text-muted-foreground">
+                  {form.permissionIds.length} permission dipilih
+                </p>
+              ) : null}
             </div>
 
             {formError ? (
@@ -357,14 +518,14 @@ export function GroupsClient({
               </div>
             ) : null}
 
-            <DialogFooter className="gap-2 sm:gap-0 pt-4 border-t border-border">
+            <DialogFooter className="gap-2 sm:gap-0 pt-2 border-t border-border">
               <Button
                 type="button"
-                variant="ghost"
-                size="sm"
+                variant="outline"
                 onClick={closeDialog}
                 disabled={formPending}
               >
+                <X className="mr-1.5 h-4 w-4" />
                 Batal
               </Button>
               <Button type="submit" disabled={formPending}>
@@ -374,7 +535,10 @@ export function GroupsClient({
                     Menyimpan...
                   </>
                 ) : (
-                  "Simpan"
+                  <>
+                    <Check className="mr-1.5 h-4 w-4" />
+                    Simpan
+                  </>
                 )}
               </Button>
             </DialogFooter>
