@@ -8,13 +8,6 @@ import { DestackEditor } from "./destack-editor";
 
 export const dynamic = "force-dynamic";
 
-type PageData = {
-  id: number;
-  slug: string;
-  title: string;
-  published: boolean;
-};
-
 export default async function EditPage({
   params,
 }: {

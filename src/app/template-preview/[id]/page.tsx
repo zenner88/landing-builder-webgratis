@@ -22,12 +22,9 @@ function parseContent(htmlField: string): { html: string; css: string } {
   return { html: htmlField, css: "" };
 }
 
-let cachedTitle = "";
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const page = await getPageById(Number(id));
-  if (page) cachedTitle = page.title;
   return { title: page ? `${page.title} — Preview` : "Preview" };
 }
 
