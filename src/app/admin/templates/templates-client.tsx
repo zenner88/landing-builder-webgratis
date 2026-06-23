@@ -2,9 +2,10 @@
 
 import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { LayoutTemplate, Loader2, Copy, Pencil, Eye } from "lucide-react";
+import { LayoutTemplate, Loader2, Copy, Pencil, Eye, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
@@ -15,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { api } from "@/lib/api";
 import { appToast } from "@/lib/toast";
+import { confirmModal } from "@/lib/confirm-modal";
 
 const GRADIENTS = [
   "from-violet-600 to-indigo-700",
@@ -48,6 +50,14 @@ export function TemplatesClient({ templates, isSuperadmin }: Props) {
   const [slugTouched, setSlugTouched] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createTitle, setCreateTitle] = useState("");
+  const [createSlug, setCreateSlug] = useState("");
+  const [createSlugTouched, setCreateSlugTouched] = useState(false);
+  const [createDescription, setCreateDescription] = useState("");
+  const [createPending, setCreatePending] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
 
   const filtered = templates.filter((t) =>
     t.title.toLowerCase().includes(search.toLowerCase())
@@ -88,6 +98,75 @@ export function TemplatesClient({ templates, isSuperadmin }: Props) {
     }
   }
 
+  function openCreate() {
+    setCreateTitle("");
+    setCreateSlug("");
+    setCreateSlugTouched(false);
+    setCreateDescription("");
+    setCreateError(null);
+    setCreateOpen(true);
+  }
+
+  function closeCreate() {
+    if (createPending) return;
+    setCreateOpen(false);
+  }
+
+  async function handleCreate() {
+    const title = createTitle.trim();
+    const slug = (createSlugTouched ? createSlug : slugify(createTitle)).trim();
+    if (!title) {
+      setCreateError("Judul wajib diisi");
+      return;
+    }
+    if (!/^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/.test(slug)) {
+      setCreateError("Slug tidak valid (huruf kecil, angka, strip)");
+      return;
+    }
+    setCreatePending(true);
+    setCreateError(null);
+    try {
+      const created = await api<{ id: string }>("/api/pages", {
+        method: "POST",
+        body: {
+          title,
+          slug,
+          isTemplate: true,
+          description: createDescription.trim() || null,
+        },
+      });
+      appToast.success("Template berhasil dibuat");
+      setCreateOpen(false);
+      router.push(`/admin/pages/${created.id}/edit`);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Gagal membuat template";
+      setCreateError(msg);
+      appToast.error(msg);
+    } finally {
+      setCreatePending(false);
+    }
+  }
+
+  async function handleDelete(t: TemplateItem) {
+    const confirmed = await confirmModal(
+      `Hapus template "${t.title}"? Tindakan ini tidak dapat dibatalkan.`,
+      {
+        title: "Hapus Template",
+        confirmText: "Hapus",
+        cancelText: "Batal",
+        destructive: true,
+      }
+    );
+    if (!confirmed) return;
+    try {
+      await api(`/api/pages/${t.id}`, { method: "DELETE" });
+      appToast.success(`Template "${t.title}" dihapus`);
+      router.refresh();
+    } catch (err) {
+      appToast.error(err instanceof Error ? err.message : "Gagal menghapus template");
+    }
+  }
+
   return (
     <div className="flex-1 space-y-6 p-6 md:p-10 max-w-6xl mx-auto w-full">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6">
@@ -99,6 +178,12 @@ export function TemplatesClient({ templates, isSuperadmin }: Props) {
             Mulai dari template siap pakai untuk landing page Anda.
           </p>
         </div>
+        {isSuperadmin ? (
+          <Button onClick={openCreate}>
+            <Plus className="mr-2 h-4 w-4" />
+            Buat Template
+          </Button>
+        ) : null}
       </div>
 
       <div className="relative max-w-md">
@@ -119,7 +204,9 @@ export function TemplatesClient({ templates, isSuperadmin }: Props) {
           <p className="text-xs text-muted-foreground mt-1">
             {search
               ? `Tidak ada template yang cocok dengan "${search}"`
-              : "Superadmin dapat membuat template dari halaman yang sudah ada."}
+              : isSuperadmin
+                ? 'Klik "Buat Template" untuk membuat template baru.'
+                : "Template akan tampil di sini ketika superadmin membuatnya."}
           </p>
         </div>
       ) : (
@@ -179,16 +266,26 @@ export function TemplatesClient({ templates, isSuperadmin }: Props) {
                       <Copy className="mr-1.5 h-3.5 w-3.5" />
                       Use Template
                     </Button>
-                    {isSuperadmin && (
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        title="Edit template"
-                        onClick={() => router.push(`/admin/pages/${t.id}/edit`)}
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </Button>
-                    )}
+                    {isSuperadmin ? (
+                      <>
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          title="Edit template"
+                          onClick={() => router.push(`/admin/pages/${t.id}/edit`)}
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          title="Hapus template"
+                          onClick={() => handleDelete(t)}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </>
+                    ) : null}
                   </div>
                 </div>
               </div>
@@ -257,6 +354,83 @@ export function TemplatesClient({ templates, isSuperadmin }: Props) {
                   </>
                 ) : (
                   "Buat Halaman"
+                )}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Create Template Dialog (superadmin only) */}
+      <Dialog open={createOpen} onOpenChange={(o) => { if (!o) closeCreate(); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Buat Template Baru</DialogTitle>
+            <DialogDescription>
+              Template kosong akan terbuka di editor visual. Anda bisa langsung merancang kontennya.
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            onSubmit={(e) => { e.preventDefault(); handleCreate(); }}
+            className="space-y-4 py-2"
+          >
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-foreground">Judul template</label>
+              <Input
+                value={createTitle}
+                onChange={(e) => {
+                  setCreateTitle(e.target.value);
+                  if (!createSlugTouched) setCreateSlug(slugify(e.target.value));
+                }}
+                placeholder="Contoh: Promo Spesial"
+                required
+                disabled={createPending}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-foreground">Slug</label>
+              <Input
+                value={createSlugTouched ? createSlug : slugify(createTitle)}
+                onChange={(e) => {
+                  setCreateSlugTouched(true);
+                  setCreateSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""));
+                }}
+                placeholder="template-promo-spesial"
+                required
+                disabled={createPending}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-foreground">Deskripsi (opsional)</label>
+              <Textarea
+                value={createDescription}
+                onChange={(e) => setCreateDescription(e.target.value)}
+                placeholder="Jelaskan kegunaan template ini..."
+                rows={3}
+                disabled={createPending}
+              />
+            </div>
+            {createError ? (
+              <p className="text-xs text-destructive">{createError}</p>
+            ) : null}
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={closeCreate}
+                disabled={createPending}
+              >
+                Batal
+              </Button>
+              <Button type="submit" disabled={createPending}>
+                {createPending ? (
+                  <>
+                    <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                    Membuat...
+                  </>
+                ) : (
+                  "Buat & Edit"
                 )}
               </Button>
             </DialogFooter>

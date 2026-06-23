@@ -1,0 +1,139 @@
+import pg from "pg";
+import { randomUUID } from "node:crypto";
+import { env } from "node:process";
+
+const { Pool } = pg;
+
+const PERMISSIONS: ReadonlyArray<{ key: string; label: string }> = [
+  { key: "pages.create", label: "Buat halaman" },
+  { key: "pages.update", label: "Edit halaman" },
+  { key: "pages.delete", label: "Hapus halaman" },
+  { key: "templates.create", label: "Buat template" },
+  { key: "templates.update", label: "Edit template" },
+  { key: "templates.delete", label: "Hapus template" },
+  { key: "media.create", label: "Upload media" },
+  { key: "media.update", label: "Edit media" },
+  { key: "media.delete", label: "Hapus media" },
+  { key: "users.create", label: "Buat user" },
+  { key: "users.update", label: "Edit user" },
+  { key: "users.delete", label: "Hapus user" },
+  { key: "groups.create", label: "Buat group" },
+  { key: "groups.update", label: "Edit group" },
+  { key: "groups.delete", label: "Hapus group" },
+];
+
+const ALL_PERMISSION_KEYS = PERMISSIONS.map((p) => p.key);
+
+const GROUPS: ReadonlyArray<{
+  key: string;
+  name: string;
+  description: string;
+  isSystem: boolean;
+  permissions: ReadonlyArray<string>;
+}> = [
+  {
+    key: "superadmin",
+    name: "Superadmin",
+    description: "Akses penuh ke seluruh sistem. Reserved untuk owner/pemilik aplikasi.",
+    isSystem: true,
+    permissions: ALL_PERMISSION_KEYS,
+  },
+  {
+    key: "admin",
+    name: "Admin",
+    description: "Akses penuh ke seluruh modul (kecuali manajemen group & user).",
+    isSystem: false,
+    permissions: ALL_PERMISSION_KEYS.filter((k) => !k.startsWith("groups.")),
+  },
+  {
+    key: "editor",
+    name: "Editor",
+    description: "Buat dan edit halaman, template, dan media. Tidak bisa hapus.",
+    isSystem: false,
+    permissions: [
+      "pages.create",
+      "pages.update",
+      "templates.create",
+      "templates.update",
+      "media.create",
+      "media.update",
+    ],
+  },
+  {
+    key: "author",
+    name: "Author",
+    description: "Buat dan edit halaman sendiri, upload media.",
+    isSystem: false,
+    permissions: [
+      "pages.create",
+      "pages.update",
+      "media.create",
+      "media.update",
+    ],
+  },
+];
+
+async function main() {
+  const url = env.DATABASE_URL;
+  if (!url) throw new Error("DATABASE_URL is required");
+
+  const pool = new Pool({ connectionString: url });
+
+  console.log("Upserting permissions...");
+  for (const p of PERMISSIONS) {
+    await pool.query(
+      `INSERT INTO permissions (id, key, label, "createdAt")
+       VALUES ($1, $2, $3, NOW())
+       ON CONFLICT (key) DO UPDATE SET label = $3`,
+      [randomUUID(), p.key, p.label]
+    );
+  }
+  console.log(`  ${PERMISSIONS.length} permissions ready`);
+
+  const { rows: permRows } = await pool.query<{ id: string; key: string }>(
+    `SELECT id, key FROM permissions`
+  );
+  const permIdByKey = new Map(permRows.map((r) => [r.key, r.id]));
+
+  console.log("Upserting default groups...");
+  for (const g of GROUPS) {
+    const groupId = randomUUID();
+    await pool.query(
+      `INSERT INTO groups (id, key, name, description, "isSystem", "createdAt", "updatedAt")
+       VALUES ($1, $2, $3, $4, $5, NOW(), NOW())
+       ON CONFLICT (key) DO UPDATE SET
+         name = $3,
+         description = $4,
+         "isSystem" = $5,
+         "updatedAt" = NOW()
+       RETURNING id`,
+      [groupId, g.key, g.name, g.description, g.isSystem]
+    );
+    const { rows: grpRows } = await pool.query<{ id: string }>(
+      `SELECT id FROM groups WHERE key = $1`,
+      [g.key]
+    );
+    const existingId = grpRows[0].id;
+
+    await pool.query(`DELETE FROM group_permissions WHERE "groupId" = $1`, [existingId]);
+    for (const permKey of g.permissions) {
+      const permId = permIdByKey.get(permKey);
+      if (!permId) continue;
+      await pool.query(
+        `INSERT INTO group_permissions (id, "groupId", "permissionId", "createdAt")
+         VALUES ($1, $2, $3, NOW())
+         ON CONFLICT ("groupId", "permissionId") DO NOTHING`,
+        [randomUUID(), existingId, permId]
+      );
+    }
+    console.log(`  Group "${g.name}" (${g.permissions.length} permissions)${g.isSystem ? " • System" : ""}`);
+  }
+
+  console.log("Done!");
+  await pool.end();
+}
+
+main().catch((err) => {
+  console.error("Seed groups failed:", err);
+  process.exit(1);
+});

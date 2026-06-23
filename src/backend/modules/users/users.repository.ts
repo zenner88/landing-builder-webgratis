@@ -1,8 +1,19 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/backend/utils/prisma";
+
+const USER_SELECT = {
+  id: true,
+  displayName: true,
+  email: true,
+  superadmin: true,
+  groupId: true,
+  group: { select: { id: true, name: true, key: true } },
+  createdAt: true,
+} satisfies Prisma.UserSelect;
 
 export async function findManyUsers() {
   return prisma.user.findMany({
-    select: { id: true, displayName: true, email: true, superadmin: true, createdAt: true },
+    select: USER_SELECT,
     orderBy: { id: "asc" },
   });
 }
@@ -10,7 +21,7 @@ export async function findManyUsers() {
 export async function findUserById(id: number) {
   return prisma.user.findUnique({
     where: { id },
-    select: { id: true, displayName: true, email: true, superadmin: true, createdAt: true },
+    select: USER_SELECT,
   });
 }
 
@@ -18,18 +29,31 @@ export async function findUserByEmail(email: string) {
   return prisma.user.findUnique({ where: { email } });
 }
 
-export async function createUser(data: { displayName: string; email: string; passwordHash: string }) {
+export async function createUser(data: {
+  displayName: string;
+  email: string;
+  passwordHash: string;
+  groupId: string | null;
+}) {
   return prisma.user.create({
     data,
-    select: { id: true, displayName: true, email: true, superadmin: true, createdAt: true },
+    select: USER_SELECT,
   });
 }
 
-export async function updateUser(id: number, data: { displayName?: string; email?: string; passwordHash?: string }) {
+export async function updateUser(
+  id: number,
+  data: {
+    displayName?: string;
+    email?: string;
+    passwordHash?: string;
+    groupId?: string | null;
+  }
+) {
   return prisma.user.update({
     where: { id },
     data,
-    select: { id: true, displayName: true, email: true, superadmin: true, createdAt: true },
+    select: USER_SELECT,
   });
 }
 

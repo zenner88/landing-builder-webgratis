@@ -12,5 +12,6 @@ export async function GET() {
     superadmin: session.superadmin,
     displayName: session.displayName,
     email: session.email,
+    permissions: session.permissions,
   });
 }

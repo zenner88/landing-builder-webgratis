@@ -21,19 +21,26 @@ async function main() {
   const passwordHash = hashPassword(password);
 
   const now = new Date().toISOString();
+
+  const { rows: groupRows } = await pool.query<{ id: string }>(
+    `SELECT id FROM groups WHERE key = 'superadmin' LIMIT 1`
+  );
+  const superadminGroupId = groupRows[0]?.id ?? null;
+
   await pool.query(
-    `INSERT INTO "User" (id, email, "displayName", "passwordHash", superadmin, "createdAt", "updatedAt")
-     VALUES (1, $1, $2, $3, true, $4, $4)
+    `INSERT INTO "User" (id, email, "displayName", "passwordHash", superadmin, "groupId", "createdAt", "updatedAt")
+     VALUES (1, $1, $2, $3, true, $4, $5, $5)
      ON CONFLICT (id) DO UPDATE SET
        email = $1,
        "displayName" = $2,
        "passwordHash" = $3,
        superadmin = true,
-       "updatedAt" = $4`,
-    [email, displayName, passwordHash, now]
+       "groupId" = $4,
+       "updatedAt" = $5`,
+    [email, displayName, passwordHash, superadminGroupId, now]
   );
 
-  console.log(`Superadmin seeded: ${email} / ${password}`);
+  console.log(`Superadmin seeded: ${email} / ${password}${superadminGroupId ? " (group: Superadmin)" : ""}`);
   await pool.end();
 }
 

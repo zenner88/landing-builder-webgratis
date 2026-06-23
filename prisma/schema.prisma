@@ -13,10 +13,14 @@ model User {
   email        String    @unique
   passwordHash String
   superadmin   Boolean   @default(false)
+  groupId      String?
+  group        Group?    @relation(fields: [groupId], references: [id])
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
   pages        Page[]
   sessions     Session[]
+
+  @@index([groupId])
 }
 
 model Session {
@@ -48,4 +52,42 @@ model Page {
   @@index([published])
   @@index([userId])
   @@index([isTemplate])
+}
+
+model Permission {
+  id        String              @id @default(cuid())
+  key       String              @unique
+  label     String
+  createdAt DateTime            @default(now())
+  groups    GroupPermission[]
+
+  @@map("permissions")
+}
+
+model Group {
+  id          String              @id @default(cuid())
+  key         String              @unique
+  name        String
+  description String?
+  isSystem    Boolean             @default(false)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  users       User[]
+  permissions GroupPermission[]
+
+  @@map("groups")
+}
+
+model GroupPermission {
+  id           String     @id @default(cuid())
+  groupId      String
+  permissionId String
+  createdAt    DateTime   @default(now())
+  group        Group      @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, permissionId])
+  @@index([groupId])
+  @@index([permissionId])
+  @@map("group_permissions")
 }

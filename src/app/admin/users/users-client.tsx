@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Plus, Pencil, Trash2, Loader2, AlertCircle, Calendar } from "lucide-react";
+import { Plus, Pencil, Trash2, Loader2, AlertCircle, Calendar, Shield } from "lucide-react";
 import { api } from "@/lib/api";
 import { appToast } from "@/lib/toast";
 import { confirmModal } from "@/lib/confirm-modal";
@@ -16,13 +16,33 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 type UserData = {
   id: number;
   displayName: string;
   email: string;
   superadmin: boolean;
+  groupId: string | null;
+  group: { id: string; name: string; key: string } | null;
   createdAt: string | Date;
+};
+
+type Group = {
+  id: string;
+  key: string;
+  name: string;
+  description: string | null;
+  isSystem: boolean;
+  createdAt: string | Date;
+  updatedAt: string | Date;
+  _count: { users: number; permissions: number };
 };
 
 type DialogMode = "create" | "edit" | null;
@@ -35,25 +55,43 @@ function formatDate(d: Date | string) {
   });
 }
 
-export function UsersClient({ initialUsers }: { initialUsers: UserData[] }) {
+const NO_GROUP = "__none__";
+
+export function UsersClient({
+  initialUsers,
+  groups,
+}: {
+  initialUsers: UserData[];
+  groups: Group[];
+}) {
   const [users, setUsers] = useState<UserData[]>(initialUsers);
   const [error, setError] = useState<string | null>(null);
   const [dialogMode, setDialogMode] = useState<DialogMode>(null);
   const [editUser, setEditUser] = useState<UserData | null>(null);
-  const [form, setForm] = useState({ displayName: "", email: "", password: "" });
+  const [form, setForm] = useState({
+    displayName: "",
+    email: "",
+    password: "",
+    groupId: NO_GROUP,
+  });
   const [formError, setFormError] = useState<string | null>(null);
   const [formPending, setFormPending] = useState(false);
 
   function openCreate() {
     setEditUser(null);
-    setForm({ displayName: "", email: "", password: "" });
+    setForm({ displayName: "", email: "", password: "", groupId: NO_GROUP });
     setFormError(null);
     setDialogMode("create");
   }
 
   function openEdit(user: UserData) {
     setEditUser(user);
-    setForm({ displayName: user.displayName, email: user.email, password: "" });
+    setForm({
+      displayName: user.displayName,
+      email: user.email,
+      password: "",
+      groupId: user.groupId ?? NO_GROUP,
+    });
     setFormError(null);
     setDialogMode("edit");
   }
@@ -78,20 +116,35 @@ export function UsersClient({ initialUsers }: { initialUsers: UserData[] }) {
     setFormError(null);
     setFormPending(true);
 
+    const groupIdPayload = form.groupId === NO_GROUP ? null : form.groupId;
+
     try {
       if (dialogMode === "create") {
-        const body: { displayName: string; email: string; password?: string } = {
+        const body: {
+          displayName: string;
+          email: string;
+          password?: string;
+          groupId: string | null;
+        } = {
           displayName: form.displayName,
           email: form.email,
+          groupId: groupIdPayload,
         };
         if (form.password) body.password = form.password;
         await api("/api/users", { method: "POST", body });
         appToast.success("User berhasil dibuat");
       } else if (dialogMode === "edit" && editUser) {
-        const body: { displayName?: string; email?: string; password?: string } = {};
+        const body: {
+          displayName?: string;
+          email?: string;
+          password?: string;
+          groupId?: string | null;
+        } = {};
         if (form.displayName !== editUser.displayName) body.displayName = form.displayName;
         if (form.email !== editUser.email) body.email = form.email;
         if (form.password) body.password = form.password;
+        const currentGroupId = editUser.groupId ?? null;
+        if (groupIdPayload !== currentGroupId) body.groupId = groupIdPayload;
         if (Object.keys(body).length === 0) {
           closeDialog();
           return;
@@ -132,20 +185,28 @@ export function UsersClient({ initialUsers }: { initialUsers: UserData[] }) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="flex-1 space-y-6 p-6 md:p-10 max-w-6xl mx-auto w-full">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6">
+        <div className="space-y-1">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">
+            Users
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Kelola pengguna yang dapat mengakses konsol administrator.
+          </p>
+        </div>
+        <Button onClick={openCreate}>
+          <Plus className="mr-1.5 h-4 w-4" />
+          Add User
+        </Button>
+      </div>
+
       {error ? (
         <div className="flex items-center gap-2 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
           <AlertCircle className="h-4 w-4 shrink-0" />
           {error}
         </div>
       ) : null}
-
-      <div className="flex justify-end">
-        <Button onClick={openCreate}>
-          <Plus className="mr-1.5 h-4 w-4" />
-          Add User
-        </Button>
-      </div>
 
       <div className="border border-border bg-card rounded-lg overflow-hidden">
         {users.length === 0 ? (
@@ -157,13 +218,18 @@ export function UsersClient({ initialUsers }: { initialUsers: UserData[] }) {
             {users.map((user) => (
               <div key={user.id} className="flex items-center justify-between px-5 py-3.5 hover:bg-muted/30 transition-colors">
                 <div className="space-y-1 min-w-0 pr-4">
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex items-center gap-2.5 flex-wrap">
                     <p className="text-sm font-medium text-foreground">{user.displayName}</p>
-                    {user.superadmin && (
+                    {user.superadmin ? (
                       <Badge variant="default" className="text-[10px] font-medium px-2 py-0.5 rounded-full h-auto">
                         Superadmin
                       </Badge>
-                    )}
+                    ) : user.group ? (
+                      <Badge variant="secondary" className="text-[10px] font-medium px-2 py-0.5 rounded-full h-auto">
+                        <Shield className="mr-1 h-2.5 w-2.5" />
+                        {user.group.name}
+                      </Badge>
+                    ) : null}
                   </div>
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <span>{user.email}</span>
@@ -189,7 +255,6 @@ export function UsersClient({ initialUsers }: { initialUsers: UserData[] }) {
         )}
       </div>
 
-      {/* Create/Edit Dialog */}
       <Dialog open={dialogMode !== null} onOpenChange={(open) => !open && closeDialog()}>
         <DialogContent className="sm:max-w-md p-6">
           <DialogHeader className="space-y-1.5">
@@ -244,6 +309,28 @@ export function UsersClient({ initialUsers }: { initialUsers: UserData[] }) {
                 disabled={formPending}
               />
             </div>
+            <div className="space-y-2">
+              <label className="text-xs font-medium text-foreground" htmlFor="groupId">
+                Group Access
+              </label>
+              <Select
+                value={form.groupId}
+                onValueChange={(value) => setForm({ ...form, groupId: value })}
+                disabled={formPending}
+              >
+                <SelectTrigger className="bg-background border border-input text-sm h-9 rounded-md">
+                  <SelectValue placeholder="Pilih group..." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NO_GROUP}>Tanpa group (tidak ada permission)</SelectItem>
+                  {groups.map((g) => (
+                    <SelectItem key={g.id} value={g.id}>
+                      {g.name} {g.isSystem ? "• System" : ""}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
             {formError ? (
               <div className="flex items-center gap-2 rounded-md bg-destructive/10 p-3 text-xs text-destructive">
                 <AlertCircle className="h-4 w-4 shrink-0" />
@@ -251,19 +338,16 @@ export function UsersClient({ initialUsers }: { initialUsers: UserData[] }) {
               </div>
             ) : null}
             <DialogFooter className="gap-2 sm:gap-0 pt-4 border-t border-border">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={closeDialog}
-              disabled={formPending}
-            >
-              Batal
-            </Button>
               <Button
-                type="submit"
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={closeDialog}
                 disabled={formPending}
               >
+                Batal
+              </Button>
+              <Button type="submit" disabled={formPending}>
                 {formPending ? (
                   <>
                     <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />

@@ -1,10 +1,15 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getCurrentSession } from "@/backend/utils/auth";
 import { getUsers, createUser } from "@/backend/modules/users/users.service";
+import { toActor } from "@/backend/utils/permissions";
 
 export async function GET() {
   const session = await getCurrentSession();
-  if (!session?.superadmin) {
+  const actor = toActor(session);
+  if (!actor) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!actor.superadmin) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
@@ -14,7 +19,11 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   const session = await getCurrentSession();
-  if (!session?.superadmin) {
+  const actor = toActor(session);
+  if (!actor) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!actor.superadmin) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
@@ -22,6 +31,7 @@ export async function POST(request: NextRequest) {
     displayName?: string;
     email?: string;
     password?: string;
+    groupId?: string | null;
   } | null;
 
   if (!body) {
@@ -32,6 +42,7 @@ export async function POST(request: NextRequest) {
     displayName: body.displayName ?? "",
     email: body.email ?? "",
     password: body.password ?? "",
+    groupId: body.groupId ?? null,
   });
 
   if ("error" in result) {

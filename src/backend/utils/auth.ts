@@ -49,7 +49,29 @@ export type SessionUser = {
   superadmin: boolean;
   displayName: string;
   email: string;
+  permissions: ReadonlyArray<string>;
 };
+
+export async function loadActorPermissions(userId: number): Promise<string[]> {
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        superadmin: true,
+        group: {
+          select: {
+            permissions: { select: { permission: { select: { key: true } } } },
+          },
+        },
+      },
+    });
+    if (!user || user.superadmin) return [];
+    if (!user.group) return [];
+    return user.group.permissions.map((gp) => gp.permission.key);
+  } catch {
+    return [];
+  }
+}
 
 export async function getCurrentSession(): Promise<SessionUser | null> {
   try {
@@ -68,11 +90,14 @@ export async function getCurrentSession(): Promise<SessionUser | null> {
 
     if (!session || session.validUntil < new Date()) return null;
 
+    const permissions = await loadActorPermissions(session.user.id);
+
     return {
       userId: session.user.id,
       superadmin: session.user.superadmin,
       displayName: session.user.displayName,
       email: session.user.email,
+      permissions,
     };
   } catch {
     return null;

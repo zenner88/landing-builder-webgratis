@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getCurrentSession } from "@/backend/utils/auth";
 import { createPage, getPages, getTemplates } from "@/backend/modules/pages/pages.service";
+import { toActor } from "@/backend/utils/permissions";
 
 const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/;
 
@@ -47,19 +48,31 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const result = await createPage(
-    title,
-    slug,
-    session?.userId,
-    body?.html,
-    body?.isTemplate,
-    body?.description,
-    body?.thumbnail
-  );
+  const actor = toActor(session);
+  try {
+    const result = await createPage(
+      {
+        title,
+        slug,
+        userId: session?.userId,
+        html: body?.html,
+        isTemplate: body?.isTemplate,
+        description: body?.description,
+        thumbnail: body?.thumbnail,
+      },
+      actor
+    );
 
-  if ("error" in result) {
-    return NextResponse.json({ error: result.error }, { status: result.status });
+    if ("error" in result) {
+      return NextResponse.json({ error: result.error }, { status: result.status });
+    }
+
+    return NextResponse.json(result.data, { status: result.status });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Gagal membuat page";
+    if (message.startsWith("PERMISSION_DENIED")) {
+      return NextResponse.json({ error: "Tidak punya akses untuk aksi ini" }, { status: 403 });
+    }
+    return NextResponse.json({ error: message }, { status: 500 });
   }
-
-  return NextResponse.json(result.data, { status: result.status });
 }

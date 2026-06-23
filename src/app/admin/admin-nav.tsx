@@ -2,17 +2,19 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, FileText, Globe, Users, Image, LayoutTemplate, ChevronLeft, ChevronRight } from "lucide-react";
+import { LayoutDashboard, FileText, Users, Image, LayoutTemplate, ChevronLeft, ChevronRight, Shield, Globe } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "./logout-button";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { ModeToggle } from "@/components/mode-toggle";
+import { isModuleVisible, MODULES, type ModuleId } from "@/backend/utils/permissions";
 
 type CurrentUser = {
   userId: number;
   superadmin: boolean;
   displayName: string;
   email: string;
+  permissions: ReadonlyArray<string>;
 };
 
 interface AdminNavProps {
@@ -20,6 +22,14 @@ interface AdminNavProps {
   isOpen: boolean;
   onToggle?: () => void;
 }
+
+type MenuItem = {
+  href: string;
+  label: string;
+  icon: typeof LayoutDashboard;
+  moduleId?: ModuleId;
+  superadminOnly?: boolean;
+};
 
 export function AdminNav({ user, isOpen, onToggle }: AdminNavProps) {
   const pathname = usePathname();
@@ -33,37 +43,24 @@ export function AdminNav({ user, isOpen, onToggle }: AdminNavProps) {
         .slice(0, 2)
     : "AD";
 
-  const menuItems = [
-    {
-      href: "/admin",
-      label: "Dashboard",
-      icon: LayoutDashboard,
-    },
-    {
-      href: "/admin/pages",
-      label: "Pages",
-      icon: FileText,
-    },
-    {
-      href: "/admin/media",
-      label: "Media",
-      icon: Image,
-    },
-    {
-      href: "/admin/templates",
-      label: "Templates",
-      icon: LayoutTemplate,
-    },
-    ...(user?.superadmin
-      ? [
-          {
-            href: "/admin/users",
-            label: "Users",
-            icon: Users,
-          },
-        ]
-      : []),
+  const allMenuItems: MenuItem[] = [
+    { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
+    { href: "/admin/pages", label: "Pages", icon: FileText, moduleId: MODULES.PAGES },
+    { href: "/admin/media", label: "Media", icon: Image, moduleId: MODULES.MEDIA },
+    { href: "/admin/templates", label: "Templates", icon: LayoutTemplate, moduleId: MODULES.TEMPLATES },
+    { href: "/admin/users", label: "Users", icon: Users, moduleId: MODULES.USERS, superadminOnly: true },
+    { href: "/admin/groups", label: "Group Access", icon: Shield, moduleId: MODULES.GROUPS, superadminOnly: true },
   ];
+
+  const actor = user
+    ? { userId: user.userId, superadmin: user.superadmin, permissions: user.permissions }
+    : null;
+
+  const menuItems = allMenuItems.filter((item) => {
+    if (item.superadminOnly && !user?.superadmin) return false;
+    if (item.moduleId && !isModuleVisible(actor, item.moduleId)) return false;
+    return true;
+  });
 
   return (
     <aside

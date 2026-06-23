@@ -1,5 +1,6 @@
 import { hashPassword } from "@/backend/utils/auth";
 import * as usersRepository from "./users.repository";
+import * as groupsRepository from "@/backend/modules/groups/groups.repository";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -7,7 +8,12 @@ export async function getUsers() {
   return usersRepository.findManyUsers();
 }
 
-export async function createUser(data: { displayName: string; email: string; password: string }) {
+export async function createUser(data: {
+  displayName: string;
+  email: string;
+  password: string;
+  groupId?: string | null;
+}) {
   const displayName = data.displayName.trim();
   const email = data.email.trim().toLowerCase();
 
@@ -26,13 +32,38 @@ export async function createUser(data: { displayName: string; email: string; pas
     return { error: "Email sudah terdaftar", status: 409 as const };
   }
 
+  if (data.groupId) {
+    const group = await groupsRepository.findGroupById(data.groupId);
+    if (!group) {
+      return { error: "Group tidak ditemukan", status: 400 as const };
+    }
+  }
+
   const passwordHash = hashPassword(data.password);
-  const user = await usersRepository.createUser({ displayName, email, passwordHash });
+  const user = await usersRepository.createUser({
+    displayName,
+    email,
+    passwordHash,
+    groupId: data.groupId ?? null,
+  });
   return { data: user, status: 201 as const };
 }
 
-export async function updateUser(id: number, data: { displayName?: string; email?: string; password?: string }) {
-  const update: { displayName?: string; email?: string; passwordHash?: string } = {};
+export async function updateUser(
+  id: number,
+  data: {
+    displayName?: string;
+    email?: string;
+    password?: string;
+    groupId?: string | null;
+  }
+) {
+  const update: {
+    displayName?: string;
+    email?: string;
+    passwordHash?: string;
+    groupId?: string | null;
+  } = {};
 
   if (data.displayName !== undefined) {
     const displayName = data.displayName.trim();
@@ -59,6 +90,18 @@ export async function updateUser(id: number, data: { displayName?: string; email
       return { error: "Password minimal 6 karakter", status: 400 as const };
     }
     update.passwordHash = hashPassword(data.password);
+  }
+
+  if (data.groupId !== undefined) {
+    if (data.groupId === null || data.groupId === "") {
+      update.groupId = null;
+    } else {
+      const group = await groupsRepository.findGroupById(data.groupId);
+      if (!group) {
+        return { error: "Group tidak ditemukan", status: 400 as const };
+      }
+      update.groupId = data.groupId;
+    }
   }
 
   const user = await usersRepository.updateUser(id, update);

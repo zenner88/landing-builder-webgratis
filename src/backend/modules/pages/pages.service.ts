@@ -1,16 +1,31 @@
 import { Prisma } from "@prisma/client";
 import * as pagesRepository from "./pages.repository";
+import { MODULES, type ActorWithAccess, assertModuleActionPermission } from "@/backend/utils/permissions";
 
-export async function createPage(
-  title: string,
-  slug: string,
-  userId?: number,
-  html?: string,
-  isTemplate?: boolean,
-  description?: string,
-  thumbnail?: string
-) {
+export type CreatePageInput = {
+  title: string;
+  slug: string;
+  userId?: number;
+  html?: string;
+  isTemplate?: boolean;
+  description?: string;
+  thumbnail?: string;
+};
+
+export type UpdatePageInput = {
+  title?: string;
+  html?: string;
+  published?: boolean;
+  isTemplate?: boolean;
+  description?: string;
+  thumbnail?: string;
+};
+
+export async function createPage(input: CreatePageInput, actor: ActorWithAccess | null) {
   try {
+    const moduleId = input.isTemplate ? MODULES.TEMPLATES : MODULES.PAGES;
+    assertModuleActionPermission(actor, moduleId, "create");
+
     const data: {
       title: string;
       slug: string;
@@ -19,17 +34,20 @@ export async function createPage(
       isTemplate?: boolean;
       description?: string;
       thumbnail?: string;
-    } = { title, slug };
-    if (userId !== undefined) data.userId = userId;
-    if (html !== undefined) data.html = html;
-    if (isTemplate !== undefined) data.isTemplate = isTemplate;
-    if (description !== undefined) data.description = description;
-    if (thumbnail !== undefined) data.thumbnail = thumbnail;
+    } = { title: input.title, slug: input.slug };
+    if (input.userId !== undefined) data.userId = input.userId;
+    if (input.html !== undefined) data.html = input.html;
+    if (input.isTemplate !== undefined) data.isTemplate = input.isTemplate;
+    if (input.description !== undefined) data.description = input.description;
+    if (input.thumbnail !== undefined) data.thumbnail = input.thumbnail;
     const page = await pagesRepository.createPage(data);
     return { data: page, status: 201 as const };
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
       return { error: "Slug sudah dipakai, pilih slug lain", status: 409 as const };
+    }
+    if (err instanceof Error && err.message.startsWith("PERMISSION_DENIED")) {
+      return { error: err.message, status: 403 as const };
     }
     return { error: "Gagal membuat page", status: 500 as const };
   }
@@ -77,25 +95,54 @@ export async function getPageStats(userId?: number) {
 
 export async function updatePage(
   id: string,
-  title?: string,
-  html?: string,
-  published?: boolean,
-  isTemplate?: boolean,
-  description?: string,
-  thumbnail?: string
+  input: UpdatePageInput,
+  actor: ActorWithAccess | null
 ) {
-  const data: Prisma.PageUpdateInput = {};
-  if (html !== undefined) data.html = html;
-  if (published !== undefined) data.published = published;
-  if (title !== undefined) data.title = title;
-  if (isTemplate !== undefined) data.isTemplate = isTemplate;
-  if (description !== undefined) data.description = description;
-  if (thumbnail !== undefined) data.thumbnail = thumbnail;
-  const page = await pagesRepository.updatePage(id, data);
-  return { data: page, status: 200 as const };
+  try {
+    const existing = await pagesRepository.findPageById(id);
+    if (!existing) {
+      return { error: "Page tidak ditemukan", status: 404 as const };
+    }
+
+    const moduleId =
+      existing.isTemplate || input.isTemplate === true
+        ? MODULES.TEMPLATES
+        : MODULES.PAGES;
+    assertModuleActionPermission(actor, moduleId, "update");
+
+    const data: Prisma.PageUpdateInput = {};
+    if (input.html !== undefined) data.html = input.html;
+    if (input.published !== undefined) data.published = input.published;
+    if (input.title !== undefined) data.title = input.title;
+    if (input.isTemplate !== undefined) data.isTemplate = input.isTemplate;
+    if (input.description !== undefined) data.description = input.description;
+    if (input.thumbnail !== undefined) data.thumbnail = input.thumbnail;
+    const page = await pagesRepository.updatePage(id, data);
+    return { data: page, status: 200 as const };
+  } catch (err) {
+    if (err instanceof Error && err.message.startsWith("PERMISSION_DENIED")) {
+      return { error: err.message, status: 403 as const };
+    }
+    return { error: "Gagal update page", status: 500 as const };
+  }
 }
 
-export async function deletePage(id: string) {
-  await pagesRepository.deletePage(id);
-  return { status: 200 as const };
+export async function deletePage(id: string, actor: ActorWithAccess | null) {
+  try {
+    const existing = await pagesRepository.findPageById(id);
+    if (!existing) {
+      return { error: "Page tidak ditemukan", status: 404 as const };
+    }
+
+    const moduleId = existing.isTemplate ? MODULES.TEMPLATES : MODULES.PAGES;
+    assertModuleActionPermission(actor, moduleId, "delete");
+
+    await pagesRepository.deletePage(id);
+    return { status: 200 as const };
+  } catch (err) {
+    if (err instanceof Error && err.message.startsWith("PERMISSION_DENIED")) {
+      return { error: err.message, status: 403 as const };
+    }
+    return { error: "Gagal menghapus page", status: 500 as const };
+  }
 }

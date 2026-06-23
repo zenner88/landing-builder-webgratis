@@ -11,9 +11,10 @@
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
     "db:studio": "prisma studio",
-    "command:seed-superadmin": "npx tsx commands/seed-superadmin/index.ts",
-    "command:seed-templates": "npx tsx commands/seed-templates/index.ts",
-    "seed": "npm run command:seed-superadmin && npm run command:seed-templates"
+    "command:seed-superadmin": "npx tsx --env-file=.env commands/seed-superadmin/index.ts",
+    "command:seed-templates": "npx tsx --env-file=.env commands/seed-templates/index.ts",
+    "command:seed-groups": "npx tsx --env-file=.env commands/seed-groups/index.ts",
+    "seed": "npm run command:seed-superadmin && npm run command:seed-groups && npm run command:seed-templates"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1073.0",
