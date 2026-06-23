@@ -1,6 +1,7 @@
-import { PrismaClient } from "@prisma/client";
+import pg from "pg";
+import { env } from "node:process";
 
-const prisma = new PrismaClient();
+const { Pool } = pg;
 
 function makeContent(title: string, sections: string, extraCss = ""): string {
   return JSON.stringify({
@@ -233,36 +234,32 @@ const TEMPLATES: { title: string; slug: string; description: string; html: strin
 ];
 
 async function main() {
+  const url = env.DATABASE_URL;
+  if (!url) throw new Error("DATABASE_URL is required");
+
+  const pool = new Pool({ connectionString: url });
   console.log("Reseeding templates...");
 
   for (const t of TEMPLATES) {
-    await prisma.page.upsert({
-      where: { slug: t.slug },
-      update: {
-        title: t.title,
-        html: t.html,
-        description: t.description,
-        isTemplate: true,
-        published: true,
-      },
-      create: {
-        title: t.title,
-        slug: t.slug,
-        html: t.html,
-        description: t.description,
-        isTemplate: true,
-        published: true,
-      },
-    });
+    await pool.query(
+      `INSERT INTO "Page" (slug, title, html, description, "isTemplate", published)
+       VALUES ($1, $2, $3, $4, true, true)
+       ON CONFLICT (slug) DO UPDATE SET
+         title = $2,
+         html = $3,
+         description = $4,
+         "isTemplate" = true,
+         published = true`,
+      [t.slug, t.title, t.html, t.description]
+    );
     console.log(`  Upserted "${t.title}"`);
   }
 
   console.log("Done!");
-  await prisma.$disconnect();
+  await pool.end();
 }
 
 main().catch((err) => {
   console.error("Seed failed:", err);
-  prisma.$disconnect();
   process.exit(1);
 });

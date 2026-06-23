@@ -1,39 +1,41 @@
 ARG NODE_IMAGE=node:22-bookworm-slim
 
-FROM ${NODE_IMAGE} AS base
+FROM ${NODE_IMAGE} AS deps
 WORKDIR /app
-ENV NEXT_TELEMETRY_DISABLED=1
-
-FROM base AS deps
 COPY package.json package-lock.json* ./
 RUN npm ci --include=optional
 COPY prisma ./prisma
 RUN npx prisma generate
 
-FROM base AS builder
+FROM deps AS builder
 WORKDIR /app
-COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
+
+FROM deps AS prod-deps
+WORKDIR /app
+RUN npm prune --omit=dev
 
 FROM ${NODE_IMAGE} AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 
-RUN mkdir -p .next && chown node:node .next
+COPY --from=prod-deps /app/node_modules ./node_modules
+ENV PATH="/app/node_modules/.bin:${PATH}"
+RUN prisma --version
+COPY package.json package-lock.json* ./
 
-COPY --from=builder --chown=node:node /app/public ./public
-COPY --from=builder --chown=node:node /app/.next/standalone ./
-COPY --from=builder --chown=node:node /app/.next/static ./.next/static
-COPY --from=builder --chown=node:node /app/node_modules/.prisma ./node_modules/.prisma
-COPY --from=builder --chown=node:node /app/prisma ./prisma
-COPY --from=builder --chown=node:node /app/command ./command
-COPY --from=builder --chown=node:node /app/package.json package.json
+COPY --from=builder /app/.next/standalone ./
+COPY --from=builder /app/.next/static ./.next/static
+COPY --from=builder /app/prisma ./prisma
+RUN prisma generate
+COPY --from=builder /app/public ./public
+COPY --from=builder /app/commands ./commands
 
 RUN npm install -g tsx
 
 EXPOSE 3000
 ENV HOSTNAME=0.0.0.0
-USER node
 CMD ["node", "server.js"]
