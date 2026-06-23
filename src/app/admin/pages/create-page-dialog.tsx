@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Globe, AlertCircle, Loader2, Plus } from "lucide-react";
 
 import { api } from "@/lib/api";
+import { buildPublicPageLabel } from "@/lib/public-page";
 import { appToast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -55,6 +56,7 @@ export function CreatePageDialog({ domains = [] }: CreatePageDialogProps) {
 
   const effectiveSlug = slugTouched ? slug : slugify(title);
   const slugValid = SLUG_PATTERN.test(effectiveSlug);
+  const selectedDomain = domains.find((item) => item.id === domainId) ?? null;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -175,8 +177,9 @@ export function CreatePageDialog({ domains = [] }: CreatePageDialogProps) {
             <span className="text-xs font-medium text-muted-foreground block">Preview URL Publik</span>
             <div className="flex items-center gap-2 text-xs font-mono text-muted-foreground break-all select-all">
               <Globe className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-              <span>/p/</span>
-              <span className="text-primary font-medium">{effectiveSlug || "..."}</span>
+              <span className="text-primary font-medium">
+                {buildPublicPageLabel(effectiveSlug || "...", selectedDomain?.host)}
+              </span>
             </div>
           </div>
 

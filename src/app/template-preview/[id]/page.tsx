@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import Link from "next/link";
 import { getCurrentSession } from "@/backend/utils/auth";
 import { getPageById } from "@/backend/modules/pages/pages.service";
 import type { Metadata } from "next";
@@ -55,7 +56,7 @@ export default async function TemplatePreview({ params }: Props) {
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <a
+          <Link
             href="/admin/templates"
             style={{
               display: "inline-flex",
@@ -71,12 +72,12 @@ export default async function TemplatePreview({ params }: Props) {
             }}
           >
             &larr; Kembali
-          </a>
+          </Link>
           <span style={{ fontSize: 14, fontWeight: 600, color: "#0f172a" }}>
             {page.title}
           </span>
         </div>
-        <a
+        <Link
           href="/admin/templates"
           style={{
             display: "inline-flex",
@@ -92,7 +93,7 @@ export default async function TemplatePreview({ params }: Props) {
           }}
         >
           Gunakan Template
-        </a>
+        </Link>
       </div>
       <div
         style={{ maxWidth: 1100, margin: "0 auto", background: "#fff", width: "100%" }}

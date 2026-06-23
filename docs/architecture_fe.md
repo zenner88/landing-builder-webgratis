@@ -23,7 +23,7 @@ src/
 │   │   ├── pages/public/[slug]/route.ts  GET published page
 │   │   ├── auth/route.ts         POST login, DELETE logout
 │   │   └── assets/route.ts       GET list, POST upload
-│   └── p/[slug]/page.tsx         Public landing page renderer
+│   └── [slug]/page.tsx           Public landing page renderer
 │
 ├── lib/                          Frontend utilities
 │   ├── api.ts                    api<T>(path, {method?, body?}) — fetch to internal API

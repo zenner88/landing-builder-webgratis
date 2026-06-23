@@ -17,6 +17,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { api } from "@/lib/api";
+import { buildPublicPageHref, buildPublicPageLabel } from "@/lib/public-page";
 import { appToast } from "@/lib/toast";
 import { DeletePageButton } from "./delete-page-button";
 
@@ -108,7 +109,7 @@ export function PagesListClient({ initialPages, canManageTemplates }: Props) {
                     )}
                   </div>
                   <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
-                    <span className="font-mono text-[11px]">/p/{p.slug}</span>
+                    <span className="font-mono text-[11px]">{buildPublicPageLabel(p.slug, p.domain?.host)}</span>
                     <span className="text-muted-foreground/30">|</span>
                     {p.domain ? (
                       <Badge variant="outline" className="text-[10px] font-medium border-border/80 px-2 py-0 h-auto flex items-center gap-1">
@@ -130,7 +131,7 @@ export function PagesListClient({ initialPages, canManageTemplates }: Props) {
                   {p.published ? (
                     <Button asChild variant="ghost" size="sm">
                       <a
-                        href={`/p/${p.slug}`}
+                        href={buildPublicPageHref(p.slug, p.domain?.host)}
                         target="_blank"
                         rel="noopener noreferrer"
                         title={p.domain ? `Hanya dapat diakses melalui domain: ${p.domain.host}` : "Dapat diakses dari semua host"}

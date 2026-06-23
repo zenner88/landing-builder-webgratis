@@ -6,6 +6,7 @@ import { CreatePageDialog } from "./pages/create-page-dialog";
 import { Badge } from "@/components/ui/badge";
 import { getCurrentSession } from "@/backend/utils/auth";
 import { getPageStats } from "@/backend/modules/pages/pages.service";
+import { buildPublicPageLabel } from "@/lib/public-page";
 import { redirect } from "next/navigation";
 import { toActor } from "@/backend/utils/permissions";
 import { canManageDomains } from "@/backend/modules/domains/domains.service";
@@ -135,7 +136,7 @@ export default async function AdminDashboard() {
                       )}
                     </div>
                     <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
-                      <span className="font-mono text-[11px]">/p/{page.slug}</span>
+                      <span className="font-mono text-[11px]">{buildPublicPageLabel(page.slug, page.domain?.host)}</span>
                       <span className="text-muted-foreground/40">|</span>
                       {page.domain ? (
                         <Badge variant="outline" className="text-[10px] font-medium border-border/80 px-2 py-0 h-auto flex items-center gap-1">

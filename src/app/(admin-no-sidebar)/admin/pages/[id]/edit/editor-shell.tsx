@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Save, Eye, EyeOff, Loader2 } from "lucide-react";
 
 import { api } from "@/lib/api";
+import { buildPublicPagePath } from "@/lib/public-page";
 import { appToast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -182,7 +183,7 @@ export function EditorShell({ pageId, slug, initialHtml }: EditorShellProps) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between gap-2 border-b bg-muted/30 px-4 py-1.5 text-xs text-muted-foreground">
-        <span>Editor · /p/{slug}</span>
+        <span>Editor · {buildPublicPagePath(slug)}</span>
         <span>
           {savingState === "saving" && "Syncing to database..."}
           {savingState === "saved" && lastSavedAt && `Synced at ${lastSavedAt.toLocaleTimeString("id-ID")}`}

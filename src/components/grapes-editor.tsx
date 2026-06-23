@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition, useCallback } from "react";
 import Link from "next/link";
 import { ArrowLeft, Eye, EyeOff, Loader2 } from "lucide-react";
 import { api } from "@/lib/api";
+import { buildPublicPagePath } from "@/lib/public-page";
 import { Button } from "@/components/ui/button";
 import { AssetPicker } from "@/components/asset-picker";
 import { AiChatSheet } from "@/components/ai-chat-sheet";
@@ -578,7 +579,7 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
               </Link>
             </Button>
             <div>
-              <p className="text-sm font-semibold">Editing · /p/{slug}</p>
+              <p className="text-sm font-semibold">Editing · {buildPublicPagePath(slug)}</p>
               <p className="text-xs text-muted-foreground">
                 {ready
                   ? saveStatus || "Autosave aktif"

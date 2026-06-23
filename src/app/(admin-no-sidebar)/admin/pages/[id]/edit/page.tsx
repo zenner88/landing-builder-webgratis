@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ChevronLeft, ExternalLink } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { buildPublicPageHref, buildPublicPageLabel } from "@/lib/public-page";
 import { PageActions } from "./editor-shell";
 import { DestackEditor } from "./destack-editor";
 import { getCurrentSession } from "@/backend/utils/auth";
@@ -49,7 +50,9 @@ export default async function EditPage({
           <div className="w-[1px] h-6 bg-border hidden sm:block" />
           <div className="min-w-0">
             <p className="text-sm font-extrabold text-foreground truncate max-w-[150px] sm:max-w-xs">{page.title}</p>
-            <p className="text-[10px] text-muted-foreground font-mono tracking-tight truncate mt-0.5">/p/{page.slug}</p>
+            <p className="text-[10px] text-muted-foreground font-mono tracking-tight truncate mt-0.5">
+              {buildPublicPageLabel(page.slug, page.domain?.host)}
+            </p>
           </div>
         </div>
 
@@ -61,7 +64,7 @@ export default async function EditPage({
               size="sm"
               title={page.domain ? `Hanya dapat diakses melalui domain: ${page.domain.host}` : "Dapat diakses dari semua host"}
             >
-              <a href={`/p/${page.slug}`} target="_blank" rel="noopener noreferrer">
+              <a href={buildPublicPageHref(page.slug, page.domain?.host)} target="_blank" rel="noopener noreferrer">
                 <ExternalLink className="mr-1.5 h-3.5 w-3.5" /> View Page
               </a>
             </Button>

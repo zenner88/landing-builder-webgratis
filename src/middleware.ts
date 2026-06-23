@@ -19,7 +19,6 @@ const ROUTE_MODULE_MAP: ReadonlyArray<{ prefix: string; moduleId: ModuleId }> = 
 ];
 
 const PUBLIC_API_PREFIXES = ["/api/auth", "/api/builder", "/api/pages/public"];
-const PUBLIC_PAGE_PREFIXES = ["/p/"];
 
 function matchRoute(pathname: string) {
   if (pathname === "/admin/login") return null;
@@ -51,9 +50,6 @@ async function getUserIdFromToken(token: string): Promise<number | null> {
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  if (PUBLIC_PAGE_PREFIXES.some((p) => pathname.startsWith(p))) {
-    return NextResponse.next();
-  }
   if (PUBLIC_API_PREFIXES.some((p) => pathname.startsWith(p))) {
     return NextResponse.next();
   }
@@ -96,7 +92,6 @@ export const config = {
   matcher: [
     "/admin",
     "/admin/:path*",
-    "/p/:path*",
     "/api/pages",
     "/api/pages/:path*",
     "/api/assets",
