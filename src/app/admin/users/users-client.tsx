@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Plus, Pencil, Trash2, Loader2, AlertCircle, Calendar, Shield, Search } from "lucide-react";
+import { Plus, Pencil, Trash2, Loader2, AlertCircle, Calendar, Shield, Search, Globe } from "lucide-react";
 import { api } from "@/lib/api";
 import { appToast } from "@/lib/toast";
+import { SearchableSelectMulti } from "./searchable-select-multi";
 import { confirmModal } from "@/lib/confirm-modal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,6 +33,12 @@ type UserData = {
   groupId: number | null;
   group: { id: number; name: string; key: string } | null;
   createdAt: string | Date;
+  domains?: Array<{ id: number; host: string }>;
+};
+
+type DomainOption = {
+  id: number;
+  host: string;
 };
 
 type Group = {
@@ -56,13 +63,16 @@ function formatDate(d: Date | string) {
 }
 
 const NO_GROUP = "__none__";
+const RESERVED_SUPERADMIN_USER_ID = 1;
 
 export function UsersClient({
   initialUsers,
   groups,
+  domains,
 }: {
   initialUsers: UserData[];
   groups: Group[];
+  domains: DomainOption[];
 }) {
   const [users, setUsers] = useState<UserData[]>(initialUsers);
   const [search, setSearch] = useState("");
@@ -74,18 +84,20 @@ export function UsersClient({
     email: string;
     password: string;
     groupId: string;
+    domainIds: number[];
   }>({
     displayName: "",
     email: "",
     password: "",
     groupId: NO_GROUP,
+    domainIds: [],
   });
   const [formError, setFormError] = useState<string | null>(null);
   const [formPending, setFormPending] = useState(false);
 
   function openCreate() {
     setEditUser(null);
-    setForm({ displayName: "", email: "", password: "", groupId: NO_GROUP });
+    setForm({ displayName: "", email: "", password: "", groupId: NO_GROUP, domainIds: [] });
     setFormError(null);
     setDialogMode("create");
   }
@@ -97,6 +109,7 @@ export function UsersClient({
       email: user.email,
       password: "",
       groupId: String(user.groupId ?? "") || NO_GROUP,
+      domainIds: (user.domains ?? []).map((d) => d.id),
     });
     setFormError(null);
     setDialogMode("edit");
@@ -131,10 +144,12 @@ export function UsersClient({
           email: string;
           password?: string;
           groupId: number | null;
+          domainIds: number[];
         } = {
           displayName: form.displayName,
           email: form.email,
           groupId: groupIdPayload,
+          domainIds: form.domainIds,
         };
         if (form.password) body.password = form.password;
         await api("/api/users", { method: "POST", body });
@@ -145,12 +160,21 @@ export function UsersClient({
           email?: string;
           password?: string;
           groupId?: number | null;
+          domainIds?: number[];
         } = {};
         if (form.displayName !== editUser.displayName) body.displayName = form.displayName;
         if (form.email !== editUser.email) body.email = form.email;
         if (form.password) body.password = form.password;
         const currentGroupId = editUser.groupId ?? null;
         if (groupIdPayload !== currentGroupId) body.groupId = groupIdPayload;
+        
+        const currentDomainIds = [...(editUser.domains ?? []).map((d) => d.id)].sort((a, b) => a - b);
+        const nextDomainIds = [...form.domainIds].sort((a, b) => a - b);
+        const domainsChanged = JSON.stringify(currentDomainIds) !== JSON.stringify(nextDomainIds);
+        if (domainsChanged) {
+          body.domainIds = form.domainIds;
+        }
+
         if (Object.keys(body).length === 0) {
           closeDialog();
           return;
@@ -247,34 +271,54 @@ export function UsersClient({
                 <div className="space-y-1 min-w-0 pr-4">
                   <div className="flex items-center gap-2.5 flex-wrap">
                     <p className="text-sm font-medium text-foreground">{user.displayName}</p>
-                    {user.superadmin ? (
-                      <Badge variant="default" className="text-[10px] font-medium px-2 py-0.5 rounded-full h-auto">
-                        Superadmin
-                      </Badge>
-                    ) : user.group ? (
+                    {user.group ? (
                       <Badge variant="secondary" className="text-[10px] font-medium px-2 py-0.5 rounded-full h-auto">
                         <Shield className="mr-1 h-2.5 w-2.5" />
                         {user.group.name}
                       </Badge>
                     ) : null}
                   </div>
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
                     <span>{user.email}</span>
                     <span className="text-muted-foreground/30">|</span>
                     <span className="flex items-center gap-1">
                       <Calendar className="h-3 w-3 text-muted-foreground" /> {formatDate(user.createdAt)}
                     </span>
+                    {user.domains && user.domains.length > 0 && (
+                      <>
+                        <span className="text-muted-foreground/30">|</span>
+                        <div className="flex items-center gap-1 flex-wrap">
+                          <span className="font-semibold text-muted-foreground">Domains:</span>
+                          {user.domains.map((d) => (
+                            <Badge key={d.id} variant="outline" className="text-[9px] font-normal px-1.5 py-0 border-border/80 h-auto flex items-center gap-0.5">
+                              <Globe className="h-2 w-2 text-muted-foreground" />
+                              {d.host}
+                            </Badge>
+                          ))}
+                        </div>
+                      </>
+                    )}
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <Button variant="ghost" size="icon-sm" onClick={() => openEdit(user)} title="Edit user">
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={() => openEdit(user)}
+                    title={user.id === RESERVED_SUPERADMIN_USER_ID ? "User superadmin tidak bisa diedit" : "Edit user"}
+                    disabled={user.id === RESERVED_SUPERADMIN_USER_ID}
+                  >
                     <Pencil className="h-3.5 w-3.5" />
                   </Button>
-                  {!user.superadmin && (
-                    <Button variant="destructive" size="icon-sm" onClick={() => handleDelete(user)} title="Hapus user">
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
-                  )}
+                  <Button
+                    variant="destructive"
+                    size="icon-sm"
+                    onClick={() => handleDelete(user)}
+                    title={user.id === RESERVED_SUPERADMIN_USER_ID ? "User superadmin tidak bisa dihapus" : "Hapus user"}
+                    disabled={user.id === RESERVED_SUPERADMIN_USER_ID}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
                 </div>
               </div>
             ))}
@@ -357,6 +401,18 @@ export function UsersClient({
                   ))}
                 </SelectContent>
               </Select>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-xs font-medium text-foreground">
+                Domain Assignment
+              </label>
+              <SearchableSelectMulti
+                options={domains.map((d) => ({ id: d.id, label: d.host }))}
+                selectedIds={form.domainIds}
+                onChange={(ids) => setForm({ ...form, domainIds: ids })}
+                placeholder="Pilih domain..."
+              />
             </div>
             {formError ? (
               <div className="flex items-center gap-2 rounded-md bg-destructive/10 p-3 text-xs text-destructive">

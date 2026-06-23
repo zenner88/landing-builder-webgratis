@@ -50,6 +50,7 @@ const MODULE_GROUP_MAP: Record<ModuleId, ModuleGroupOrder> = {
   [MODULES.MEDIA]: "content",
   [MODULES.USERS]: "people",
   [MODULES.GROUPS]: "people",
+  [MODULES.DOMAINS]: "people",
 };
 
 const MODULE_LABEL: Record<ModuleId, string> = {
@@ -58,6 +59,7 @@ const MODULE_LABEL: Record<ModuleId, string> = {
   [MODULES.MEDIA]: "Media",
   [MODULES.USERS]: "Users",
   [MODULES.GROUPS]: "Groups",
+  [MODULES.DOMAINS]: "Domains",
 };
 
 const MODULE_ORDER: ReadonlyArray<ModuleId> = [
@@ -66,7 +68,9 @@ const MODULE_ORDER: ReadonlyArray<ModuleId> = [
   MODULES.MEDIA,
   MODULES.USERS,
   MODULES.GROUPS,
+  MODULES.DOMAINS,
 ];
+const RESERVED_SUPERADMIN_GROUP_ID = 1;
 
 const PERMISSIONS_BY_MODULE: Record<ModuleId, PermissionEntry[]> = PERMISSION_LIST.reduce(
   (acc, p) => {
@@ -344,10 +348,16 @@ export function GroupsClient({
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <Button variant="ghost" size="icon-sm" onClick={() => openEdit(group)} title="Edit group">
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={() => openEdit(group)}
+                    title={group.id === RESERVED_SUPERADMIN_GROUP_ID ? "Group superadmin tidak bisa diedit" : "Edit group"}
+                    disabled={group.id === RESERVED_SUPERADMIN_GROUP_ID}
+                  >
                     <Pencil className="h-3.5 w-3.5" />
                   </Button>
-                  {!group.isSystem ? (
+                  {!group.isSystem && group.id !== RESERVED_SUPERADMIN_GROUP_ID ? (
                     <Button
                       variant="destructive"
                       size="icon-sm"
