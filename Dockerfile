@@ -31,7 +31,7 @@ COPY --from=builder --chown=node:node /app/prisma ./prisma
 COPY --from=builder --chown=node:node /app/command ./command
 COPY --from=builder --chown=node:node /app/package.json package.json
 
-RUN npm install -g tsx
+RUN npm install -g tsx prisma
 
 EXPOSE 3000
 ENV HOSTNAME=0.0.0.0
