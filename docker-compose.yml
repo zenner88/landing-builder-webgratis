@@ -9,29 +9,22 @@ services:
     env_file:
       - .env
     ports:
-      - "3000:3000"
+      - "7782:3000"
     depends_on:
-      db:
-        condition: service_healthy
+      - db
     restart: always
 
   db:
     image: postgres:16-alpine
     environment:
       TZ: Asia/Jakarta
-      POSTGRES_USER: ${DB_USER:-postgres}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
-      POSTGRES_DB: ${DB_NAME:-landing_builder}
     ports:
-      - "5432:5432"
+      - "7781:5432"
+    env_file:
+      - .env
     volumes:
-      - pg_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-landing_builder}"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
+      - landing_builder_pg_data:/var/lib/postgresql/data
     restart: always
 
 volumes:
-  pg_data:
+  landing_builder_pg_data:
