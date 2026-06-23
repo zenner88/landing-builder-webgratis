@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Trash2, Loader2 } from "lucide-react";
 
@@ -11,26 +11,27 @@ import { Button } from "@/components/ui/button";
 
 export function DeletePageButton({ id, title }: { id: number; title: string }) {
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
+  const [pending, setPending] = useState(false);
 
-  function handleDelete() {
-    startTransition(async () => {
-      const confirmed = await confirmModal(`Hapus "${title}"? Tindakan ini tidak dapat dibatalkan.`, {
-        title: "Hapus Halaman",
-        confirmText: "Hapus",
-        cancelText: "Batal",
-        destructive: true,
-      });
-      if (!confirmed) return;
-
-      try {
-        await api(`/api/pages/${id}`, { method: "DELETE" });
-        appToast.success(`Halaman "${title}" dihapus`);
-        router.refresh();
-      } catch (err) {
-        appToast.error(err instanceof Error ? err.message : "Gagal menghapus halaman");
-      }
+  async function handleDelete() {
+    const confirmed = await confirmModal(`Hapus "${title}"? Tindakan ini tidak dapat dibatalkan.`, {
+      title: "Hapus Halaman",
+      confirmText: "Hapus",
+      cancelText: "Batal",
+      destructive: true,
     });
+    if (!confirmed) return;
+
+    setPending(true);
+    try {
+      await api(`/api/pages/${id}`, { method: "DELETE" });
+      appToast.success(`Halaman "${title}" dihapus`);
+      router.refresh();
+    } catch (err) {
+      appToast.error(err instanceof Error ? err.message : "Gagal menghapus halaman");
+    } finally {
+      setPending(false);
+    }
   }
 
   return (
