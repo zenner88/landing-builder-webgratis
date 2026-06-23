@@ -72,7 +72,8 @@ export function AssetPicker({ open, onSelect, onClose }: AssetPickerProps) {
       for (const file of files) formData.append("files", file);
       await api("/api/assets", { method: "POST", body: formData });
       appToast.success(`${files.length} file terupload`);
-      await loadAssets(page, search);
+      setPage(1);
+      await loadAssets(1, search);
     } catch {
       appToast.error("Gagal upload");
     } finally {
@@ -222,14 +223,12 @@ export function AssetPicker({ open, onSelect, onClose }: AssetPickerProps) {
                   key={asset.src}
                   onClick={() => onSelect(asset.src)}
                   style={{
-                    position: "relative",
                     width: "calc(25% - 8px)",
-                    aspectRatio: "1",
                     border: "1px solid rgba(0,0,0,0.2)",
                     borderRadius: "3px",
                     backgroundColor: "#444",
                     cursor: "pointer",
-                    padding: "4px",
+                    padding: 0,
                     boxSizing: "border-box",
                     overflow: "hidden",
                     boxShadow: "0 1px 0 0 rgba(0,0,0,0.15)",
@@ -241,14 +240,27 @@ export function AssetPicker({ open, onSelect, onClose }: AssetPickerProps) {
                   <div
                     style={{
                       width: "100%",
-                      height: "100%",
+                      aspectRatio: "1",
                       backgroundImage: `url(${asset.src})`,
                       backgroundSize: "contain",
                       backgroundRepeat: "no-repeat",
                       backgroundPosition: "center",
-                      borderRadius: "2px",
                     }}
                   />
+                  <div
+                    style={{
+                      padding: "4px 6px",
+                      fontSize: "0.65rem",
+                      color: "#aaa",
+                      textAlign: "left",
+                      whiteSpace: "nowrap",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      borderTop: "1px solid rgba(0,0,0,0.15)",
+                    }}
+                  >
+                    {asset.name}
+                  </div>
                 </button>
               ))}
             </div>
