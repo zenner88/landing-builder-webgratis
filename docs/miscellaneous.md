@@ -32,3 +32,22 @@ npm run typecheck         # same as above
 ```
 
 Next.js type checking is disabled in `next.config.ts` (`typescript.ignoreBuildErrors: true`) because it's handled by `tsgo --noEmit` in the `build` script.
+
+## Environment Variables
+
+Copy `.env.example` to `.env` and fill in the values. All secrets stay server-side only — never prefix with `NEXT_PUBLIC_`.
+
+| Variable          | Used by                          | Purpose                                                |
+| ----------------- | -------------------------------- | ------------------------------------------------------ |
+| `DATABASE_URL`    | `prisma/schema.prisma`           | PostgreSQL connection string.                          |
+| `JWT_SECRET`      | `src/backend/utils/auth.ts`      | HS256 signing key for session JWTs. Must be set or `createSession` throws. Generate with `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`. |
+| `MINIO_ENDPOINT`  | `src/backend/utils/minio.ts`     | S3-compatible endpoint URL.                            |
+| `MINIO_ACCESS_KEY`| `src/backend/utils/minio.ts`     | S3 access key.                                         |
+| `MINIO_SECRET_KEY`| `src/backend/utils/minio.ts`     | S3 secret key.                                         |
+| `MINIO_BUCKET`    | `src/backend/utils/minio.ts`     | Bucket name for uploads.                               |
+
+### Why `JWT_SECRET` lives in env, not the DB
+
+`JWT_SECRET` is the **session token signing key**, not a user password. User passwords are hashed and stored in `User.passwordHash` (see `command/seed-superadmin.ts`). The JWT secret must be available **before** any DB read happens (middleware, server components, route handlers verify tokens on every request), so it can't depend on the DB. Storing it in the DB would also defeat its purpose — anyone with DB read access could mint valid sessions for any user.
+
+Rotate by setting a new value and restarting the app; all existing sessions become invalid.

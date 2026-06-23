@@ -7,11 +7,11 @@ const COOKIE_NAME = "lb_admin_session";
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
 
 function getSecret(): Uint8Array {
-  const password = process.env.ADMIN_PASSWORD;
-  if (!password) {
-    throw new Error("ADMIN_PASSWORD environment variable is not set");
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    throw new Error("JWT_SECRET environment variable is not set");
   }
-  return new TextEncoder().encode(password);
+  return new TextEncoder().encode(secret);
 }
 
 export function hashPassword(password: string): string {
