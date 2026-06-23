@@ -1,7 +1,15 @@
 import { isUniqueViolationError } from "@/backend/utils/db-errors";
-import { assertModuleActionPermission, MODULES, type ActorWithAccess } from "@/backend/utils/permissions";
+import { assertModuleActionPermission, MODULES, PERMISSIONS, canUsePermission, type ActorWithAccess } from "@/backend/utils/permissions";
 import { isValidDomainHost, normalizeDomainHost } from "@/backend/utils/domain-host";
 import * as domainsRepository from "./domains.repository";
+
+export function canManageDomains(actor: ActorWithAccess | null | undefined): boolean {
+  return (
+    canUsePermission(actor, PERMISSIONS.DOMAINS_CREATE) ||
+    canUsePermission(actor, PERMISSIONS.DOMAINS_UPDATE) ||
+    canUsePermission(actor, PERMISSIONS.DOMAINS_DELETE)
+  );
+}
 
 function normalizeAndValidateHost(input: string) {
   const host = normalizeDomainHost(input);

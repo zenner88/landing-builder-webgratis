@@ -53,6 +53,7 @@ export type SessionUser = {
   displayName: string;
   email: string;
   groupId: number | null;
+  groupName: string | null;
   permissions: ReadonlyArray<string>;
 };
 
@@ -91,6 +92,7 @@ export async function getCurrentSession(): Promise<SessionUser | null> {
     const session = await db
       .selectFrom("Session as s")
       .innerJoin("User as u", "u.id", "s.userId")
+      .leftJoin("groups as g", "g.id", "u.groupId")
       .select([
         "s.id as sessionId",
         "s.validUntil",
@@ -99,6 +101,7 @@ export async function getCurrentSession(): Promise<SessionUser | null> {
         "u.displayName",
         "u.email",
         "u.groupId",
+        "g.name as groupName",
       ])
       .where("s.id", "=", sessionId)
       .executeTakeFirst();
@@ -113,6 +116,7 @@ export async function getCurrentSession(): Promise<SessionUser | null> {
       displayName: session.displayName,
       email: session.email,
       groupId: session.groupId,
+      groupName: session.groupName,
       permissions,
     };
   } catch {

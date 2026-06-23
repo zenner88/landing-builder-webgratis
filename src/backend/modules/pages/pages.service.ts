@@ -1,13 +1,12 @@
 import * as pagesRepository from "./pages.repository";
 import {
   MODULES,
-  PERMISSIONS,
   type ActorWithAccess,
   assertModuleActionPermission,
-  canUsePermission,
 } from "@/backend/utils/permissions";
 import { isUniqueViolationError } from "@/backend/utils/db-errors";
 import * as domainsRepository from "@/backend/modules/domains/domains.repository";
+import { canManageDomains } from "@/backend/modules/domains/domains.service";
 import { normalizeDomainHost } from "@/backend/utils/domain-host";
 
 export type CreatePageInput = {
@@ -42,7 +41,7 @@ async function canActorUseDomain(
 ) {
   if (domainId === undefined || domainId === null) return true;
   if (!actor) return false;
-  if (canUsePermission(actor, PERMISSIONS.DOMAINS_VIEW)) return true;
+  if (canManageDomains(actor)) return true;
 
   const domainIds = await domainsRepository.findAssignedDomainIdsByUserId(actor.userId);
   return domainIds.includes(domainId);
@@ -50,7 +49,7 @@ async function canActorUseDomain(
 
 async function canActorAccessPage(actor: ActorWithAccess | null, pageId: number | null, pageDomainId: number | null) {
   if (!actor) return false;
-  if (canUsePermission(actor, PERMISSIONS.DOMAINS_VIEW)) return true;
+  if (canManageDomains(actor)) return true;
   if (pageId === null) return false;
   if (pageDomainId === null) return true;
 

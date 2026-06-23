@@ -57,20 +57,6 @@ function mapPageWithDomain<T extends {
   };
 }
 
-function applyDomainVisibilityFilter<T extends { where: (...args: unknown[]) => T }>(
-  query: T,
-  visibleDomainIds?: ReadonlyArray<number>
-) {
-  if (visibleDomainIds === undefined) return query;
-  if (visibleDomainIds.length === 0) {
-    return query.where("Page.domainId", "is", null);
-  }
-
-  return query.where((eb: any) =>
-    eb.or([eb("Page.domainId", "is", null), eb("Page.domainId", "in", visibleDomainIds)])
-  );
-}
-
 export async function createPage(data: {
   title: string;
   slug: string;
@@ -163,23 +149,29 @@ export async function findPageBySlug(slug: string) {
 }
 
 export async function findManyPages(visibleDomainIds?: ReadonlyArray<number>) {
-  const query = applyDomainVisibilityFilter(
-    db
-      .selectFrom("Page")
-      .leftJoin("Domain as d", "d.id", "Page.domainId")
-      .select([
-        "Page.id",
-        "Page.slug",
-        "Page.title",
-        "Page.published",
-        "Page.updatedAt",
-        "Page.domainId",
-        "d.id as domain_id",
-        "d.host as domain_host",
-      ])
-      .where("Page.isTemplate", "=", false),
-    visibleDomainIds
-  );
+  let query = db
+    .selectFrom("Page")
+    .leftJoin("Domain as d", "d.id", "Page.domainId")
+    .select([
+      "Page.id",
+      "Page.slug",
+      "Page.title",
+      "Page.published",
+      "Page.updatedAt",
+      "Page.domainId",
+      "d.id as domain_id",
+      "d.host as domain_host",
+    ])
+    .where("Page.isTemplate", "=", false);
+
+  if (visibleDomainIds !== undefined) {
+    query =
+      visibleDomainIds.length === 0
+        ? query.where("Page.domainId", "is", null)
+        : query.where((eb) =>
+            eb.or([eb("Page.domainId", "is", null), eb("Page.domainId", "in", visibleDomainIds)])
+          );
+  }
 
   const rows = await query.orderBy("Page.updatedAt", "desc").execute();
   return rows.map((row) => mapPageWithDomain(row)) as PageListItem[];
@@ -221,61 +213,88 @@ export async function findPageById(id: number) {
 }
 
 export async function countPages(visibleDomainIds?: ReadonlyArray<number>) {
-  const query = applyDomainVisibilityFilter(
-    db
-      .selectFrom("Page")
-      .select((eb) => eb.fn.count("id").as("count"))
-      .where("isTemplate", "=", false),
-    visibleDomainIds
-  );
+  let query = db
+    .selectFrom("Page")
+    .select((eb) => eb.fn.count("id").as("count"))
+    .where("isTemplate", "=", false);
+
+  if (visibleDomainIds !== undefined) {
+    query =
+      visibleDomainIds.length === 0
+        ? query.where("Page.domainId", "is", null)
+        : query.where((eb) =>
+            eb.or([eb("Page.domainId", "is", null), eb("Page.domainId", "in", visibleDomainIds)])
+          );
+  }
+
   const result = await query.executeTakeFirstOrThrow();
   return Number(result.count);
 }
 
 export async function countPublishedPages(visibleDomainIds?: ReadonlyArray<number>) {
-  const query = applyDomainVisibilityFilter(
-    db
-      .selectFrom("Page")
-      .select((eb) => eb.fn.count("id").as("count"))
-      .where("published", "=", true)
-      .where("isTemplate", "=", false),
-    visibleDomainIds
-  );
+  let query = db
+    .selectFrom("Page")
+    .select((eb) => eb.fn.count("id").as("count"))
+    .where("published", "=", true)
+    .where("isTemplate", "=", false);
+
+  if (visibleDomainIds !== undefined) {
+    query =
+      visibleDomainIds.length === 0
+        ? query.where("Page.domainId", "is", null)
+        : query.where((eb) =>
+            eb.or([eb("Page.domainId", "is", null), eb("Page.domainId", "in", visibleDomainIds)])
+          );
+  }
+
   const result = await query.executeTakeFirstOrThrow();
   return Number(result.count);
 }
 
 export async function countDraftPages(visibleDomainIds?: ReadonlyArray<number>) {
-  const query = applyDomainVisibilityFilter(
-    db
-      .selectFrom("Page")
-      .select((eb) => eb.fn.count("id").as("count"))
-      .where("published", "=", false)
-      .where("isTemplate", "=", false),
-    visibleDomainIds
-  );
+  let query = db
+    .selectFrom("Page")
+    .select((eb) => eb.fn.count("id").as("count"))
+    .where("published", "=", false)
+    .where("isTemplate", "=", false);
+
+  if (visibleDomainIds !== undefined) {
+    query =
+      visibleDomainIds.length === 0
+        ? query.where("Page.domainId", "is", null)
+        : query.where((eb) =>
+            eb.or([eb("Page.domainId", "is", null), eb("Page.domainId", "in", visibleDomainIds)])
+          );
+  }
+
   const result = await query.executeTakeFirstOrThrow();
   return Number(result.count);
 }
 
 export async function findRecentPages(take: number, visibleDomainIds?: ReadonlyArray<number>) {
-  const query = applyDomainVisibilityFilter(
-    db
-      .selectFrom("Page")
-      .leftJoin("Domain as d", "d.id", "Page.domainId")
-      .select([
-        "Page.id",
-        "Page.slug",
-        "Page.title",
-        "Page.published",
-        "Page.updatedAt",
-        "Page.domainId",
-        "d.id as domain_id",
-        "d.host as domain_host",
-      ])
-      .where("Page.isTemplate", "=", false),
-    visibleDomainIds
-  );
+  let query = db
+    .selectFrom("Page")
+    .leftJoin("Domain as d", "d.id", "Page.domainId")
+    .select([
+      "Page.id",
+      "Page.slug",
+      "Page.title",
+      "Page.published",
+      "Page.updatedAt",
+      "Page.domainId",
+      "d.id as domain_id",
+      "d.host as domain_host",
+    ])
+    .where("Page.isTemplate", "=", false);
+
+  if (visibleDomainIds !== undefined) {
+    query =
+      visibleDomainIds.length === 0
+        ? query.where("Page.domainId", "is", null)
+        : query.where((eb) =>
+            eb.or([eb("Page.domainId", "is", null), eb("Page.domainId", "in", visibleDomainIds)])
+          );
+  }
 
   const rows = await query.orderBy("Page.updatedAt", "desc").limit(take).execute();
   return rows.map((row) => mapPageWithDomain(row)) as PageListItem[];
