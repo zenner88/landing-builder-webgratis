@@ -35,6 +35,48 @@ function getDisplayName(key: string): string {
   return last;
 }
 
+function MediaImage({
+  src,
+  alt,
+  className,
+  loading = "lazy",
+}: {
+  src: string;
+  alt: string;
+  className?: string;
+  loading?: "lazy" | "eager";
+}) {
+  const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState(false);
+
+  return (
+    <div className="relative w-full h-full flex items-center justify-center min-h-[150px]">
+      {!loaded && !error && (
+        <div className="absolute inset-0 bg-muted-foreground/5 animate-pulse flex items-center justify-center">
+          <ImageIcon className="h-6 w-6 text-muted-foreground/30 animate-pulse" />
+        </div>
+      )}
+      {error ? (
+        <div className="absolute inset-0 bg-muted flex flex-col items-center justify-center gap-1.5 p-4 text-center">
+          <ImageIcon className="h-5 w-5 text-destructive/50" />
+          <span className="text-[10px] text-muted-foreground font-medium truncate max-w-full">Gagal memuat</span>
+        </div>
+      ) : (
+        <img
+          src={src}
+          alt={alt}
+          className={`${className} transition-all duration-300 ${
+            loaded ? "opacity-100 scale-100" : "opacity-0 scale-95"
+          }`}
+          onLoad={() => setLoaded(true)}
+          onError={() => setError(true)}
+          loading={loading}
+        />
+      )}
+    </div>
+  );
+}
+
 export function MediaClient() {
   const [assets, setAssets] = useState<AssetItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -42,8 +84,8 @@ export function MediaClient() {
   const [uploading, setUploading] = useState(false);
   const [previewAsset, setPreviewAsset] = useState<AssetItem | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const dropRef = useRef<HTMLDivElement>(null);
 
   async function loadAssets() {
     try {
@@ -167,36 +209,57 @@ export function MediaClient() {
         </div>
       </div>
 
-      {/* Drag & drop zone + Search */}
-      <div
-        ref={dropRef}
-        className="space-y-4"
-        onDragOver={(e) => e.preventDefault()}
-        onDrop={(e) => {
-          e.preventDefault();
-          handleUpload(e.dataTransfer.files);
-        }}
-      >
-        <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center justify-between bg-card p-4 rounded-lg border border-border">
-          <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Cari file..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-10 bg-background border border-input focus-visible:ring-ring/20 focus-visible:border-ring transition-all text-sm h-10 rounded-md"
-            />
-          </div>
-          <div className="text-xs text-muted-foreground font-medium self-center px-1">
-            {filtered.length} dari {assets.length} file
-          </div>
+      {/* Search Bar */}
+      <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center justify-between bg-card p-4 rounded-lg border border-border">
+        <div className="relative flex-1 max-w-md">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Cari file..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-10 bg-background border border-input focus-visible:ring-ring/20 focus-visible:border-ring transition-all text-sm h-10 rounded-md"
+          />
+        </div>
+        <div className="text-xs text-muted-foreground font-medium self-center px-1">
+          {filtered.length} dari {assets.length} file
         </div>
       </div>
 
-      {/* Drop hint */}
-      <div className="border-2 border-dashed border-border rounded-lg p-8 text-center text-xs text-muted-foreground bg-muted/30">
-        <Upload className="mx-auto h-6 w-6 mb-2 text-muted-foreground/60" />
-        Seret & lepas file ke sini atau klik &quot;Upload Media&quot;
+      {/* Drop Zone & Upload Trigger Area */}
+      <div
+        className={`border-2 border-dashed rounded-lg p-10 text-center text-xs transition-all duration-200 cursor-pointer ${
+          isDragging
+            ? "border-primary bg-primary/5 text-primary scale-[1.01]"
+            : "border-border bg-muted/30 hover:bg-muted/50 text-muted-foreground"
+        }`}
+        onClick={() => fileInputRef.current?.click()}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setIsDragging(true);
+        }}
+        onDragEnter={(e) => {
+          e.preventDefault();
+          setIsDragging(true);
+        }}
+        onDragLeave={(e) => {
+          e.preventDefault();
+          setIsDragging(false);
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          setIsDragging(false);
+          handleUpload(e.dataTransfer.files);
+        }}
+      >
+        <Upload className={`mx-auto h-7 w-7 mb-3 transition-colors ${
+          isDragging ? "text-primary" : "text-muted-foreground/60"
+        }`} />
+        <p className="font-semibold text-sm mb-1 text-foreground">
+          Seret & lepas file ke sini
+        </p>
+        <p className="text-xs text-muted-foreground">
+          atau <span className="text-primary underline font-medium">klik di sini</span> untuk memilih file gambar
+        </p>
       </div>
 
       {/* Grid */}
@@ -231,7 +294,7 @@ export function MediaClient() {
               onClick={() => setPreviewAsset(asset)}
             >
               <div className="aspect-square relative overflow-hidden bg-muted">
-                <img
+                <MediaImage
                   src={asset.src}
                   alt={getDisplayName(asset.name)}
                   className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
@@ -289,11 +352,12 @@ export function MediaClient() {
           </DialogHeader>
           {previewAsset && (
             <div className="space-y-4 pt-2">
-              <div className="flex items-center justify-center bg-muted/30 border border-border/50 rounded-xl overflow-hidden max-h-[50vh]">
-                <img
+              <div className="flex items-center justify-center bg-muted/30 border border-border/50 rounded-xl overflow-hidden max-h-[50vh] min-h-[200px] w-full">
+                <MediaImage
                   src={previewAsset.src}
                   alt={getDisplayName(previewAsset.name)}
                   className="max-w-full max-h-[50vh] object-contain"
+                  loading="eager"
                 />
               </div>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">

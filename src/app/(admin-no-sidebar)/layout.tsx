@@ -1,4 +1,5 @@
 import { ThemeProvider } from "@/components/theme-provider";
+import "grapesjs/dist/css/grapes.min.css";
 
 export default function AdminNoSidebarLayout({ children }: { children: React.ReactNode }) {
   return (
