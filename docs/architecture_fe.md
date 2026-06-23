@@ -56,3 +56,37 @@ Page/Component (server or client)
 3. **Local components** go in the same folder as the `page.tsx` that uses them — not in `components/`.
 4. **Client components** (marked `"use client"`) — for interactivity; initial data from server component via props.
 5. **Middleware** — auth gate only, no business logic.
+
+## Pagination Pattern
+
+When a list screen needs pagination, follow the same client contract across admin pages.
+
+### API contract expected by FE
+
+```ts
+{
+  data: T[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalItems: number;
+    totalPages: number;
+    hasNextPage: boolean;
+    hasPreviousPage: boolean;
+  };
+}
+```
+
+### Frontend responsibilities
+
+1. **Treat pagination as server-side state** — do not fetch all rows and paginate only in the client.
+2. **Send `page`, `pageSize`, and `search` to the API together** so totals and current results always match.
+3. **Reset to page 1 when search or page size changes**.
+4. **Keep `page`, `pageSize`, and `search` in the URL query string** for reload and back/forward consistency.
+5. **Render counts from `pagination.totalItems`** — never infer totals from the current page array.
+6. **After mutations, refetch the active list params** and fall back to the nearest valid page if the current page becomes empty.
+
+### Suggested UI behavior
+
+- Use the shared pagination UI component in `src/components/ui/pagination.tsx`.
+- Prefer fixed page-size options for admin lists so FE and BE can share the same allowed values.

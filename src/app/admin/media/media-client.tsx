@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import {
   Upload,
   Trash2,
@@ -21,6 +22,22 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { api } from "@/lib/api";
 import { appToast } from "@/lib/toast";
 import { confirmModal } from "@/lib/confirm-modal";
@@ -80,10 +97,87 @@ function MediaImage({
   );
 }
 
+export type PaginatedAssetsResult = {
+  data: AssetItem[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalItems: number;
+    totalPages: number;
+    hasNextPage: boolean;
+    hasPreviousPage: boolean;
+  };
+};
+
+function getPageNumbers(currentPage: number, totalPages: number) {
+  const pages: (number | "ellipsis")[] = [];
+  
+  if (totalPages <= 5) {
+    for (let i = 1; i <= totalPages; i++) {
+      pages.push(i);
+    }
+  } else {
+    pages.push(1);
+    
+    let start = Math.max(2, currentPage - 1);
+    let end = Math.min(totalPages - 1, currentPage + 1);
+    
+    if (currentPage <= 3) {
+      end = 4;
+    } else if (currentPage >= totalPages - 2) {
+      start = totalPages - 3;
+    }
+    
+    if (start > 2) {
+      pages.push("ellipsis");
+    }
+    
+    for (let i = start; i <= end; i++) {
+      pages.push(i);
+    }
+    
+    if (end < totalPages - 1) {
+      pages.push("ellipsis");
+    }
+    
+    pages.push(totalPages);
+  }
+  
+  return pages;
+}
+
 export function MediaClient() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  // Get current params from URL
+  const pageParam = searchParams?.get("page");
+  const pageSizeParam = searchParams?.get("pageSize");
+  const searchParam = searchParams?.get("search") ?? "";
+
+  const page = pageParam ? parseInt(pageParam, 10) || 1 : 1;
+  const pageSize = pageSizeParam ? parseInt(pageSizeParam, 10) || 24 : 24;
+
   const [assets, setAssets] = useState<AssetItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
+  const [searchInput, setSearchInput] = useState(searchParam);
+  const [pagination, setPagination] = useState<{
+    page: number;
+    pageSize: number;
+    totalItems: number;
+    totalPages: number;
+    hasNextPage: boolean;
+    hasPreviousPage: boolean;
+  }>({
+    page: 1,
+    pageSize: 24,
+    totalItems: 0,
+    totalPages: 1,
+    hasNextPage: false,
+    hasPreviousPage: false,
+  });
+
   const [view, setView] = useState<"grid" | "list">("grid");
   const [uploading, setUploading] = useState(false);
   const [previewAsset, setPreviewAsset] = useState<AssetItem | null>(null);
@@ -91,10 +185,40 @@ export function MediaClient() {
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  async function loadAssets() {
+  function updateUrlParams(params: { page?: number; pageSize?: number; search?: string }) {
+    const newParams = new URLSearchParams(searchParams?.toString() ?? "");
+    
+    if (params.page !== undefined) {
+      newParams.set("page", params.page.toString());
+    }
+    if (params.pageSize !== undefined) {
+      newParams.set("pageSize", params.pageSize.toString());
+    }
+    if (params.search !== undefined) {
+      if (params.search.trim()) {
+        newParams.set("search", params.search.trim());
+      } else {
+        newParams.delete("search");
+      }
+    }
+    
+    router.push(`${pathname}?${newParams.toString()}`);
+  }
+
+  async function loadAssets(reqPage: number, reqPageSize: number, reqSearch: string) {
+    setLoading(true);
     try {
-      const data = await api<{ data: AssetItem[] }>("/api/assets");
-      setAssets(data.data ?? []);
+      const url = `/api/assets?page=${reqPage}&pageSize=${reqPageSize}&search=${encodeURIComponent(reqSearch)}`;
+      const response = await api<PaginatedAssetsResult>(url);
+      setAssets(response.data ?? []);
+      setPagination(response.pagination);
+      
+      // If server clamped the page, update URL
+      if (response.pagination.page !== reqPage) {
+        const newParams = new URLSearchParams(searchParams?.toString() ?? "");
+        newParams.set("page", response.pagination.page.toString());
+        router.replace(`${pathname}?${newParams.toString()}`);
+      }
     } catch {
       appToast.error("Gagal memuat media");
     } finally {
@@ -102,9 +226,26 @@ export function MediaClient() {
     }
   }
 
+  // Fetch data on URL search params change
   useEffect(() => {
-    loadAssets();
-  }, []);
+    loadAssets(page, pageSize, searchParam);
+  }, [page, pageSize, searchParam]);
+
+  // Keep searchInput in sync with URL search parameter
+  useEffect(() => {
+    setSearchInput(searchParam);
+  }, [searchParam]);
+
+  // Debounce searchInput and update URL
+  useEffect(() => {
+    if (searchInput === searchParam) return;
+
+    const timer = setTimeout(() => {
+      updateUrlParams({ search: searchInput, page: 1 });
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [searchInput, searchParam]);
 
   async function handleUpload(files: FileList | null) {
     if (!files?.length) return;
@@ -118,7 +259,7 @@ export function MediaClient() {
 
       await api("/api/assets", { method: "POST", body: formData });
       appToast.success(`${files.length} file berhasil diupload`);
-      await loadAssets();
+      await loadAssets(page, pageSize, searchParam);
     } catch (err) {
       appToast.error(err instanceof Error ? err.message : "Upload gagal");
     } finally {
@@ -142,7 +283,7 @@ export function MediaClient() {
       });
       appToast.success("File berhasil dihapus");
       if (previewAsset?.name === key) setPreviewAsset(null);
-      await loadAssets();
+      await loadAssets(page, pageSize, searchParam);
     } catch (err) {
       appToast.error(err instanceof Error ? err.message : "Gagal menghapus file");
     }
@@ -160,9 +301,7 @@ export function MediaClient() {
     }
   }
 
-  const filtered = assets.filter((a) =>
-    getDisplayName(a.name).toLowerCase().includes(search.toLowerCase())
-  );
+  const filtered = assets;
 
   return (
     <div className="flex-1 space-y-6 p-6 md:p-10 max-w-6xl mx-auto w-full">
@@ -205,21 +344,46 @@ export function MediaClient() {
       </div>
 
       {/* Search Bar */}
-      <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center justify-between bg-card p-4 rounded-lg border border-border">
+      <div className="flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-between bg-card p-4 rounded-lg border border-border">
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="Cari file..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
             className="pl-10 bg-background border border-input focus-visible:ring-ring/20 focus-visible:border-ring transition-all text-sm h-10 rounded-md"
           />
         </div>
-        <div className="flex items-center gap-3">
-          <div className="text-xs text-muted-foreground font-medium self-center px-1">
-            {filtered.length} dari {assets.length} file
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="text-xs text-muted-foreground font-medium px-1">
+            {pagination.totalItems > 0
+              ? `${(pagination.page - 1) * pagination.pageSize + 1} - ${Math.min(
+                  pagination.page * pagination.pageSize,
+                  pagination.totalItems
+                )} dari ${pagination.totalItems} file`
+              : "0 file"}
           </div>
-          <div className="flex items-center gap-0.5 rounded-md border border-border bg-background p-0.5">
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-muted-foreground font-medium whitespace-nowrap">Baris:</span>
+            <Select
+              value={String(pageSize)}
+              onValueChange={(val) => {
+                const newSize = parseInt(val, 10);
+                updateUrlParams({ pageSize: newSize, page: 1 });
+              }}
+            >
+              <SelectTrigger size="sm" className="w-[70px]">
+                <SelectValue placeholder="24" />
+              </SelectTrigger>
+              <SelectContent position="popper">
+                <SelectItem value="12">12</SelectItem>
+                <SelectItem value="24">24</SelectItem>
+                <SelectItem value="48">48</SelectItem>
+                <SelectItem value="96">96</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex items-center gap-0.5 rounded-md border border-border bg-background p-0.5 shrink-0">
             <button
               type="button"
               onClick={() => setView("grid")}
@@ -302,11 +466,11 @@ export function MediaClient() {
             </div>
             <div className="space-y-1.5 max-w-sm">
               <p className="text-sm font-medium text-foreground">
-                {search ? "Tidak ditemukan" : "Belum ada media"}
+                {searchParam ? "Tidak ditemukan" : "Belum ada media"}
               </p>
               <p className="text-xs text-muted-foreground">
-                {search
-                  ? `Tidak ada file yang cocok dengan "${search}"`
+                {searchParam
+                  ? `Tidak ada file yang cocok dengan "${searchParam}"`
                   : "Upload gambar untuk mulai mengelola aset visual Anda."}
               </p>
             </div>
@@ -411,6 +575,70 @@ export function MediaClient() {
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Pagination Controls */}
+      {pagination.totalPages > 1 && (
+        <div className="pt-4 flex justify-center">
+          <Pagination>
+            <PaginationContent>
+              <PaginationItem>
+                <PaginationPrevious
+                  href="#"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (pagination.hasPreviousPage) {
+                      updateUrlParams({ page: pagination.page - 1 });
+                    }
+                  }}
+                  className={!pagination.hasPreviousPage ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                  aria-disabled={!pagination.hasPreviousPage}
+                />
+              </PaginationItem>
+
+              {getPageNumbers(pagination.page, pagination.totalPages).map((pageVal, idx) => {
+                if (pageVal === "ellipsis") {
+                  return (
+                    <PaginationItem key={`ellipsis-${idx}`}>
+                      <PaginationEllipsis />
+                    </PaginationItem>
+                  );
+                }
+                
+                const isCurrent = pageVal === pagination.page;
+                return (
+                  <PaginationItem key={pageVal}>
+                    <PaginationLink
+                      href="#"
+                      isActive={isCurrent}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        updateUrlParams({ page: pageVal });
+                      }}
+                      className="cursor-pointer"
+                    >
+                      {pageVal}
+                    </PaginationLink>
+                  </PaginationItem>
+                );
+              })}
+
+              <PaginationItem>
+                <PaginationNext
+                  href="#"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (pagination.hasNextPage) {
+                      updateUrlParams({ page: pagination.page + 1 });
+                    }
+                  }}
+                  className={!pagination.hasNextPage ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                  aria-disabled={!pagination.hasNextPage}
+                />
+              </PaginationItem>
+            </PaginationContent>
+          </Pagination>
         </div>
       )}
 

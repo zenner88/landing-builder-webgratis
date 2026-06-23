@@ -218,7 +218,7 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
     (async () => {
       const grapesjs = (await import("grapesjs")).default;
       if (cancelled || !containerRef.current) return;
-      const existingAssets = await api<{ data?: AssetItem[] }>("/api/assets")
+      const existingAssets = await api<{ data?: AssetItem[] }>("/api/assets?pageSize=96")
         .then((data) => data.data ?? [])
         .catch(() => [] as AssetItem[]);
 

@@ -1,9 +1,22 @@
 import { NextResponse } from "next/server";
 import { listAssets, uploadAssets, deleteAsset } from "@/backend/modules/assets/assets.service";
 
-export async function GET() {
-  const assets = await listAssets();
-  return NextResponse.json({ data: assets });
+function parsePositiveInt(value: string | null): number | undefined {
+  if (!value) return undefined;
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed <= 0) return undefined;
+  return Math.floor(parsed);
+}
+
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const assets = await listAssets({
+    page: parsePositiveInt(searchParams.get("page")),
+    pageSize: parsePositiveInt(searchParams.get("pageSize")),
+    search: searchParams.get("search") ?? undefined,
+  });
+
+  return NextResponse.json(assets);
 }
 
 export async function POST(request: Request) {

@@ -12,6 +12,33 @@ const ALLOWED_EXTENSIONS = new Set([
   ".avif",
 ]);
 
+const PAGE_SIZE_OPTIONS = [12, 24, 48, 96] as const;
+const DEFAULT_PAGE_SIZE = 24;
+
+export type AssetItem = {
+  src: string;
+  type: string;
+  name: string;
+};
+
+export type ListAssetsInput = {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+};
+
+export type PaginatedAssetsResult = {
+  data: AssetItem[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalItems: number;
+    totalPages: number;
+    hasNextPage: boolean;
+    hasPreviousPage: boolean;
+  };
+};
+
 function sanitizeBaseName(name: string) {
   return name
     .toLowerCase()
@@ -20,16 +47,58 @@ function sanitizeBaseName(name: string) {
     .slice(0, 60);
 }
 
-export async function listAssets() {
-  const files = await storage.listFiles("uploads/", ALLOWED_EXTENSIONS);
+function getDisplayName(key: string) {
+  const parts = key.replace("uploads/", "").split("/");
+  return parts[parts.length - 1];
+}
 
-  return files
+function normalizePage(value?: number) {
+  if (!Number.isFinite(value) || !value) return 1;
+  return Math.max(1, Math.floor(value));
+}
+
+function normalizePageSize(value?: number) {
+  if (!value) return DEFAULT_PAGE_SIZE;
+  return PAGE_SIZE_OPTIONS.includes(value as (typeof PAGE_SIZE_OPTIONS)[number])
+    ? value
+    : DEFAULT_PAGE_SIZE;
+}
+
+export async function listAssets(input: ListAssetsInput = {}): Promise<PaginatedAssetsResult> {
+  const files = await storage.listFiles("uploads/", ALLOWED_EXTENSIONS);
+  const page = normalizePage(input.page);
+  const pageSize = normalizePageSize(input.pageSize);
+  const search = input.search?.trim().toLowerCase() ?? "";
+
+  const assets = files
     .sort((a, b) => b.mtimeMs - a.mtimeMs)
     .map((file) => ({
       src: `/api/assets/${file.name}`,
       type: "image",
       name: file.name,
     }));
+
+  const filtered = search
+    ? assets.filter((asset) => getDisplayName(asset.name).toLowerCase().includes(search))
+    : assets;
+
+  const totalItems = filtered.length;
+  const totalPages = totalItems === 0 ? 1 : Math.ceil(totalItems / pageSize);
+  const safePage = Math.min(page, totalPages);
+  const start = (safePage - 1) * pageSize;
+  const data = filtered.slice(start, start + pageSize);
+
+  return {
+    data,
+    pagination: {
+      page: safePage,
+      pageSize,
+      totalItems,
+      totalPages,
+      hasNextPage: safePage < totalPages,
+      hasPreviousPage: safePage > 1,
+    },
+  };
 }
 
 export async function deleteAsset(key: string) {

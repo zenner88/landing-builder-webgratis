@@ -35,27 +35,45 @@ export async function writeFile(key: string, buffer: Buffer) {
 
 export async function listFiles(prefix?: string, extensionFilter?: Set<string>) {
   const bucket = getBucket();
-  const command = new ListObjectsV2Command({
-    Bucket: bucket,
-    Prefix: prefix,
-  });
+  const files: Array<{
+    name: string;
+    path: string;
+    size: number;
+    mtimeMs: number;
+  }> = [];
+  let continuationToken: string | undefined;
 
-  const { Contents } = await s3.send(command);
-  if (!Contents) return [];
+  do {
+    const { Contents, IsTruncated, NextContinuationToken } = await s3.send(
+      new ListObjectsV2Command({
+        Bucket: bucket,
+        Prefix: prefix,
+        ContinuationToken: continuationToken,
+      })
+    );
 
-  return Contents.map((obj) => {
-    const name = obj.Key ?? "";
-    const ext = "." + name.split(".").pop()?.toLowerCase();
+    if (Contents) {
+      files.push(
+        ...Contents.map((obj) => {
+          const name = obj.Key ?? "";
+          const ext = "." + name.split(".").pop()?.toLowerCase();
 
-    if (extensionFilter && !extensionFilter.has(ext)) return null;
+          if (extensionFilter && !extensionFilter.has(ext)) return null;
 
-    return {
-      name,
-      path: name,
-      size: obj.Size ?? 0,
-      mtimeMs: obj.LastModified?.getTime() ?? 0,
-    };
-  }).filter((f): f is NonNullable<typeof f> => Boolean(f));
+          return {
+            name,
+            path: name,
+            size: obj.Size ?? 0,
+            mtimeMs: obj.LastModified?.getTime() ?? 0,
+          };
+        }).filter((f): f is NonNullable<typeof f> => Boolean(f))
+      );
+    }
+
+    continuationToken = IsTruncated ? NextContinuationToken : undefined;
+  } while (continuationToken);
+
+  return files;
 }
 
 export async function deleteFile(key: string) {
