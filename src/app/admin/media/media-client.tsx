@@ -3,6 +3,8 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import Image from "next/image";
+import { PhotoProvider, PhotoView } from "react-photo-view";
+import "react-photo-view/dist/react-photo-view.css";
 import {
   Upload,
   Trash2,
@@ -13,16 +15,12 @@ import {
   Loader2,
   LayoutGrid,
   List,
+  Eye,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+
 import {
   Pagination,
   PaginationContent,
@@ -190,7 +188,7 @@ export function MediaClient() {
 
   const [view, setView] = useState<"grid" | "list">("grid");
   const [uploading, setUploading] = useState(false);
-  const [previewAsset, setPreviewAsset] = useState<AssetItem | null>(null);
+
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -290,7 +288,7 @@ export function MediaClient() {
       const totalPages = Math.ceil(totalItems / p.pageSize) || 1;
       return { ...p, totalItems, totalPages };
     });
-    if (previewAsset?.name === key) setPreviewAsset(null);
+
 
     try {
       await api("/api/assets", { method: "DELETE", body: { key } });
@@ -493,28 +491,104 @@ export function MediaClient() {
             </div>
           </CardContent>
         </Card>
-      ) : view === "grid" ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-          {filtered.map((asset) => (
-            <Card
-              key={asset.name}
-              className="group border border-border bg-card overflow-hidden hover:border-border/80 transition-all duration-200 cursor-pointer"
-              onClick={() => setPreviewAsset(asset)}
-            >
-              <div className="aspect-square relative overflow-hidden bg-muted">
-                <MediaImage
-                  src={asset.src}
-                  alt={getDisplayName(asset.name)}
-                  wrapperClassName="min-h-[150px]"
-                  className="transition-transform duration-300 ease-out group-hover:scale-105"
-                  loading="lazy"
-                />
-                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors duration-200 flex items-center justify-center opacity-0 group-hover:opacity-100">
-                  <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
+      ) : (
+        <PhotoProvider>
+          {view === "grid" ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+              {filtered.map((asset) => (
+                <Card
+                  key={asset.name}
+                  className="group border border-border bg-card overflow-hidden hover:border-border/80 transition-all duration-200"
+                >
+                  <PhotoView src={asset.src}>
+                    <div className="aspect-square relative overflow-hidden bg-muted cursor-pointer">
+                      <MediaImage
+                        src={asset.src}
+                        alt={getDisplayName(asset.name)}
+                        wrapperClassName="min-h-[150px]"
+                        className="transition-transform duration-300 ease-out group-hover:scale-105"
+                        loading="lazy"
+                      />
+                      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors duration-200 flex items-center justify-center opacity-0 group-hover:opacity-100">
+                        <div className="flex gap-2">
+                          <Button
+                            variant="secondary"
+                            size="icon"
+                            className="bg-white/90 hover:bg-white text-neutral-900"
+                            title="Preview"
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            variant="secondary"
+                            size="icon"
+                            className="bg-white/90 hover:bg-white text-neutral-900"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              copyUrl(asset.src);
+                            }}
+                            title="Salin URL"
+                          >
+                            {copiedId === asset.src ? (
+                              <Check className="h-3.5 w-3.5 text-emerald-600" />
+                            ) : (
+                              <Copy className="h-3.5 w-3.5" />
+                            )}
+                          </Button>
+                          <Button
+                            variant="secondary"
+                            size="icon"
+                            className="bg-white/90 hover:bg-destructive hover:text-destructive-foreground text-neutral-900"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDelete(asset.name);
+                            }}
+                            title="Hapus"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  </PhotoView>
+                  <div className="p-3">
+                    <p className="text-xs font-medium text-foreground truncate">
+                      {getDisplayName(asset.name)}
+                    </p>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          ) : (
+            <div className="border border-border bg-card rounded-lg overflow-hidden divide-y divide-border">
+              {filtered.map((asset) => (
+                <div
+                  key={asset.name}
+                  className="flex items-center gap-3 px-4 py-2.5 hover:bg-muted/30 transition-colors"
+                >
+                  <PhotoView src={asset.src}>
+                    <div className="flex flex-1 items-center gap-3 min-w-0 cursor-pointer">
+                      <div className="h-10 w-10 relative rounded-md overflow-hidden bg-muted shrink-0 border border-border">
+                        <MediaImage
+                          src={asset.src}
+                          alt={getDisplayName(asset.name)}
+                          loading="lazy"
+                        />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-medium text-foreground truncate">
+                          {getDisplayName(asset.name)}
+                        </p>
+                        <p className="text-xs text-muted-foreground truncate font-mono">
+                          {asset.src}
+                        </p>
+                      </div>
+                    </div>
+                  </PhotoView>
+                  <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
                     <Button
-                      variant="secondary"
-                      size="icon"
-                      className="bg-white/90 hover:bg-white text-foreground"
+                      variant="ghost"
+                      size="icon-sm"
                       onClick={() => copyUrl(asset.src)}
                       title="Salin URL"
                     >
@@ -525,74 +599,20 @@ export function MediaClient() {
                       )}
                     </Button>
                     <Button
-                      variant="secondary"
-                      size="icon"
-                      className="bg-white/90 hover:bg-destructive hover:text-destructive-foreground text-foreground"
+                      variant="ghost"
+                      size="icon-sm"
                       onClick={() => handleDelete(asset.name)}
                       title="Hapus"
+                      className="text-destructive hover:text-destructive"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                   </div>
                 </div>
-              </div>
-              <div className="p-3">
-                <p className="text-xs font-medium text-foreground truncate">
-                  {getDisplayName(asset.name)}
-                </p>
-              </div>
-            </Card>
-          ))}
-        </div>
-      ) : (
-        <div className="border border-border bg-card rounded-lg overflow-hidden divide-y divide-border">
-          {filtered.map((asset) => (
-            <div
-              key={asset.name}
-              className="flex items-center gap-3 px-4 py-2.5 hover:bg-muted/30 transition-colors cursor-pointer"
-              onClick={() => setPreviewAsset(asset)}
-            >
-              <div className="h-10 w-10 relative rounded-md overflow-hidden bg-muted shrink-0 border border-border">
-                <MediaImage
-                  src={asset.src}
-                  alt={getDisplayName(asset.name)}
-                  loading="lazy"
-                />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-foreground truncate">
-                  {getDisplayName(asset.name)}
-                </p>
-                <p className="text-xs text-muted-foreground truncate font-mono">
-                  {asset.src}
-                </p>
-              </div>
-              <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  onClick={() => copyUrl(asset.src)}
-                  title="Salin URL"
-                >
-                  {copiedId === asset.src ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-600" />
-                  ) : (
-                    <Copy className="h-3.5 w-3.5" />
-                  )}
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  onClick={() => handleDelete(asset.name)}
-                  title="Hapus"
-                  className="text-destructive hover:text-destructive"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </Button>
-              </div>
+              ))}
             </div>
-          ))}
-        </div>
+          )}
+        </PhotoProvider>
       )}
 
       {/* Pagination Controls */}
@@ -659,69 +679,7 @@ export function MediaClient() {
         </div>
       )}
 
-      {/* Preview Dialog */}
-      <Dialog
-        open={!!previewAsset}
-        onOpenChange={(open) => {
-          if (!open) setPreviewAsset(null);
-        }}
-      >
-        <DialogContent className="sm:max-w-2xl bg-card border border-border p-6 rounded-2xl shadow-xl animate-in fade-in zoom-in duration-200">
-          <DialogHeader className="pr-8">
-            <DialogTitle className="text-sm font-bold text-foreground truncate" title={previewAsset ? getDisplayName(previewAsset.name) : ""}>
-              {previewAsset ? getDisplayName(previewAsset.name) : ""}
-            </DialogTitle>
-          </DialogHeader>
-          {previewAsset && (
-            <div className="space-y-4 pt-2">
-              <div className="flex items-center justify-center bg-muted/30 border border-border/50 rounded-xl overflow-hidden max-h-[50vh] min-h-[200px] w-full relative">
-                <MediaImage
-                  src={previewAsset.src}
-                  alt={getDisplayName(previewAsset.name)}
-                  unoptimized
-                  wrapperClassName="min-h-[200px]"
-                  className="object-contain"
-                  loading="eager"
-                />
-              </div>
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
-                <div className="text-xs text-muted-foreground font-mono bg-muted/50 border border-border/50 rounded-xl px-3 py-2 truncate select-all flex-grow max-w-full sm:max-w-[360px]" title={previewAsset.src}>
-                  {previewAsset.src}
-                </div>
-                <div className="flex gap-2 shrink-0">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="h-9 text-xs font-semibold rounded-xl border-border hover:bg-muted text-foreground transition-all flex items-center gap-1.5"
-                    onClick={() => copyUrl(previewAsset.src)}
-                  >
-                    {copiedId === previewAsset.src ? (
-                      <>
-                        <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                        Tersalin
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3.5 w-3.5 shrink-0" />
-                        Salin URL
-                      </>
-                    )}
-                  </Button>
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    className="h-9 text-xs font-semibold rounded-xl transition-all flex items-center gap-1.5"
-                    onClick={() => handleDelete(previewAsset.name)}
-                  >
-                    <Trash2 className="h-3.5 w-3.5 shrink-0" />
-                    Hapus
-                  </Button>
-                </div>
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+
     </div>
   );
 }
