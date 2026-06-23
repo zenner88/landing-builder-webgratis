@@ -32,7 +32,9 @@ COPY --from=builder /app/.next/static ./.next/static
 COPY --from=builder /app/prisma ./prisma
 RUN prisma generate
 COPY --from=builder /app/public ./public
-COPY --from=builder /app/command ./command
+COPY --from=builder /app/commands ./commands
+
+RUN npm install -g tsx
 
 EXPOSE 3000
 ENV HOSTNAME=0.0.0.0
