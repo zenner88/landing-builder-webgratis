@@ -1,6 +1,6 @@
-import { Prisma } from "@prisma/client";
 import * as pagesRepository from "./pages.repository";
 import { MODULES, type ActorWithAccess, assertModuleActionPermission } from "@/backend/utils/permissions";
+import { isUniqueViolationError } from "@/backend/utils/db-errors";
 
 export type CreatePageInput = {
   title: string;
@@ -43,7 +43,7 @@ export async function createPage(input: CreatePageInput, actor: ActorWithAccess 
     const page = await pagesRepository.createPage(data);
     return { data: page, status: 201 as const };
   } catch (err) {
-    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+    if (isUniqueViolationError(err)) {
       return { error: "Slug sudah dipakai, pilih slug lain", status: 409 as const };
     }
     if (err instanceof Error && err.message.startsWith("PERMISSION_DENIED")) {
@@ -110,7 +110,14 @@ export async function updatePage(
         : MODULES.PAGES;
     assertModuleActionPermission(actor, moduleId, "update");
 
-    const data: Prisma.PageUpdateInput = {};
+    const data: {
+      html?: string;
+      published?: boolean;
+      title?: string;
+      isTemplate?: boolean;
+      description?: string | null;
+      thumbnail?: string | null;
+    } = {};
     if (input.html !== undefined) data.html = input.html;
     if (input.published !== undefined) data.published = input.published;
     if (input.title !== undefined) data.title = input.title;

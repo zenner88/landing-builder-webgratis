@@ -1,4 +1,4 @@
-import { prisma } from "@/backend/utils/prisma";
+import { db } from "@/backend/utils/kysely";
 
 export default async function handler(req, res) {
   const slug = req.query.slug;
@@ -6,24 +6,29 @@ export default async function handler(req, res) {
 
   if (req.method === "POST") {
     const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
-    await prisma.page.upsert({
-      where: { slug },
-      update: { html: JSON.stringify(body) },
-      create: {
+    await db
+      .insertInto("Page")
+      .values({
         slug,
         title: slug,
         html: JSON.stringify(body),
         published: false,
-      },
-    });
+      })
+      .onConflict((oc) =>
+        oc.column("slug").doUpdateSet({
+          html: JSON.stringify(body),
+        })
+      )
+      .execute();
     return res.status(200).json({ status: "ok" });
   }
 
   if (req.method === "GET") {
-    const page = await prisma.page.findUnique({
-      where: { slug },
-      select: { html: true },
-    });
+    const page = await db
+      .selectFrom("Page")
+      .select("html")
+      .where("slug", "=", slug)
+      .executeTakeFirst();
 
     if (!page || !page.html) return res.status(200).json({});
 

@@ -1,38 +1,102 @@
-import type { Prisma } from "@prisma/client";
-import { prisma } from "@/backend/utils/prisma";
+import { sql, type Kysely, type Transaction } from "kysely";
+import { db, type Database } from "@/backend/utils/kysely";
 
-const GROUP_SELECT = {
-  id: true,
-  key: true,
-  name: true,
-  description: true,
-  isSystem: true,
-  createdAt: true,
-  updatedAt: true,
-  _count: { select: { users: true, permissions: true } },
-} satisfies Prisma.GroupSelect;
+type GroupSummaryRow = {
+  id: string;
+  key: string;
+  name: string;
+  description: string | null;
+  isSystem: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+  userCount: string | number | bigint;
+  permissionCount: string | number | bigint;
+};
+
+function mapGroupSummary(row: GroupSummaryRow) {
+  return {
+    id: row.id,
+    key: row.key,
+    name: row.name,
+    description: row.description,
+    isSystem: row.isSystem,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+    _count: {
+      users: Number(row.userCount),
+      permissions: Number(row.permissionCount),
+    },
+  };
+}
+
+type DatabaseTransaction = Transaction<Database>;
+
+function groupSummaryQuery(executor: Kysely<Database> | DatabaseTransaction = db) {
+  return executor
+    .selectFrom("groups as g")
+    .leftJoin("User as u", "u.groupId", "g.id")
+    .leftJoin("group_permissions as gp", "gp.groupId", "g.id")
+    .select([
+      "g.id",
+      "g.key",
+      "g.name",
+      "g.description",
+      "g.isSystem",
+      "g.createdAt",
+      "g.updatedAt",
+      sql<string | number | bigint>`count(distinct ${sql.ref("u.id")})`.as("userCount"),
+      sql<string | number | bigint>`count(distinct ${sql.ref("gp.id")})`.as("permissionCount"),
+    ])
+    .groupBy([
+      "g.id",
+      "g.key",
+      "g.name",
+      "g.description",
+      "g.isSystem",
+      "g.createdAt",
+      "g.updatedAt",
+    ]);
+}
+
+async function getGroupSummaryById(
+  executor: Kysely<Database> | DatabaseTransaction,
+  id: string
+) {
+  const row = await groupSummaryQuery(executor).where("g.id", "=", id).executeTakeFirst();
+  return row ? mapGroupSummary(row) : undefined;
+}
 
 export async function findManyGroups() {
-  return prisma.group.findMany({
-    select: GROUP_SELECT,
-    orderBy: { name: "asc" },
-  });
+  const rows = await groupSummaryQuery().orderBy("g.name", "asc").execute();
+  return rows.map(mapGroupSummary);
 }
 
 export async function findGroupById(id: string) {
-  return prisma.group.findUnique({
-    where: { id },
-    select: {
-      ...GROUP_SELECT,
-      permissions: {
-        select: { permission: { select: { id: true, key: true, label: true } } },
-      },
-    },
-  });
+  const group = await getGroupSummaryById(db, id);
+  if (!group) return undefined;
+
+  const permissions = await db
+    .selectFrom("group_permissions as gp")
+    .innerJoin("permissions as p", "p.id", "gp.permissionId")
+    .select(["p.id as id", "p.key as key", "p.label as label"])
+    .where("gp.groupId", "=", id)
+    .orderBy("p.key", "asc")
+    .execute();
+
+  return {
+    ...group,
+    permissions: permissions.map((permission) => ({
+      permission,
+    })),
+  };
 }
 
 export async function findGroupByKey(key: string) {
-  return prisma.group.findUnique({ where: { key } });
+  return db
+    .selectFrom("groups")
+    .selectAll()
+    .where("key", "=", key)
+    .executeTakeFirst();
 }
 
 export async function createGroup(data: {
@@ -41,19 +105,30 @@ export async function createGroup(data: {
   description?: string | null;
   permissionIds: ReadonlyArray<string>;
 }) {
-  return prisma.$transaction(async (tx) => {
-    const group = await tx.group.create({
-      data: {
+  return db.transaction().execute(async (trx) => {
+    const group = await trx
+      .insertInto("groups")
+      .values({
         key: data.key,
         name: data.name,
         description: data.description ?? null,
-        permissions: {
-          create: data.permissionIds.map((permissionId) => ({ permissionId })),
-        },
-      },
-      select: GROUP_SELECT,
-    });
-    return group;
+      })
+      .returning("id")
+      .executeTakeFirstOrThrow();
+
+    if (data.permissionIds.length > 0) {
+      await trx
+        .insertInto("group_permissions")
+        .values(data.permissionIds.map((permissionId) => ({ groupId: group.id, permissionId })))
+        .execute();
+    }
+
+    const created = await getGroupSummaryById(trx, group.id);
+    if (!created) {
+      throw new Error("Failed to load created group");
+    }
+
+    return created;
   });
 }
 
@@ -65,50 +140,65 @@ export async function updateGroup(
     permissionIds?: ReadonlyArray<string>;
   }
 ) {
-  return prisma.$transaction(async (tx) => {
-    const update: Prisma.GroupUpdateInput = {};
+  return db.transaction().execute(async (trx) => {
+    const update: Record<string, unknown> = {};
     if (data.name !== undefined) update.name = data.name;
     if (data.description !== undefined) update.description = data.description ?? null;
 
-    const group = await tx.group.update({
-      where: { id },
-      data: update,
-      select: GROUP_SELECT,
-    });
+    if (Object.keys(update).length > 0) {
+      await trx.updateTable("groups").set(update).where("id", "=", id).executeTakeFirst();
+    }
 
     if (data.permissionIds !== undefined) {
-      await tx.groupPermission.deleteMany({ where: { groupId: id } });
+      await trx.deleteFrom("group_permissions").where("groupId", "=", id).execute();
       if (data.permissionIds.length > 0) {
-        await tx.groupPermission.createMany({
-          data: data.permissionIds.map((permissionId) => ({ groupId: id, permissionId })),
-        });
+        await trx
+          .insertInto("group_permissions")
+          .values(data.permissionIds.map((permissionId) => ({ groupId: id, permissionId })))
+          .execute();
       }
     }
 
-    return group;
+    const updated = await getGroupSummaryById(trx, id);
+    if (!updated) {
+      throw new Error("Failed to load updated group");
+    }
+
+    return updated;
   });
 }
 
 export async function deleteGroup(id: string) {
-  const group = await prisma.group.findUnique({
-    where: { id },
-    select: { isSystem: true, _count: { select: { users: true } } },
-  });
+  const group = await db
+    .selectFrom("groups as g")
+    .leftJoin("User as u", "u.groupId", "g.id")
+    .select([
+      "g.isSystem",
+      sql<string | number | bigint>`count(${sql.ref("u.id")})`.as("userCount"),
+    ])
+    .where("g.id", "=", id)
+    .groupBy("g.isSystem")
+    .executeTakeFirst();
+
   if (!group) return { error: "Group tidak ditemukan", status: 404 as const };
   if (group.isSystem) return { error: "Group sistem tidak bisa dihapus", status: 403 as const };
-  if (group._count.users > 0) {
+
+  const userCount = Number(group.userCount);
+  if (userCount > 0) {
     return {
-      error: `Group masih dipakai oleh ${group._count.users} user`,
+      error: `Group masih dipakai oleh ${userCount} user`,
       status: 409 as const,
     };
   }
-  await prisma.group.delete({ where: { id } });
+
+  await db.deleteFrom("groups").where("id", "=", id).executeTakeFirst();
   return { status: 200 as const };
 }
 
 export async function findManyPermissions() {
-  return prisma.permission.findMany({
-    select: { id: true, key: true, label: true },
-    orderBy: { key: "asc" },
-  });
+  return db
+    .selectFrom("permissions")
+    .select(["id", "key", "label"])
+    .orderBy("key", "asc")
+    .execute();
 }

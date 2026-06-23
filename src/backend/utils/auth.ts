@@ -1,7 +1,7 @@
 import { SignJWT, jwtVerify } from "jose";
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
-import { prisma } from "./prisma";
+import { db } from "./kysely";
 
 const COOKIE_NAME = "lb_admin_session";
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
@@ -36,9 +36,7 @@ export async function createSession(userId: number) {
     .setExpirationTime(`${SESSION_MAX_AGE_SECONDS}s`)
     .sign(getSecret());
 
-  await prisma.session.create({
-    data: { id: sessionId, userId, token, validUntil },
-  });
+  await db.insertInto("Session").values({ id: sessionId, userId, token, validUntil }).execute();
 
   const { name, options } = sessionCookieAttributes();
   return { token, cookieName: name, cookieOptions: options };
@@ -54,20 +52,21 @@ export type SessionUser = {
 
 export async function loadActorPermissions(userId: number): Promise<string[]> {
   try {
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: {
-        superadmin: true,
-        group: {
-          select: {
-            permissions: { select: { permission: { select: { key: true } } } },
-          },
-        },
-      },
-    });
-    if (!user || user.superadmin) return [];
-    if (!user.group) return [];
-    return user.group.permissions.map((gp) => gp.permission.key);
+    const user = await db
+      .selectFrom("User")
+      .select(["id", "superadmin", "groupId"])
+      .where("id", "=", userId)
+      .executeTakeFirst();
+    if (!user || user.superadmin || !user.groupId) return [];
+
+    const permissions = await db
+      .selectFrom("group_permissions as gp")
+      .innerJoin("permissions as p", "p.id", "gp.permissionId")
+      .select("p.key")
+      .where("gp.groupId", "=", user.groupId)
+      .execute();
+
+    return permissions.map((permission) => permission.key);
   } catch {
     return [];
   }
@@ -83,20 +82,29 @@ export async function getCurrentSession(): Promise<SessionUser | null> {
     const sessionId = payload.sessionId as string;
     if (!sessionId) return null;
 
-    const session = await prisma.session.findUnique({
-      where: { id: sessionId },
-      include: { user: { select: { id: true, superadmin: true, displayName: true, email: true } } },
-    });
+    const session = await db
+      .selectFrom("Session as s")
+      .innerJoin("User as u", "u.id", "s.userId")
+      .select([
+        "s.id as sessionId",
+        "s.validUntil",
+        "u.id as userId",
+        "u.superadmin",
+        "u.displayName",
+        "u.email",
+      ])
+      .where("s.id", "=", sessionId)
+      .executeTakeFirst();
 
     if (!session || session.validUntil < new Date()) return null;
 
-    const permissions = await loadActorPermissions(session.user.id);
+    const permissions = await loadActorPermissions(session.userId);
 
     return {
-      userId: session.user.id,
-      superadmin: session.user.superadmin,
-      displayName: session.user.displayName,
-      email: session.user.email,
+      userId: session.userId,
+      superadmin: session.superadmin,
+      displayName: session.displayName,
+      email: session.email,
       permissions,
     };
   } catch {
@@ -106,9 +114,13 @@ export async function getCurrentSession(): Promise<SessionUser | null> {
 
 export async function destroySession(token: string) {
   try {
-    const session = await prisma.session.findFirst({ where: { token } });
+    const session = await db
+      .selectFrom("Session")
+      .select("id")
+      .where("token", "=", token)
+      .executeTakeFirst();
     if (session) {
-      await prisma.session.delete({ where: { id: session.id } });
+      await db.deleteFrom("Session").where("id", "=", session.id).executeTakeFirst();
     }
   } catch {
     // ignore
@@ -120,9 +132,11 @@ export async function verifySessionToken(token: string): Promise<boolean> {
     const { payload } = await jwtVerify(token, getSecret());
     const sessionId = payload.sessionId as string;
     if (!sessionId) return false;
-    const session = await prisma.session.findUnique({
-      where: { id: sessionId },
-    });
+    const session = await db
+      .selectFrom("Session")
+      .select(["id", "validUntil"])
+      .where("id", "=", sessionId)
+      .executeTakeFirst();
     return !!session && session.validUntil > new Date();
   } catch {
     return false;

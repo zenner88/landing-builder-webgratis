@@ -1,4 +1,4 @@
-import { prisma } from "@/backend/utils/prisma";
+import { db } from "@/backend/utils/kysely";
 import fs from "node:fs/promises";
 import path from "node:path";
 
@@ -27,28 +27,37 @@ export default async function handler(req, res) {
 
     if (req.method === "POST") {
       const html = await getBody(req);
-      await prisma.page.upsert({
-        where: { slug },
-        update: { html },
-        create: { slug, title: slug, html, published: false },
-      });
+      await db
+        .insertInto("Page")
+        .values({ slug, title: slug, html, published: false })
+        .onConflict((oc) =>
+          oc.column("slug").doUpdateSet({
+            html,
+          })
+        )
+        .execute();
       return res.status(200).send("");
     }
 
-    const page = await prisma.page.findUnique({
-      where: { slug },
-      select: { html: true },
-    });
+    const page = await db
+      .selectFrom("Page")
+      .select("html")
+      .where("slug", "=", slug)
+      .executeTakeFirst();
     if (page) return res.status(200).send(page.html);
 
     try {
       const filePath = path.join(process.cwd(), "data", `${slug}.html`);
       const html = await fs.readFile(filePath, "utf-8");
-      await prisma.page.upsert({
-        where: { slug },
-        update: { html },
-        create: { slug, title: slug, html, published: false },
-      });
+      await db
+        .insertInto("Page")
+        .values({ slug, title: slug, html, published: false })
+        .onConflict((oc) =>
+          oc.column("slug").doUpdateSet({
+            html,
+          })
+        )
+        .execute();
       return res.status(200).send(html);
     } catch {
       return res.status(200).send("");

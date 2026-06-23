@@ -1,5 +1,35 @@
-import { Prisma } from "@prisma/client";
-import { prisma } from "@/backend/utils/prisma";
+import { db } from "@/backend/utils/kysely";
+
+export type PageListItem = {
+  id: string;
+  slug: string;
+  title: string;
+  published: boolean;
+  updatedAt: Date;
+};
+
+export type TemplateListItem = {
+  id: string;
+  slug: string;
+  title: string;
+  description: string | null;
+  thumbnail: string | null;
+  updatedAt: Date;
+};
+
+export type PageRecord = {
+  id: string;
+  slug: string;
+  title: string;
+  html: string;
+  published: boolean;
+  isTemplate: boolean;
+  description: string | null;
+  thumbnail: string | null;
+  userId: number | null;
+  createdAt: Date;
+  updatedAt: Date;
+};
 
 export async function createPage(data: {
   title: string;
@@ -10,87 +40,156 @@ export async function createPage(data: {
   description?: string;
   thumbnail?: string;
 }) {
-  return prisma.page.create({
-    data: { ...data, html: data.html ?? "" },
-    select: { id: true, slug: true, title: true },
-  });
+  return db
+    .insertInto("Page")
+    .values({
+      title: data.title,
+      slug: data.slug,
+      html: data.html ?? "",
+      userId: data.userId,
+      isTemplate: data.isTemplate ?? false,
+      description: data.description ?? null,
+      thumbnail: data.thumbnail ?? null,
+    })
+    .returning(["id", "slug", "title"])
+    .executeTakeFirstOrThrow();
 }
 
-export async function updatePage(id: string, data: Prisma.PageUpdateInput) {
-  return prisma.page.update({
-    where: { id },
-    data,
-    select: { id: true, slug: true, title: true, published: true, isTemplate: true, description: true, thumbnail: true, updatedAt: true },
-  });
+export async function updatePage(
+  id: string,
+  data: {
+    html?: string;
+    published?: boolean;
+    title?: string;
+    isTemplate?: boolean;
+    description?: string | null;
+    thumbnail?: string | null;
+  }
+) {
+  const update: Record<string, unknown> = {};
+  if (data.html !== undefined) update.html = data.html;
+  if (data.published !== undefined) update.published = data.published;
+  if (data.title !== undefined) update.title = data.title;
+  if (data.isTemplate !== undefined) update.isTemplate = data.isTemplate;
+  if (data.description !== undefined) update.description = data.description;
+  if (data.thumbnail !== undefined) update.thumbnail = data.thumbnail;
+
+  return db
+    .updateTable("Page")
+    .set(update)
+    .where("id", "=", id)
+    .returning([
+      "id",
+      "slug",
+      "title",
+      "published",
+      "isTemplate",
+      "description",
+      "thumbnail",
+      "updatedAt",
+    ])
+    .executeTakeFirstOrThrow();
 }
 
 export async function deletePage(id: string) {
-  return prisma.page.delete({ where: { id } });
+  return db.deleteFrom("Page").where("id", "=", id).executeTakeFirst();
 }
 
 export async function findPageBySlug(slug: string) {
-  return prisma.page.findFirst({
-    where: { slug, published: true },
-    select: { id: true, slug: true, title: true, html: true, updatedAt: true },
-  });
+  return db
+    .selectFrom("Page")
+    .select(["id", "slug", "title", "html", "updatedAt"])
+    .where("slug", "=", slug)
+    .where("published", "=", true)
+    .executeTakeFirst();
 }
 
 export async function findManyPages(userId?: number) {
-  const where: Prisma.PageWhereInput = { isTemplate: false };
-  if (userId !== undefined) where.userId = userId;
+  let query = db
+    .selectFrom("Page")
+    .select(["id", "slug", "title", "published", "updatedAt"])
+    .where("isTemplate", "=", false);
 
-  return prisma.page.findMany({
-    where,
-    select: { id: true, slug: true, title: true, published: true, updatedAt: true },
-    orderBy: { updatedAt: "desc" },
-  });
+  if (userId !== undefined) {
+    query = query.where("userId", "=", userId);
+  }
+
+  return query.orderBy("updatedAt", "desc").execute() as Promise<PageListItem[]>;
 }
 
 export async function findTemplates() {
-  return prisma.page.findMany({
-    where: { isTemplate: true },
-    select: {
-      id: true,
-      slug: true,
-      title: true,
-      description: true,
-      thumbnail: true,
-      updatedAt: true,
-    },
-    orderBy: { updatedAt: "desc" },
-  });
+  return db
+    .selectFrom("Page")
+    .select(["id", "slug", "title", "description", "thumbnail", "updatedAt"])
+    .where("isTemplate", "=", true)
+    .orderBy("updatedAt", "desc")
+    .execute() as Promise<TemplateListItem[]>;
 }
 
 export async function findPageById(id: string) {
-  return prisma.page.findUnique({ where: { id } });
+  return db
+    .selectFrom("Page")
+    .selectAll()
+    .where("id", "=", id)
+    .executeTakeFirst() as Promise<PageRecord | undefined>;
 }
 
 export async function countPages(userId?: number) {
-  const where: Prisma.PageWhereInput = { isTemplate: false };
-  if (userId !== undefined) where.userId = userId;
-  return prisma.page.count({ where });
+  let query = db
+    .selectFrom("Page")
+    .select((eb) => eb.fn.count("id").as("count"))
+    .where("isTemplate", "=", false);
+
+  if (userId !== undefined) {
+    query = query.where("userId", "=", userId);
+  }
+
+  const result = await query.executeTakeFirstOrThrow();
+  return Number(result.count);
 }
 
 export async function countPublishedPages(userId?: number) {
-  const where: Prisma.PageWhereInput = { published: true, isTemplate: false };
-  if (userId !== undefined) where.userId = userId;
-  return prisma.page.count({ where });
+  let query = db
+    .selectFrom("Page")
+    .select((eb) => eb.fn.count("id").as("count"))
+    .where("published", "=", true)
+    .where("isTemplate", "=", false);
+
+  if (userId !== undefined) {
+    query = query.where("userId", "=", userId);
+  }
+
+  const result = await query.executeTakeFirstOrThrow();
+  return Number(result.count);
 }
 
 export async function countDraftPages(userId?: number) {
-  const where: Prisma.PageWhereInput = { published: false, isTemplate: false };
-  if (userId !== undefined) where.userId = userId;
-  return prisma.page.count({ where });
+  let query = db
+    .selectFrom("Page")
+    .select((eb) => eb.fn.count("id").as("count"))
+    .where("published", "=", false)
+    .where("isTemplate", "=", false);
+
+  if (userId !== undefined) {
+    query = query.where("userId", "=", userId);
+  }
+
+  const result = await query.executeTakeFirstOrThrow();
+  return Number(result.count);
 }
 
 export async function findRecentPages(take: number, userId?: number) {
-  const where: Prisma.PageWhereInput = { isTemplate: false };
-  if (userId !== undefined) where.userId = userId;
+  let query = db
+    .selectFrom("Page")
+    .select(["id", "slug", "title", "published", "updatedAt"])
+    .where("isTemplate", "=", false);
 
-  return prisma.page.findMany({
-    take,
-    where,
-    orderBy: { updatedAt: "desc" },
-    select: { id: true, slug: true, title: true, published: true, updatedAt: true },
-  });
+  if (userId !== undefined) {
+    query = query.where("userId", "=", userId);
+  }
+
+  return query
+    .orderBy("updatedAt", "desc")
+    .limit(take)
+    .execute() as Promise<PageListItem[]>;
 }

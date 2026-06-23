@@ -1,8 +1,12 @@
-import { prisma } from "@/backend/utils/prisma";
+import { db } from "@/backend/utils/kysely";
 import { verifyPassword, createSession, destroySession, getCurrentSession } from "@/backend/utils/auth";
 
 export async function login(email: string, password: string) {
-  const user = await prisma.user.findUnique({ where: { email } });
+  const user = await db
+    .selectFrom("User")
+    .select(["id", "superadmin", "displayName", "email", "passwordHash"])
+    .where("email", "=", email)
+    .executeTakeFirst();
 
   if (!user) {
     return { error: "Invalid email or password", status: 401 as const };
@@ -32,7 +36,7 @@ export async function logout(token: string) {
 }
 
 export async function logoutAllUserSessions(userId: number) {
-  await prisma.session.deleteMany({ where: { userId } });
+  await db.deleteFrom("Session").where("userId", "=", userId).execute();
 }
 
 export { getCurrentSession };

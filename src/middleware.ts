@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { jwtVerify } from "jose";
 import { SESSION_COOKIE_NAME, verifySessionToken, loadActorPermissions } from "@/backend/utils/auth";
 import { isModuleVisible, toActor, MODULES, type ModuleId } from "@/backend/utils/permissions";
-import { prisma } from "@/backend/utils/prisma";
+import { db } from "@/backend/utils/kysely";
 
 const ROUTE_MODULE_MAP: ReadonlyArray<{ prefix: string; moduleId: ModuleId; superadminOnly?: boolean }> = [
   { prefix: "/admin/pages", moduleId: MODULES.PAGES },
@@ -34,10 +34,11 @@ async function getUserIdFromToken(token: string): Promise<number | null> {
     const { payload } = await jwtVerify(token, new TextEncoder().encode(secret));
     const sessionId = payload.sessionId;
     if (typeof sessionId !== "string") return null;
-    const session = await prisma.session.findUnique({
-      where: { id: sessionId },
-      select: { userId: true, validUntil: true },
-    });
+    const session = await db
+      .selectFrom("Session")
+      .select(["userId", "validUntil"])
+      .where("id", "=", sessionId)
+      .executeTakeFirst();
     if (!session || session.validUntil < new Date()) return null;
     return session.userId;
   } catch {
@@ -78,10 +79,11 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { superadmin: true },
-  });
+  const user = await db
+    .selectFrom("User")
+    .select("superadmin")
+    .where("id", "=", userId)
+    .executeTakeFirst();
   if (!user) {
     if (pathname.startsWith("/api/")) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

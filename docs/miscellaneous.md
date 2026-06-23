@@ -1,6 +1,8 @@
 ## Command Folder
 
-`command/` contains standalone CLI scripts that don't depend on backend code (`@/` imports). Each script uses `PrismaClient` directly from `@prisma/client`.
+`commands/` contains standalone CLI scripts that don't depend on backend code (`@/` imports).
+
+Runtime app queries use Kysely via `src/backend/utils/kysely.ts`. Prisma is reserved for schema and migration tooling. Command scripts currently use direct `pg` access where needed, not the runtime backend modules.
 
 Running:
 
@@ -21,6 +23,13 @@ npx prisma migrate dev --name "description"
 npx prisma migrate deploy
 npx prisma generate
 ```
+
+Prisma remains the source of truth for:
+- schema definition in `prisma/schema.prisma`
+- SQL migration generation in `prisma/migrations/`
+- generated types consumed by migration and tooling workflows
+
+Kysely is the runtime query engine for application code under `src/backend/`.
 
 ## Type Checking
 
@@ -69,7 +78,7 @@ const stats = await getPageStats(userId);
 
 ### Prisma query logging
 
-By default Prisma logs only errors. To inspect generated SQL during debugging, set `PRISMA_LOG=true` in `.env`. Otherwise leave it off — query logging adds noticeable overhead and noise in dev.
+By default Prisma logs only errors. This setting is mainly useful for migration/tooling flows that still instantiate Prisma. To inspect generated SQL during debugging, set `PRISMA_LOG=true` in `.env`. Otherwise leave it off — query logging adds noticeable overhead and noise in dev.
 
 ```
 PRISMA_LOG=false   # default (only errors)

@@ -1,5 +1,5 @@
-import { Prisma } from "@prisma/client";
 import * as groupsRepository from "./groups.repository";
+import { isUniqueViolationError } from "@/backend/utils/db-errors";
 
 export async function getGroups() {
   return groupsRepository.findManyGroups();
@@ -48,7 +48,7 @@ export async function createGroup(data: {
     });
     return { data: group, status: 201 as const };
   } catch (err) {
-    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+    if (isUniqueViolationError(err)) {
       return { error: "Key sudah dipakai", status: 409 as const };
     }
     return { error: "Gagal membuat group", status: 500 as const };
