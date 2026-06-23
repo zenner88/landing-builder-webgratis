@@ -4,9 +4,9 @@
   --gjs-font-family: var(--font-figtree), sans-serif;
   
   /* Primary highlights */
-  --gjs-primary-color: #4f46e5; /* Indigo 600 */
-  --gjs-color-active: #4f46e5;
-  --gjs-color-highlight: #6366f1; /* Indigo 500 */
+  --gjs-primary-color: hsl(var(--primary));
+  --gjs-color-active: hsl(var(--primary));
+  --gjs-color-highlight: hsl(var(--primary));
   
   /* Background colors */
   --gjs-main-bg: #ffffff; /* Main panel bg */
@@ -19,7 +19,7 @@
   --gjs-light-color: #0f172a; /* Main text (slate-900) */
   --gjs-medium-color: #475569; /* Secondary text (slate-600) */
   --gjs-dark-color: #64748b; /* Muted text (slate-500) */
-  --gjs-active-color: #4f46e5;
+  --gjs-active-color: hsl(var(--primary));
   
   /* Borders */
   --gjs-border-color: #e2e8f0;
@@ -27,6 +27,7 @@
 
 /* Base resets for GrapesJS font and layout */
 .gjs-editor-wrapper {
+  position: relative !important;
   font-family: var(--font-figtree), sans-serif !important;
   background-color: #f1f5f9 !important; /* Slate 100 for canvas backdrop */
 }
@@ -129,8 +130,8 @@
 }
 
 .gjs-pn-btn.gjs-pn-active {
-  color: #4f46e5 !important; /* indigo-600 */
-  background-color: #e0e7ff !important; /* indigo-50 */
+  color: hsl(var(--primary)) !important;
+  background-color: hsl(var(--primary) / 0.1) !important;
   box-shadow: none !important;
 }
 
@@ -188,12 +189,12 @@
 
 /* Selected Element Border highlighter on canvas */
 .gjs-cv-canvas .gjs-highlighter {
-  outline: 2px solid #4f46e5 !important;
+  outline: 2px solid hsl(var(--primary)) !important;
   outline-offset: -2px !important;
 }
 
 .gjs-cv-canvas .gjs-badged {
-  background-color: #4f46e5 !important;
+  background-color: hsl(var(--primary)) !important;
   color: #ffffff !important;
   font-family: var(--font-figtree), sans-serif !important;
   font-size: 10px !important;
@@ -277,7 +278,7 @@
 }
 
 .gjs-am-asset:hover {
-  border-color: #4f46e5 !important;
+  border-color: hsl(var(--primary)) !important;
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05) !important;
 }
 

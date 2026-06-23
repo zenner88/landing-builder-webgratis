@@ -85,94 +85,34 @@ export function AssetPicker({ open, onSelect, onClose }: AssetPickerProps) {
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center"
-      style={{ backgroundColor: "rgba(0,0,0,0.5)" }}
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-[2px] transition-all duration-200"
       onClick={onClose}
     >
       <div
-        className="flex flex-col w-full"
-        style={{
-          maxWidth: "850px",
-          width: "90%",
-          maxHeight: "80vh",
-          borderRadius: "3px",
-          backgroundColor: "#2d2d2d",
-          color: "#ddd",
-          fontFamily: "Helvetica, sans-serif",
-          fontSize: "0.75rem",
-          boxShadow: "0 0 7px rgba(0,0,0,.5)",
-          border: "1px solid rgba(0,0,0,.2)",
-        }}
+        className="flex flex-col w-full max-w-[850px] w-[90%] max-h-[80vh] rounded-xl bg-white border border-slate-200 shadow-xl shadow-slate-200/50 font-sans text-xs"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: "12px",
-            padding: "10px 15px 7px",
-            borderBottom: "1px solid #1a1a1a",
-          }}
-        >
-          <span style={{ fontSize: "1rem", fontWeight: "lighter" }}>Pilih Gambar</span>
+        <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-100">
+          <span className="text-base font-semibold text-slate-800">Pilih Gambar</span>
           <button
             onClick={onClose}
-            style={{
-              background: "none",
-              border: "none",
-              color: "#ddd",
-              cursor: "pointer",
-              opacity: 0.7,
-              fontSize: "20px",
-              lineHeight: 0,
-              padding: 0,
-            }}
+            className="rounded-lg p-1 text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-colors"
           >
-            <X style={{ width: "14px", height: "14px" }} />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Search & Upload */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "8px",
-            padding: "10px 15px",
-            borderBottom: "1px solid #1a1a1a",
-          }}
-        >
-          <div style={{ position: "relative", flex: 1 }}>
-            <Search
-              style={{
-                position: "absolute",
-                left: "8px",
-                top: "50%",
-                transform: "translateY(-50%)",
-                width: "12px",
-                height: "12px",
-                color: "#888",
-              }}
-            />
+        <div className="flex flex-wrap items-center gap-3 px-5 py-3.5 border-b border-slate-100 bg-slate-50/50">
+          <div className="relative flex-1 min-w-[200px]">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <input
               type="text"
-              placeholder="Cari gambar..."
+              placeholder="Cari gambar berdasarkan nama..."
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              style={{
-                width: "100%",
-                padding: "5px 8px 5px 24px",
-                backgroundColor: "#444",
-                border: "1px solid rgba(0,0,0,0.1)",
-                borderRadius: "2px",
-                color: "#ddd",
-                fontSize: "0.75rem",
-                outline: "none",
-                boxShadow: "1px 1px 0 rgba(255,255,255,0.1)",
-                boxSizing: "border-box",
-              }}
+              className="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-lg text-slate-700 placeholder-slate-400 text-xs outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 transition-all"
             />
           </div>
           <input
@@ -180,86 +120,56 @@ export function AssetPicker({ open, onSelect, onClose }: AssetPickerProps) {
             type="file"
             multiple
             accept="image/*"
-            style={{ display: "none" }}
+            className="hidden"
             onChange={(e) => handleUpload(e.target.files)}
           />
           <button
             onClick={() => fileInputRef.current?.click()}
             disabled={uploading}
-            style={{
-              background: "#444",
-              border: "none",
-              borderRadius: "2px",
-              padding: "5px 8px",
-              color: "#ddd",
-              cursor: "pointer",
-              fontSize: "0.75rem",
-              opacity: uploading ? 0.5 : 0.85,
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "4px",
-              whiteSpace: "nowrap",
-            }}
+            className="px-4 py-2 bg-primary hover:bg-primary/90 disabled:bg-primary/50 text-primary-foreground font-medium rounded-lg text-xs transition-colors flex items-center gap-2 shadow-sm cursor-pointer"
           >
-            {uploading ? <Loader2 style={{ width: "12px", height: "12px" }} /> : <Upload style={{ width: "12px", height: "12px" }} />}
-            Upload
+            {uploading ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Upload className="w-3.5 h-3.5" />
+            )}
+            Upload Media
           </button>
         </div>
 
         {/* Grid */}
-        <div style={{ flex: 1, overflowY: "auto", padding: "15px" }}>
+        <div className="flex-1 overflow-y-auto p-5 min-h-[250px]">
           {loading ? (
-            <div style={{ display: "flex", justifyContent: "center", padding: "40px 0" }}>
-              <Loader2 style={{ width: "16px", height: "16px", color: "#888" }} />
+            <div className="flex items-center justify-center py-20">
+              <Loader2 className="w-8 h-8 text-primary animate-spin" />
             </div>
           ) : assets.length === 0 ? (
-            <p style={{ textAlign: "center", padding: "40px 0", color: "#888", margin: 0 }}>
-              Tidak ada gambar
-            </p>
+            <div className="flex flex-col items-center justify-center py-20 text-center">
+              <p className="text-slate-400 font-medium text-sm">Tidak ada gambar ditemukan</p>
+              <p className="text-slate-300 text-xs mt-1">Coba kata kunci pencarian lain atau upload file baru</p>
+            </div>
           ) : (
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
               {assets.map((asset) => (
                 <button
                   key={asset.src}
                   onClick={() => onSelect(asset.src)}
-                  style={{
-                    width: "calc(25% - 8px)",
-                    border: "1px solid rgba(0,0,0,0.2)",
-                    borderRadius: "3px",
-                    backgroundColor: "#444",
-                    cursor: "pointer",
-                    padding: 0,
-                    boxSizing: "border-box",
-                    overflow: "hidden",
-                    boxShadow: "0 1px 0 0 rgba(0,0,0,0.15)",
-                    transition: "box-shadow 0.2s",
-                  }}
-                  onMouseEnter={(e) => { e.currentTarget.style.boxShadow = "0 3px 4px 0 rgba(0,0,0,0.15)"; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.boxShadow = "0 1px 0 0 rgba(0,0,0,0.15)"; }}
+                  className="group flex flex-col w-full border border-slate-200/80 rounded-xl bg-white cursor-pointer overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:shadow-slate-100 hover:border-slate-300"
                 >
-                  <div
-                    style={{
-                      width: "100%",
-                      aspectRatio: "1",
-                      backgroundImage: `url(${asset.src})`,
-                      backgroundSize: "contain",
-                      backgroundRepeat: "no-repeat",
-                      backgroundPosition: "center",
-                    }}
-                  />
-                  <div
-                    style={{
-                      padding: "4px 6px",
-                      fontSize: "0.65rem",
-                      color: "#aaa",
-                      textAlign: "left",
-                      whiteSpace: "nowrap",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      borderTop: "1px solid rgba(0,0,0,0.15)",
-                    }}
-                  >
-                    {asset.name}
+                  <div className="w-full aspect-square bg-slate-50 flex items-center justify-center p-3 relative overflow-hidden">
+                    {/* Background checkerboard grid */}
+                    <div className="absolute inset-0 bg-[linear-gradient(45deg,#f8fafc_25%,transparent_25%),linear-gradient(-45deg,#f8fafc_25%,transparent_25%),linear-gradient(45deg,transparent_75%,#f8fafc_75%),linear-gradient(-45deg,transparent_75%,#f8fafc_75%)] bg-[size:16px_16px] bg-[position:0_0,0_8px,8px_-8px,8px_0px] opacity-60" />
+                    {/* Image */}
+                    <img
+                      src={asset.src}
+                      alt={asset.name}
+                      className="max-w-full max-h-full object-contain relative z-10 transition-transform duration-200 group-hover:scale-105"
+                    />
+                  </div>
+                  <div className="w-full px-3 py-2.5 border-t border-slate-100 text-left bg-white">
+                    <p className="text-[10px] font-medium text-slate-700 truncate" title={asset.name}>
+                      {asset.name}
+                    </p>
                   </div>
                 </button>
               ))}
@@ -269,48 +179,23 @@ export function AssetPicker({ open, onSelect, onClose }: AssetPickerProps) {
 
         {/* Pagination */}
         {totalPages > 1 && (
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: "8px",
-              padding: "10px 15px",
-              borderTop: "1px solid #1a1a1a",
-            }}
-          >
+          <div className="flex items-center justify-center gap-4 px-5 py-3 border-t border-slate-100 bg-slate-50/30">
             <button
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page <= 1}
-              style={{
-                background: "none",
-                border: "none",
-                color: "#ddd",
-                cursor: page <= 1 ? "default" : "pointer",
-                opacity: page <= 1 ? 0.3 : 0.7,
-                padding: "2px",
-                display: "flex",
-              }}
+              className="p-1 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-40 disabled:hover:bg-transparent transition-colors cursor-pointer"
             >
-              <ChevronLeft style={{ width: "14px", height: "14px" }} />
+              <ChevronLeft className="w-4 h-4" />
             </button>
-            <span style={{ color: "#888", fontSize: "0.75rem" }}>
-              {page} / {totalPages}
+            <span className="text-xs font-medium text-slate-500">
+              Halaman {page} dari {totalPages}
             </span>
             <button
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               disabled={page >= totalPages}
-              style={{
-                background: "none",
-                border: "none",
-                color: "#ddd",
-                cursor: page >= totalPages ? "default" : "pointer",
-                opacity: page >= totalPages ? 0.3 : 0.7,
-                padding: "2px",
-                display: "flex",
-              }}
+              className="p-1 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-40 disabled:hover:bg-transparent transition-colors cursor-pointer"
             >
-              <ChevronRight style={{ width: "14px", height: "14px" }} />
+              <ChevronRight className="w-4 h-4" />
             </button>
           </div>
         )}

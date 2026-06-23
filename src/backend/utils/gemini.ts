@@ -1,4 +1,4 @@
-import { GoogleGenerativeAI, SchemaType } from "@google/generative-ai";
+import { GoogleGenerativeAI, SchemaType, type FunctionDeclarationSchema } from "@google/generative-ai";
 
 const DEFAULT_MODEL = "gemini-3.1-flash-lite";
 
@@ -78,7 +78,7 @@ export async function generateChatResponse(
   messages: Array<{ role: "user" | "model"; content: string }>,
   context: { selectedHtml?: string; canvasHtml?: string },
   modelName?: string
-): Promise<{ text: string; toolCall?: { name: string; args: any } }> {
+): Promise<{ text: string; toolCall?: { name: string; args: Record<string, unknown> } }> {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
     throw new Error("GEMINI_API_KEY environment variable is not set");
@@ -137,7 +137,7 @@ If the user asks a general question or there's nothing to change, reply with tex
               }
             },
             required: ["html"]
-          } as any
+          } as unknown as FunctionDeclarationSchema
         }
       ]
     }
@@ -162,7 +162,7 @@ If the user asks a general question or there's nothing to change, reply with tex
   const parts = candidate?.content?.parts || [];
   
   let responseText = "";
-  let toolCall: { name: string; args: any } | undefined = undefined;
+  let toolCall: { name: string; args: Record<string, unknown> } | undefined = undefined;
 
   for (const part of parts) {
     if (part.text) {
@@ -171,7 +171,7 @@ If the user asks a general question or there's nothing to change, reply with tex
     if (part.functionCall) {
       toolCall = {
         name: part.functionCall.name,
-        args: part.functionCall.args,
+        args: part.functionCall.args as Record<string, unknown>,
       };
     }
   }

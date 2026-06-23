@@ -77,6 +77,7 @@ export type GrapesEditorInstance = {
   ) => void;
   setComponents: (value: string | unknown) => void;
   setStyle: (value: string | unknown) => void;
+  refresh?: () => void;
 };
 
 function getCanvasStylesheets() {
@@ -149,6 +150,118 @@ function syncCanvasStyles(editor: {
       link.setAttribute(CANVAS_STYLE_COPY_ATTR, "true");
       canvasDocument.head.appendChild(link);
     });
+}
+
+function setupSidebarResize(editor: GrapesEditorInstance | null) {
+  const sidebar = document.querySelector<HTMLElement>(".gjs-pn-views-container");
+  const viewsPanel = document.querySelector<HTMLElement>(".gjs-pn-views");
+  const canvas = document.querySelector<HTMLElement>(".gjs-cv-canvas");
+  const optionsPanel = document.querySelector<HTMLElement>(".gjs-pn-options");
+  if (!sidebar || !canvas) return;
+
+  const wrapper = document.querySelector<HTMLElement>(".gjs-editor-wrapper") || sidebar.parentElement || document.body;
+  if (wrapper.querySelector(".gjs-sidebar-resizer")) return;
+
+  // Initialize layout to absolute pixel sizes matching offsetWidth
+  const currentWidth = sidebar.offsetWidth;
+  sidebar.style.width = `${currentWidth}px`;
+  if (viewsPanel) viewsPanel.style.width = `${currentWidth}px`;
+  canvas.style.right = `${currentWidth}px`;
+  canvas.style.width = `calc(100% - ${currentWidth}px)`;
+  if (optionsPanel) optionsPanel.style.right = `${currentWidth}px`;
+
+  const resizer = document.createElement("div");
+  resizer.className = "gjs-sidebar-resizer";
+  resizer.style.position = "absolute";
+  resizer.style.right = `${currentWidth - 6}px`;
+  resizer.style.top = "0";
+  resizer.style.bottom = "0";
+  resizer.style.width = "12px";
+  resizer.style.cursor = "col-resize";
+  resizer.style.zIndex = "1000";
+  resizer.style.backgroundColor = "transparent";
+  resizer.style.display = "flex";
+  resizer.style.justifyContent = "center";
+
+  // Create a visual indicator line inside the resizer
+  const visualLine = document.createElement("div");
+  visualLine.style.width = "2px";
+  visualLine.style.height = "100%";
+  visualLine.style.backgroundColor = "transparent";
+  visualLine.style.transition = "background-color 0.15s";
+  resizer.appendChild(visualLine);
+
+  resizer.addEventListener("mouseenter", () => {
+    visualLine.style.backgroundColor = "hsl(var(--primary))";
+  });
+  resizer.addEventListener("mouseleave", () => {
+    if (!isDragging) {
+      visualLine.style.backgroundColor = "transparent";
+    }
+  });
+
+  wrapper.appendChild(resizer);
+
+  let isDragging = false;
+
+  resizer.addEventListener("mousedown", (e) => {
+    e.preventDefault();
+    isDragging = true;
+    visualLine.style.backgroundColor = "hsl(var(--primary))";
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+
+    const startX = e.clientX;
+    const startWidth = sidebar.offsetWidth;
+
+    const onMouseMove = (moveEvent: MouseEvent) => {
+      if (!isDragging) return;
+      const deltaX = moveEvent.clientX - startX;
+      let newWidth = startWidth - deltaX;
+
+      if (newWidth < 240) newWidth = 240;
+      if (newWidth > 600) newWidth = 600;
+
+      sidebar.style.width = `${newWidth}px`;
+      if (viewsPanel) viewsPanel.style.width = `${newWidth}px`;
+      canvas.style.right = `${newWidth}px`;
+      canvas.style.width = `calc(100% - ${newWidth}px)`;
+      if (optionsPanel) optionsPanel.style.right = `${newWidth}px`;
+
+      // Update resizer position relative to the right edge
+      resizer.style.right = `${newWidth - 6}px`;
+
+      // Refresh GrapesJS dimensions
+      if (editor && typeof editor.refresh === "function") {
+        editor.refresh();
+      }
+      window.dispatchEvent(new Event("resize"));
+    };
+
+    const onMouseUp = (upEvent: MouseEvent) => {
+      isDragging = false;
+      
+      const rect = resizer.getBoundingClientRect();
+      const isHovering = (
+        upEvent.clientX >= rect.left &&
+        upEvent.clientX <= rect.right &&
+        upEvent.clientY >= rect.top &&
+        upEvent.clientY <= rect.bottom
+      );
+      
+      if (!isHovering) {
+        visualLine.style.backgroundColor = "transparent";
+      }
+      
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("mouseup", onMouseUp);
+    };
+
+    window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("mouseup", onMouseUp);
+  });
 }
 
 export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
@@ -265,6 +378,7 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
 
       editor.on("load", () => {
         syncCanvasStyles(editor);
+        setupSidebarResize(editor);
       });
 
       editor.on("asset:upload:response", (response: unknown) => {

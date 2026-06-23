@@ -20,7 +20,6 @@ import {
   Wrench,
   User,
   ChevronUp,
-  ChevronDown,
 } from "lucide-react";
 import type { GrapesEditorInstance } from "./grapes-editor";
 import { toast } from "sonner";
@@ -82,8 +81,9 @@ export function AiChatSheet({ open, onOpenChange, editor }: Props) {
       canvasHtml = editor.getHtml() || "";
       const selected = editor.getSelected();
       if (selected) {
-        if (typeof (selected as any).toHTML === "function") {
-          selectedHtml = (selected as any).toHTML();
+        const hasToHtml = (selected as unknown as { toHTML?: unknown }).toHTML;
+        if (typeof hasToHtml === "function") {
+          selectedHtml = (selected as unknown as { toHTML: () => string }).toHTML();
         } else if (typeof editor.getHtml === "function") {
           selectedHtml = editor.getHtml({ target: selected });
         }
@@ -112,7 +112,7 @@ export function AiChatSheet({ open, onOpenChange, editor }: Props) {
         toolCall?: { name: string; args: { html?: string } };
       };
 
-      let assistantMessage: Message = {
+      const assistantMessage: Message = {
         role: "model",
         content: data.text || "Proses selesai.",
       };
@@ -415,7 +415,7 @@ export function AiChatSheet({ open, onOpenChange, editor }: Props) {
                   ? "Tulis instruksi untuk mengubah komponen terpilih..."
                   : "Deskripsikan section yang ingin Anda buat..."
               }
-              className="flex-1 min-h-[44px] max-h-24 resize-none text-xs rounded-xl focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:border-indigo-500 transition-all border-border"
+              className="flex-1 min-h-[44px] max-h-24 resize-none text-xs rounded-xl focus-visible:ring-2 focus-visible:ring-primary focus-visible:border-primary transition-all border-border"
               rows={1}
               disabled={loading}
             />
@@ -424,7 +424,7 @@ export function AiChatSheet({ open, onOpenChange, editor }: Props) {
               disabled={loading || !input.trim()}
               size="icon"
               className={cn(
-                "rounded-xl h-[44px] w-[44px] shrink-0 bg-indigo-600 hover:bg-indigo-700 text-white transition-all shadow-md active:translate-y-px",
+                "rounded-xl h-[44px] w-[44px] shrink-0 bg-primary hover:bg-primary/90 text-primary-foreground transition-all shadow-md active:translate-y-px",
                 (loading || !input.trim()) && "bg-muted text-muted-foreground opacity-60 pointer-events-none"
               )}
             >
