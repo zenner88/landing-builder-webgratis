@@ -301,8 +301,46 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
       editor.on("component:remove", debouncedSave);
       editor.on("component:update", debouncedSave);
 
-      // Load destack theme blocks
       const bm = editor.BlockManager;
+
+      // Basic blocks
+      const basicPreviews = {
+        div: `<svg viewBox="0 0 64 48" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="4" y="4" width="56" height="40" rx="4" stroke="#6b7280" stroke-width="2" fill="none"/><line x1="16" y1="20" x2="48" y2="20" stroke="#6b7280" stroke-width="1.5" stroke-dasharray="3 3"/><line x1="16" y1="28" x2="40" y2="28" stroke="#6b7280" stroke-width="1.5" stroke-dasharray="3 3"/></svg>`,
+        text: `<svg viewBox="0 0 64 48" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="4" y="4" width="56" height="40" rx="4" fill="#f3f4f6"/><line x1="12" y1="18" x2="52" y2="18" stroke="#374151" stroke-width="2.5" stroke-linecap="round"/><line x1="12" y1="26" x2="40" y2="26" stroke="#374151" stroke-width="2.5" stroke-linecap="round"/><line x1="12" y1="34" x2="46" y2="34" stroke="#9ca3af" stroke-width="2" stroke-linecap="round"/></svg>`,
+        image: `<svg viewBox="0 0 64 48" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="4" y="4" width="56" height="40" rx="4" fill="#e5e7eb" stroke="#6b7280" stroke-width="1.5"/><circle cx="24" cy="20" r="6" fill="#9ca3af"/><rect x="12" y="8" width="8" height="8" rx="2" fill="#d1d5db"/></svg>`,
+        button: `<svg viewBox="0 0 64 48" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="8" y="12" width="48" height="24" rx="6" fill="#3b82f6"/><text x="32" y="29" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold" font-family="sans-serif">Button</text></svg>`,
+        link: `<svg viewBox="0 0 64 48" fill="none" xmlns="http://www.w3.org/2000/svg"><line x1="12" y1="24" x2="52" y2="24" stroke="#3b82f6" stroke-width="2" stroke-linecap="round"/><path d="M28 16 L16 24 L28 32" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      };
+      bm.add("basic-div", {
+        label: renderBlockLabel("Div"),
+        content: "<div style='padding:20px;min-height:60px;border:1px dashed #ccc;'>Container</div>",
+        category: "Basic",
+        media: basicPreviews.div,
+      });
+      bm.add("basic-text", {
+        label: renderBlockLabel("Text"),
+        content: "<div class='text-element' style='padding:10px;'><p style='margin:0;font-size:16px;color:#333;'>Teks disini</p></div>",
+        category: "Basic",
+        media: basicPreviews.text,
+      });
+      bm.add("basic-image", {
+        label: renderBlockLabel("Image"),
+        content: '<img src="https://placehold.co/600x400/eee/999?text=Gambar" alt="Image" style="max-width:100%;height:auto;display:block;" />',
+        category: "Basic",
+        media: basicPreviews.image,
+      });
+      bm.add("basic-button", {
+        label: renderBlockLabel("Button"),
+        content: '<a class="btn-element" style="display:inline-block;padding:10px 24px;background:#3b82f6;color:#fff;border-radius:6px;text-decoration:none;font-size:14px;cursor:pointer;">Button</a>',
+        category: "Basic",
+        media: basicPreviews.button,
+      });
+      bm.add("basic-link", {
+        label: renderBlockLabel("Link"),
+        content: '<a href="#" style="color:#3b82f6;text-decoration:underline;font-size:14px;cursor:pointer;">Link text</a>',
+        category: "Basic",
+        media: basicPreviews.link,
+      });
 
       // Load theme blocks in parallel to speed up initialization under laggy networks
       await Promise.all(
