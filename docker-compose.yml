@@ -20,6 +20,8 @@ services:
       TZ: Asia/Jakarta
     ports:
       - "7781:5432"
+    env_file:
+      - .env
     volumes:
       - landing_builder_pg_data:/var/lib/postgresql/data
     restart: always
