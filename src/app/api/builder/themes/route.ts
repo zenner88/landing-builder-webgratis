@@ -22,9 +22,16 @@ export async function GET(request: NextRequest) {
     const components = await Promise.all(
       dirs.map(async (dir) => {
         const indexPath = join(folderPath, dir.name, "index.html");
+        const previewPath = join(folderPath, dir.name, "preview.png");
         try {
           const source = await readFile(indexPath, "utf-8");
-          return { source, folder: dir.name };
+          let preview = "";
+          try {
+            const png = await readFile(previewPath);
+            const base64 = png.toString("base64");
+            preview = `data:image/png;base64,${base64}`;
+          } catch {}
+          return { source, folder: dir.name, preview };
         } catch {
           return null;
         }

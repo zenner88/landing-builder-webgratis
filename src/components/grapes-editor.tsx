@@ -18,7 +18,7 @@ const THEMES = [
 const CANVAS_STYLE_COPY_ATTR = "data-canvas-style-copy";
 
 type Props = { pageId: number; slug: string; hideHeader?: boolean };
-type ThemeComponent = { folder: string; source: string };
+type ThemeComponent = { folder: string; source: string; preview?: string };
 type AssetItem = { src: string; type?: string; name?: string };
 type GrapesEditorInstance = {
   AssetManager: {
@@ -97,22 +97,8 @@ function escapeHtml(text: string) {
 function renderBlockLabel(name: string) {
   const safeName = escapeHtml(name);
   return `
-    <div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 4px;text-align:center;">
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 64 64"
-        width="64"
-        height="64"
-        aria-hidden="true"
-        style="display:block;width:64px;height:64px;border:1px solid rgba(255,255,255,0.12);border-radius:8px;background:#f3f4f6;"
-      >
-        <rect x="0" y="0" width="64" height="64" rx="8" fill="#f3f4f6" />
-        <rect x="8" y="10" width="48" height="10" rx="3" fill="#d1d5db" />
-        <rect x="8" y="26" width="34" height="6" rx="3" fill="#9ca3af" />
-        <rect x="8" y="36" width="48" height="6" rx="3" fill="#d1d5db" />
-        <rect x="8" y="48" width="24" height="6" rx="3" fill="#9ca3af" />
-      </svg>
-      <span style="display:block;font-size:12px;line-height:1.2;white-space:normal;">${safeName}</span>
+    <div style="display:flex;flex-direction:column;align-items:center;padding:4px;text-align:center;">
+      <span style="display:block;font-size:11px;line-height:1.2;white-space:normal;color:#374151;">${safeName}</span>
     </div>
   `;
 }
@@ -337,6 +323,9 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
                 label: renderBlockLabel(displayName),
                 content: c.source,
                 category: `${theme.label} — ${catKey}`,
+                media: c.preview
+                  ? `<img src="${c.preview}" alt="${escapeHtml(displayName)}" style="display:block;width:100%;height:auto;aspect-ratio:64/48;object-fit:cover;border-radius:4px;" />`
+                  : undefined,
               });
             });
           } catch {}
