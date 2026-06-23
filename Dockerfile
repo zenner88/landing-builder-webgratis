@@ -1,7 +1,11 @@
 ARG NODE_IMAGE=node:22-bookworm-slim
 
-FROM ${NODE_IMAGE} AS deps
+FROM ${NODE_IMAGE} AS base
 WORKDIR /app
+RUN apt-get update -y && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
+ENV NEXT_TELEMETRY_DISABLED=1
+
+FROM base AS deps
 COPY package.json package-lock.json* ./
 RUN npm ci --include=optional
 COPY prisma ./prisma
@@ -10,14 +14,13 @@ RUN npx prisma generate
 FROM deps AS builder
 WORKDIR /app
 COPY . .
-ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
 FROM deps AS prod-deps
 WORKDIR /app
 RUN npm prune --omit=dev
 
-FROM ${NODE_IMAGE} AS runner
+FROM base AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
@@ -33,8 +36,6 @@ COPY --from=builder /app/prisma ./prisma
 RUN prisma generate
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/commands ./commands
-
-RUN npm install -g tsx
 
 EXPOSE 3000
 ENV HOSTNAME=0.0.0.0
