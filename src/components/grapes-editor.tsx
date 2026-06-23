@@ -375,7 +375,7 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
   }
 
   return (
-    <div className="flex h-screen flex-col relative">
+    <div className="flex h-full flex-col relative">
       {!ready && (
         <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-background/95 backdrop-blur-sm transition-opacity duration-300">
           <div className="flex flex-col items-center gap-4">
