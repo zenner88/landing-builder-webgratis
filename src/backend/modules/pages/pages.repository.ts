@@ -95,6 +95,7 @@ export async function updatePage(
     description?: string | null;
     thumbnail?: string | null;
     domainId?: number | null;
+    slug?: string;
   }
 ) {
   const now = nowDate();
@@ -106,6 +107,7 @@ export async function updatePage(
   if (data.description !== undefined) update.description = data.description;
   if (data.thumbnail !== undefined) update.thumbnail = data.thumbnail;
   if (data.domainId !== undefined) update.domainId = data.domainId;
+  if (data.slug !== undefined) update.slug = data.slug;
   update.updatedAt = now;
 
   return db

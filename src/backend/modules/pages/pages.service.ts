@@ -28,6 +28,7 @@ export type UpdatePageInput = {
   description?: string;
   thumbnail?: string;
   domainId?: number | null;
+  slug?: string;
 };
 
 async function getVisibleDomainIds(userId?: number) {
@@ -176,6 +177,7 @@ export async function updatePage(
       description?: string | null;
       thumbnail?: string | null;
       domainId?: number | null;
+      slug?: string;
     } = {};
     if (input.html !== undefined) data.html = input.html;
     if (input.published !== undefined) data.published = input.published;
@@ -184,6 +186,7 @@ export async function updatePage(
     if (input.description !== undefined) data.description = input.description;
     if (input.thumbnail !== undefined) data.thumbnail = input.thumbnail;
     if (input.domainId !== undefined) data.domainId = input.domainId;
+    if (input.slug !== undefined) data.slug = input.slug;
 
     if (!(await canActorUseDomain(actor, input.domainId))) {
       return { error: "Domain page tidak tersedia untuk user ini", status: 403 as const };
@@ -192,6 +195,9 @@ export async function updatePage(
     const page = await pagesRepository.updatePage(id, data);
     return { data: page, status: 200 as const };
   } catch (err) {
+    if (isUniqueViolationError(err)) {
+      return { error: "Slug sudah dipakai, pilih slug lain", status: 409 as const };
+    }
     if (err instanceof Error && err.message.startsWith("PERMISSION_DENIED")) {
       return { error: err.message, status: 403 as const };
     }

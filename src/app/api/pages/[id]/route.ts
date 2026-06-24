@@ -33,6 +33,7 @@ export async function PATCH(
     description?: string;
     thumbnail?: string;
     domainId?: number | null;
+    slug?: string;
   } | null;
 
   if (!body) {

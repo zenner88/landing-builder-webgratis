@@ -55,7 +55,11 @@ export default async function PagesList() {
         <CreatePageDialog domains={normalizedDomains} />
       </div>
 
-      <PagesListClient initialPages={normalizedPages} canManageTemplates={canManageTemplates} />
+      <PagesListClient
+        initialPages={normalizedPages}
+        domains={normalizedDomains}
+        canManageTemplates={canManageTemplates}
+      />
     </div>
   );
 }
