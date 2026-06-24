@@ -278,7 +278,10 @@ export function PagesListClient({ initialPages, domains = [], canManageTemplates
               key={p.id}
               className="group border border-border bg-card rounded-xl overflow-hidden hover:border-border/80 hover:shadow-sm transition-all flex flex-col justify-between"
             >
-              <div className="aspect-video relative overflow-hidden bg-muted">
+              <div
+                className="aspect-video relative overflow-hidden bg-muted cursor-pointer"
+                onClick={() => router.push(`/admin/pages/${p.id}/edit`)}
+              >
                 {p.previewHtml && p.previewHtml.trim() !== "" ? (
                   <LivePreview html={p.previewHtml} css={p.previewCss} className="w-full h-full" />
                 ) : (
@@ -458,7 +461,10 @@ export function PagesListClient({ initialPages, domains = [], canManageTemplates
                 className="flex flex-wrap items-center justify-between gap-4 p-4 hover:bg-muted/30 transition-colors"
               >
                 <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <div className="h-10 w-16 rounded-md overflow-hidden bg-muted shrink-0 border border-border">
+                  <div
+                    className="h-10 w-16 rounded-md overflow-hidden bg-muted shrink-0 border border-border cursor-pointer"
+                    onClick={() => router.push(`/admin/pages/${p.id}/edit`)}
+                  >
                     {p.previewHtml && p.previewHtml.trim() !== "" ? (
                       <LivePreview html={p.previewHtml} css={p.previewCss} className="w-full h-full" />
                     ) : (

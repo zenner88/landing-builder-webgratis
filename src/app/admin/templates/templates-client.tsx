@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { LayoutTemplate, Loader2, Copy, Pencil, Eye, Plus, Trash2, Search, LayoutGrid, List } from "lucide-react";
+import { LayoutTemplate, Loader2, Copy, Pencil, Eye, Plus, Trash2, Search, LayoutGrid, List, MoreVertical } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -14,6 +14,13 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
 import { api } from "@/lib/api";
 import { appToast } from "@/lib/toast";
 import { confirmModal } from "@/lib/confirm-modal";
@@ -330,7 +337,17 @@ export function TemplatesClient({ templates, isSuperadmin }: Props) {
                 key={t.id}
                 className="group border border-border bg-card rounded-xl overflow-hidden hover:border-border/80 hover:shadow-sm transition-all"
               >
-                <div className="aspect-video relative overflow-hidden">
+                <div
+                  className={cn(
+                    "aspect-video relative overflow-hidden",
+                    isSuperadmin && "cursor-pointer"
+                  )}
+                  onClick={() => {
+                    if (isSuperadmin) {
+                      router.push(`/admin/pages/${t.id}/edit`);
+                    }
+                  }}
+                >
                   {t.previewHtml && t.previewHtml.trim() !== "" ? (
                     <LivePreview html={t.previewHtml} css={t.previewCss} className="w-full h-full" />
                   ) : (
@@ -361,14 +378,6 @@ export function TemplatesClient({ templates, isSuperadmin }: Props) {
                   </div>
                   <div className="flex items-center gap-2">
                     <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => openPreview(t)}
-                    >
-                      <Eye className="mr-1.5 h-3.5 w-3.5" />
-                      Preview
-                    </Button>
-                    <Button
                       size="sm"
                       className="flex-1"
                       onClick={() => openUseDialog(t)}
@@ -376,26 +385,42 @@ export function TemplatesClient({ templates, isSuperadmin }: Props) {
                       <Copy className="mr-1.5 h-3.5 w-3.5" />
                       Use Template
                     </Button>
-                    {isSuperadmin ? (
-                      <>
-                        <Button
-                          variant="outline"
-                          size="icon"
-                          title="Edit template"
-                          onClick={() => router.push(`/admin/pages/${t.id}/edit`)}
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
+                    
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="outline" size="icon" className="h-9 w-9">
+                          <MoreVertical className="h-4 w-4 text-muted-foreground" />
                         </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          title="Hapus template"
-                          onClick={() => handleDelete(t)}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
-                      </>
-                    ) : null}
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-40">
+                        <DropdownMenuItem onClick={() => openPreview(t)} className="flex items-center gap-2 cursor-pointer">
+                          <Eye className="h-3.5 w-3.5" />
+                          <span>Preview</span>
+                        </DropdownMenuItem>
+                        
+                        {isSuperadmin && (
+                          <>
+                            <DropdownMenuItem
+                              onClick={() => router.push(`/admin/pages/${t.id}/edit`)}
+                              className="flex items-center gap-2 cursor-pointer"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                              <span>Edit Template</span>
+                            </DropdownMenuItem>
+                            
+                            <DropdownMenuSeparator />
+                            
+                            <DropdownMenuItem
+                              onClick={() => handleDelete(t)}
+                              className="flex items-center gap-2 cursor-pointer text-destructive focus:text-destructive focus:bg-destructive/10"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                              <span>Hapus</span>
+                            </DropdownMenuItem>
+                          </>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
                 </div>
               </div>
@@ -408,7 +433,17 @@ export function TemplatesClient({ templates, isSuperadmin }: Props) {
               key={t.id}
               className="flex items-center gap-3 px-4 py-2.5 hover:bg-muted/30 transition-colors"
             >
-              <div className="h-10 w-16 rounded-md overflow-hidden bg-muted shrink-0 border border-border">
+              <div
+                className={cn(
+                  "h-10 w-16 rounded-md overflow-hidden bg-muted shrink-0 border border-border",
+                  isSuperadmin && "cursor-pointer"
+                )}
+                onClick={() => {
+                  if (isSuperadmin) {
+                    router.push(`/admin/pages/${t.id}/edit`);
+                  }
+                }}
+              >
                 {t.previewHtml && t.previewHtml.trim() !== "" ? (
                   <LivePreview html={t.previewHtml} css={t.previewCss} className="w-full h-full" />
                 ) : (
@@ -424,43 +459,46 @@ export function TemplatesClient({ templates, isSuperadmin }: Props) {
                 )}
               </div>
               <div className="flex items-center gap-1 shrink-0">
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  onClick={() => openPreview(t)}
-                  title="Preview"
-                >
-                  <Eye className="h-3.5 w-3.5" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  onClick={() => openUseDialog(t)}
-                  title="Use Template"
-                >
-                  <Copy className="h-3.5 w-3.5" />
-                </Button>
-                {isSuperadmin ? (
-                  <>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={() => router.push(`/admin/pages/${t.id}/edit`)}
-                      title="Edit template"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md shrink-0">
+                      <MoreVertical className="h-4 w-4 text-muted-foreground" />
                     </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={() => handleDelete(t)}
-                      title="Hapus template"
-                      className="text-destructive hover:text-destructive"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
-                  </>
-                ) : null}
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-40">
+                    <DropdownMenuItem onClick={() => openUseDialog(t)} className="flex items-center gap-2 cursor-pointer">
+                      <Copy className="h-3.5 w-3.5" />
+                      <span>Use Template</span>
+                    </DropdownMenuItem>
+
+                    <DropdownMenuItem onClick={() => openPreview(t)} className="flex items-center gap-2 cursor-pointer">
+                      <Eye className="h-3.5 w-3.5" />
+                      <span>Preview</span>
+                    </DropdownMenuItem>
+
+                    {isSuperadmin && (
+                      <>
+                        <DropdownMenuSeparator />
+                        
+                        <DropdownMenuItem
+                          onClick={() => router.push(`/admin/pages/${t.id}/edit`)}
+                          className="flex items-center gap-2 cursor-pointer"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                          <span>Edit Template</span>
+                        </DropdownMenuItem>
+
+                        <DropdownMenuItem
+                          onClick={() => handleDelete(t)}
+                          className="flex items-center gap-2 cursor-pointer text-destructive focus:text-destructive focus:bg-destructive/10"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          <span>Hapus</span>
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             </div>
           ))}
