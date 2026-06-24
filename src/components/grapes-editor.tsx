@@ -502,6 +502,12 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
         })
       );
 
+      // Close all categories via the GrapesJS API so the caret icon also updates
+      try {
+        const cats = (editor.BlockManager as unknown as { categories: { each: (cb: (cat: { set: (key: string, val: boolean) => void }) => void) => void } }).categories;
+        if (cats) cats.each((cat) => cat.set("open", false));
+      } catch {}
+
       // Watch for stylesheet additions in the parent document and sync them to canvas
       observer = new MutationObserver(() => {
         syncCanvasStyles(editor);

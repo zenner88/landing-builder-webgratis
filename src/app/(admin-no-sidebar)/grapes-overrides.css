@@ -203,9 +203,19 @@
   padding: 2px 6px !important;
 }
 
+/* Block Category Accordion / Collapsible */
+.gjs-block-category:not(.gjs-open) .gjs-blocks-c,
+.gjs-category:not(.gjs-category-open) .gjs-blocks-c {
+  display: none !important;
+}
+
+.gjs-block-category.gjs-open .gjs-blocks-c,
+.gjs-category.gjs-category-open .gjs-blocks-c {
+  display: flex !important;
+}
+
 /* Blocks Grid Layout (Theme blocks & elements) */
 .gjs-blocks-c {
-  display: flex !important;
   flex-direction: column !important;
   gap: 12px !important;
   padding: 16px !important;
