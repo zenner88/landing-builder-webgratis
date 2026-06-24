@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { getCurrentSession } from "@/backend/utils/auth";
-import { getPageById } from "@/backend/modules/pages/pages.service";
+import { getPageById, parsePageContent } from "@/backend/modules/pages/pages.service";
 import type { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
@@ -9,19 +9,6 @@ export const dynamic = "force-dynamic";
 type Props = {
   params: Promise<{ id: string }>;
 };
-
-function parseContent(htmlField: string): { html: string; css: string } {
-  try {
-    const parsed = JSON.parse(htmlField);
-    if (typeof parsed === "object" && parsed !== null) {
-      return {
-        html: typeof parsed.html === "string" ? parsed.html : "",
-        css: typeof parsed.css === "string" ? parsed.css : "",
-      };
-    }
-  } catch {}
-  return { html: htmlField, css: "" };
-}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
@@ -37,7 +24,7 @@ export default async function TemplatePreview({ params }: Props) {
   const page = await getPageById(Number(id));
   if (!page || !page.isTemplate) notFound();
 
-  const { html, css } = parseContent(page.html);
+  const { html, css } = parsePageContent(page.html);
 
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>

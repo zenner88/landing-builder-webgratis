@@ -23,6 +23,7 @@ export type TemplateListItem = {
   description: string | null;
   thumbnail: string | null;
   updatedAt: Date;
+  html: string;
 };
 
 export type PageRecord = {
@@ -190,7 +191,7 @@ export async function findManyPages(visibleDomainIds?: ReadonlyArray<number>) {
 export async function findTemplates() {
   return db
     .selectFrom("Page")
-    .select(["id", "slug", "title", "description", "thumbnail", "updatedAt"])
+    .select(["id", "slug", "title", "description", "thumbnail", "updatedAt", "html"])
     .where("isTemplate", "=", true)
     .orderBy("updatedAt", "desc")
     .execute() as Promise<TemplateListItem[]>;

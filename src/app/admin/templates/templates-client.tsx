@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { LayoutTemplate, Loader2, Copy, Pencil, Eye, Plus, Trash2, Search, LayoutGrid, List } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -35,12 +35,86 @@ type TemplateItem = {
   description: string | null;
   thumbnail: string | null;
   updatedAt: string;
+  previewHtml: string;
+  previewCss: string;
 };
 
 type Props = {
   templates: TemplateItem[];
   isSuperadmin: boolean;
 };
+
+function LivePreview({
+  html,
+  css,
+  className,
+}: {
+  html: string;
+  css: string;
+  className?: string;
+}) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(0.25);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const updateScale = () => {
+      const width = container.clientWidth;
+      if (width > 0) {
+        setScale(width / 1200);
+      }
+    };
+
+    updateScale();
+    const observer = new ResizeObserver(updateScale);
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
+
+  const srcDoc = `
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background: transparent;
+          }
+          ${css}
+        </style>
+      </head>
+      <body>
+        ${html}
+      </body>
+    </html>
+  `;
+
+  return (
+    <div
+      ref={containerRef}
+      className={cn("relative w-full h-full overflow-hidden select-none", className)}
+      style={{ pointerEvents: "none" }}
+    >
+      <iframe
+        srcDoc={srcDoc}
+        title="Template Preview"
+        className="absolute top-0 left-0 border-0 origin-top-left"
+        style={{
+          width: "1200px",
+          height: "800px",
+          transform: `scale(${scale})`,
+          pointerEvents: "none",
+        }}
+        sandbox="allow-same-origin"
+      />
+    </div>
+  );
+}
 
 export function TemplatesClient({ templates, isSuperadmin }: Props) {
   const router = useRouter();
@@ -257,12 +331,8 @@ export function TemplatesClient({ templates, isSuperadmin }: Props) {
                 className="group border border-border bg-card rounded-xl overflow-hidden hover:border-border/80 hover:shadow-sm transition-all"
               >
                 <div className="aspect-video relative overflow-hidden">
-                  {t.thumbnail ? (
-                    <img
-                      src={t.thumbnail}
-                      alt={t.title}
-                      className="w-full h-full object-cover"
-                    />
+                  {t.previewHtml && t.previewHtml.trim() !== "" ? (
+                    <LivePreview html={t.previewHtml} css={t.previewCss} className="w-full h-full" />
                   ) : (
                     <div className={`w-full h-full bg-gradient-to-br ${GRADIENTS[templates.indexOf(t) % GRADIENTS.length]} flex flex-col items-center justify-center p-6 text-center`}>
                       <div className="w-12 h-12 rounded-xl bg-white/20 flex items-center justify-center mb-3 backdrop-blur-sm">
@@ -339,12 +409,8 @@ export function TemplatesClient({ templates, isSuperadmin }: Props) {
               className="flex items-center gap-3 px-4 py-2.5 hover:bg-muted/30 transition-colors"
             >
               <div className="h-10 w-16 rounded-md overflow-hidden bg-muted shrink-0 border border-border">
-                {t.thumbnail ? (
-                  <img
-                    src={t.thumbnail}
-                    alt={t.title}
-                    className="h-full w-full object-cover"
-                  />
+                {t.previewHtml && t.previewHtml.trim() !== "" ? (
+                  <LivePreview html={t.previewHtml} css={t.previewCss} className="w-full h-full" />
                 ) : (
                   <div className={`h-full w-full bg-gradient-to-br ${GRADIENTS[templates.indexOf(t) % GRADIENTS.length]} flex items-center justify-center`}>
                     <LayoutTemplate className="h-4 w-4 text-white" />

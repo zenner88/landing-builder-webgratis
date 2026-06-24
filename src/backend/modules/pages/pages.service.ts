@@ -126,8 +126,34 @@ export async function getPages(userId?: number) {
   return pagesRepository.findManyPages(visibleDomainIds);
 }
 
+export function parsePageContent(htmlField: string): { html: string; css: string } {
+  try {
+    const parsed = JSON.parse(htmlField);
+    if (typeof parsed === "object" && parsed !== null) {
+      return {
+        html: typeof parsed.html === "string" ? parsed.html : "",
+        css: typeof parsed.css === "string" ? parsed.css : "",
+      };
+    }
+  } catch {}
+  return { html: htmlField, css: "" };
+}
+
 export async function getTemplates() {
-  return pagesRepository.findTemplates();
+  const templates = await pagesRepository.findTemplates();
+  return templates.map((t) => {
+    const { html, css } = parsePageContent(t.html);
+    return {
+      id: t.id,
+      slug: t.slug,
+      title: t.title,
+      description: t.description,
+      thumbnail: t.thumbnail,
+      updatedAt: t.updatedAt,
+      previewHtml: html,
+      previewCss: css,
+    };
+  });
 }
 
 export async function getPageById(id: number, actor?: ActorWithAccess | null) {
@@ -148,16 +174,7 @@ export async function getPublicPage(slug: string, requestHost?: string | null) {
     }
   }
 
-  let html = page.html;
-  let css = "";
-
-  try {
-    const parsed = JSON.parse(page.html);
-    if (typeof parsed === "object" && parsed !== null) {
-      html = typeof parsed.html === "string" ? parsed.html : "";
-      css = typeof parsed.css === "string" ? parsed.css : "";
-    }
-  } catch {}
+  const { html, css } = parsePageContent(page.html);
 
   return { html, css, title: page.title, metaPixelId: page.metaPixelId };
 }
