@@ -41,13 +41,52 @@ export function SaveTemplateDialog({ page, isOpen, onClose }: SaveTemplateDialog
     if (!page) return;
     setPending(true);
     try {
-      await api(`/api/pages/${page.id}`, {
-        method: "PATCH",
-        body: { isTemplate: true, description: description || null },
-      });
-      appToast.success("Disimpan sebagai template");
-      onClose();
-      router.refresh();
+      const original = await api<{
+        title: string;
+        slug: string;
+        html?: string;
+        domainId?: number | null;
+        metaPixelId?: string | null;
+      }>(`/api/pages/${page.id}`);
+
+      if (!original) {
+        appToast.error("Halaman tidak ditemukan");
+        return;
+      }
+
+      let newSlug = `${original.slug}-template`;
+      let counter = 1;
+      while (true) {
+        const res = await fetch("/api/pages", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: original.title,
+            slug: newSlug,
+            html: original.html,
+            domainId: original.domainId,
+            metaPixelId: original.metaPixelId,
+            isTemplate: true,
+            description: description || null,
+          }),
+        });
+
+        if (res.ok) {
+          appToast.success("Disimpan sebagai template");
+          onClose();
+          router.refresh();
+          return;
+        }
+
+        if (res.status !== 409) {
+          const err = await res.json().catch(() => ({ error: "Gagal menyimpan template" }));
+          appToast.error(err.error);
+          return;
+        }
+
+        counter++;
+        newSlug = `${original.slug}-template-${counter}`;
+      }
     } catch (err) {
       appToast.error(err instanceof Error ? err.message : "Gagal menyimpan template");
     } finally {
