@@ -123,7 +123,16 @@ export async function createPage(input: CreatePageInput, actor: ActorWithAccess 
 
 export async function getPages(userId?: number) {
   const visibleDomainIds = await getVisibleDomainIds(userId);
-  return pagesRepository.findManyPages(visibleDomainIds);
+  const pages = await pagesRepository.findManyPages(visibleDomainIds);
+  return pages.map((p) => {
+    const { html, css } = parsePageContent(p.html);
+    const { html: _, ...rest } = p;
+    return {
+      ...rest,
+      previewHtml: html,
+      previewCss: css,
+    };
+  });
 }
 
 export function parsePageContent(htmlField: string): { html: string; css: string } {

@@ -9,6 +9,7 @@ export type PageListItem = {
   id: number;
   slug: string;
   title: string;
+  html: string;
   published: boolean;
   metaPixelId: string | null;
   updatedAt: Date;
@@ -166,6 +167,7 @@ export async function findManyPages(visibleDomainIds?: ReadonlyArray<number>) {
       "Page.id",
       "Page.slug",
       "Page.title",
+      "Page.html",
       "Page.published",
       "Page.metaPixelId",
       "Page.updatedAt",
@@ -291,6 +293,7 @@ export async function findRecentPages(take: number, visibleDomainIds?: ReadonlyA
       "Page.id",
       "Page.slug",
       "Page.title",
+      "Page.html",
       "Page.published",
       "Page.metaPixelId",
       "Page.updatedAt",
