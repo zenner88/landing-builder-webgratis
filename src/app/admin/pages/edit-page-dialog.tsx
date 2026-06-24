@@ -22,6 +22,7 @@ type PageData = {
   id: number;
   slug: string;
   title: string;
+  metaPixelId: string | null;
   published: boolean;
   domainId: number | null;
 };
@@ -39,6 +40,7 @@ interface EditPageDialogProps {
 }
 
 const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/;
+const META_PIXEL_ID_PATTERN = /^\d+$/;
 
 function slugify(input: string): string {
   return input
@@ -57,6 +59,7 @@ export function EditPageDialog({ page, isOpen, onClose, domains = [] }: EditPage
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
+  const [metaPixelId, setMetaPixelId] = useState("");
   const [domainId, setDomainId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -65,6 +68,7 @@ export function EditPageDialog({ page, isOpen, onClose, domains = [] }: EditPage
     if (page) {
       setTitle(page.title);
       setSlug(page.slug);
+      setMetaPixelId(page.metaPixelId ?? "");
       setDomainId(page.domainId);
       setError(null);
     }
@@ -72,6 +76,7 @@ export function EditPageDialog({ page, isOpen, onClose, domains = [] }: EditPage
 
   const selectedDomain = domains.find((d) => d.id === domainId) ?? null;
   const slugValid = SLUG_PATTERN.test(slug);
+  const metaPixelIdValid = !metaPixelId.trim() || META_PIXEL_ID_PATTERN.test(metaPixelId.trim());
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -86,6 +91,10 @@ export function EditPageDialog({ page, isOpen, onClose, domains = [] }: EditPage
       setError("Slug tidak valid. Gunakan huruf kecil, angka, dan tanda hubung (-).");
       return;
     }
+    if (!metaPixelIdValid) {
+      setError("Meta Pixel ID tidak valid. Isi angka Pixel ID saja.");
+      return;
+    }
 
     setPending(true);
     try {
@@ -95,6 +104,7 @@ export function EditPageDialog({ page, isOpen, onClose, domains = [] }: EditPage
           title: title.trim(),
           slug,
           domainId,
+          metaPixelId: metaPixelId.trim() || null,
         },
       });
       appToast.success("Halaman berhasil diperbarui");
@@ -172,6 +182,24 @@ export function EditPageDialog({ page, isOpen, onClose, domains = [] }: EditPage
             </Select>
           </div>
 
+          <div className="space-y-2">
+            <label className="text-xs font-medium text-foreground" htmlFor="edit-meta-pixel-id">
+              Meta Pixel ID
+            </label>
+            <Input
+              id="edit-meta-pixel-id"
+              inputMode="numeric"
+              placeholder="e.g. 123456789012345"
+              className="bg-background border border-input focus-visible:ring-ring/20 focus-visible:border-ring transition-all font-mono text-sm h-9 rounded-md"
+              value={metaPixelId}
+              onChange={(e) => setMetaPixelId(e.target.value)}
+              disabled={pending}
+            />
+            <p className="text-[11px] text-muted-foreground">
+              Opsional. Isi angka Pixel ID saja, bukan seluruh script Facebook Pixel.
+            </p>
+          </div>
+
           <div className="rounded-lg bg-muted/50 p-3 border border-border space-y-1.5">
             <span className="text-xs font-medium text-muted-foreground block">Preview URL Publik</span>
             <div className="flex items-center gap-2 text-xs font-mono text-muted-foreground break-all select-all">
@@ -201,7 +229,7 @@ export function EditPageDialog({ page, isOpen, onClose, domains = [] }: EditPage
             </Button>
             <Button
               type="submit"
-              disabled={pending || !slugValid || !title.trim()}
+              disabled={pending || !slugValid || !metaPixelIdValid || !title.trim()}
             >
               {pending ? (
                 <>

@@ -27,6 +27,7 @@ export async function PATCH(
   const { id } = await context.params;
   const body = (await request.json().catch(() => null)) as {
     html?: string;
+    metaPixelId?: string | null;
     published?: boolean;
     title?: string;
     isTemplate?: boolean;

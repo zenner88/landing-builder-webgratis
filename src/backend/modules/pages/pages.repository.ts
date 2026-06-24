@@ -10,6 +10,7 @@ export type PageListItem = {
   slug: string;
   title: string;
   published: boolean;
+  metaPixelId: string | null;
   updatedAt: Date;
   domainId: number | null;
   domain: DomainSummary | null;
@@ -29,6 +30,7 @@ export type PageRecord = {
   slug: string;
   title: string;
   html: string;
+  metaPixelId: string | null;
   published: boolean;
   isTemplate: boolean;
   description: string | null;
@@ -61,6 +63,7 @@ export async function createPage(data: {
   title: string;
   slug: string;
   html?: string;
+  metaPixelId?: string | null;
   userId?: number;
   domainId?: number | null;
   isTemplate?: boolean;
@@ -74,6 +77,7 @@ export async function createPage(data: {
       title: data.title,
       slug: data.slug,
       html: data.html ?? "",
+      metaPixelId: data.metaPixelId ?? null,
       userId: data.userId,
       domainId: data.domainId ?? null,
       isTemplate: data.isTemplate ?? false,
@@ -89,6 +93,7 @@ export async function updatePage(
   id: number,
   data: {
     html?: string;
+    metaPixelId?: string | null;
     published?: boolean;
     title?: string;
     isTemplate?: boolean;
@@ -101,6 +106,7 @@ export async function updatePage(
   const now = nowDate();
   const update: Record<string, unknown> = {};
   if (data.html !== undefined) update.html = data.html;
+  if (data.metaPixelId !== undefined) update.metaPixelId = data.metaPixelId;
   if (data.published !== undefined) update.published = data.published;
   if (data.title !== undefined) update.title = data.title;
   if (data.isTemplate !== undefined) update.isTemplate = data.isTemplate;
@@ -140,6 +146,7 @@ export async function findPageBySlug(slug: string) {
       "Page.slug",
       "Page.title",
       "Page.html",
+      "Page.metaPixelId",
       "Page.updatedAt",
       "Page.domainId",
       "d.id as domain_id",
@@ -159,6 +166,7 @@ export async function findManyPages(visibleDomainIds?: ReadonlyArray<number>) {
       "Page.slug",
       "Page.title",
       "Page.published",
+      "Page.metaPixelId",
       "Page.updatedAt",
       "Page.domainId",
       "d.id as domain_id",
@@ -197,6 +205,7 @@ export async function findPageById(id: number) {
       "Page.slug",
       "Page.title",
       "Page.html",
+      "Page.metaPixelId",
       "Page.published",
       "Page.isTemplate",
       "Page.description",
@@ -282,6 +291,7 @@ export async function findRecentPages(take: number, visibleDomainIds?: ReadonlyA
       "Page.slug",
       "Page.title",
       "Page.published",
+      "Page.metaPixelId",
       "Page.updatedAt",
       "Page.domainId",
       "d.id as domain_id",

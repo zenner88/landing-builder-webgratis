@@ -2,36 +2,41 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Save, Eye, EyeOff, Loader2 } from "lucide-react";
+import { Save, Eye, EyeOff, Loader2, Settings } from "lucide-react";
 
 import { api } from "@/lib/api";
 import { buildPublicPagePath } from "@/lib/public-page";
 import { appToast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { EditPageDialog } from "@/app/admin/pages/edit-page-dialog";
 
 import { DestackEditor } from "./destack-editor";
 
 type PageActionsProps = {
-  id: number;
-  published: boolean;
-  domainId: number | null;
+  page: {
+    id: number;
+    title: string;
+    slug: string;
+    published: boolean;
+    domainId: number | null;
+    metaPixelId: string | null;
+  };
   domains: Array<{ id: number; host: string }>;
 };
 
-export function PageActions({ id, published, domainId, domains }: PageActionsProps) {
+export function PageActions({ page, domains }: PageActionsProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [updatingDomain, setUpdatingDomain] = useState(false);
+  const [isEditOpen, setIsEditOpen] = useState(false);
 
   function togglePublish() {
     startTransition(async () => {
       try {
-        await api(`/api/pages/${id}`, {
+        await api(`/api/pages/${page.id}`, {
           method: "PATCH",
-          body: { published: !published },
+          body: { published: !page.published },
         });
-        appToast.success(published ? "Publikasi ditarik" : "Halaman dipublikasikan");
+        appToast.success(page.published ? "Publikasi ditarik" : "Halaman dipublikasikan");
         router.refresh();
       } catch (err) {
         appToast.error(err instanceof Error ? err.message : "Gagal update status");
@@ -39,46 +44,22 @@ export function PageActions({ id, published, domainId, domains }: PageActionsPro
     });
   }
 
-  async function handleDomainChange(newDomainIdStr: string) {
-    const newDomainId = newDomainIdStr === "global" ? null : Number(newDomainIdStr);
-    setUpdatingDomain(true);
-    try {
-      await api(`/api/pages/${id}`, {
-        method: "PATCH",
-        body: { domainId: newDomainId },
-      });
-      appToast.success("Domain halaman diperbarui");
-      router.refresh();
-    } catch (err) {
-      appToast.error(err instanceof Error ? err.message : "Gagal update domain");
-    } finally {
-      setUpdatingDomain(false);
-    }
-  }
-
   return (
     <div className="flex items-center gap-2.5">
-      <Select
-        value={domainId === null ? "global" : String(domainId)}
-        onValueChange={handleDomainChange}
-        disabled={pending || updatingDomain}
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={() => setIsEditOpen(true)}
+        disabled={pending}
       >
-        <SelectTrigger className="w-[180px] bg-background border border-input text-xs h-8 rounded-md">
-          <SelectValue placeholder="Pilih domain..." />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="global">Global (Semua Host)</SelectItem>
-          {domains.map((d) => (
-            <SelectItem key={d.id} value={String(d.id)}>
-              {d.host}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+        <Settings className="mr-1.5 h-3.5 w-3.5 text-muted-foreground" />
+        Edit Info
+      </Button>
 
       <Button
         type="button"
-        variant={published ? "outline" : "default"}
+        variant={page.published ? "outline" : "default"}
         size="sm"
         onClick={togglePublish}
         disabled={pending}
@@ -88,7 +69,7 @@ export function PageActions({ id, published, domainId, domains }: PageActionsPro
             <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
             Proses...
           </>
-        ) : published ? (
+        ) : page.published ? (
           <>
             <EyeOff className="mr-1.5 h-3.5 w-3.5" />
             Tarik Publikasi
@@ -100,6 +81,13 @@ export function PageActions({ id, published, domainId, domains }: PageActionsPro
           </>
         )}
       </Button>
+
+      <EditPageDialog
+        page={page}
+        isOpen={isEditOpen}
+        onClose={() => setIsEditOpen(false)}
+        domains={domains}
+      />
     </div>
   );
 }

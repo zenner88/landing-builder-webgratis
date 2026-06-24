@@ -69,7 +69,7 @@ export default async function EditPage({
               </a>
             </Button>
           ) : null}
-          <PageActions id={page.id} published={page.published} domainId={page.domainId} domains={normalizedDomains} />
+          <PageActions page={page} domains={normalizedDomains} />
         </div>
       </div>
 
