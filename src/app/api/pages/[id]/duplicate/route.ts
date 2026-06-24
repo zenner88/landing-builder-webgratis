@@ -27,6 +27,7 @@ export async function POST(
           userId: session?.userId,
           domainId: original.domainId,
           html: original.html,
+          metaPixelId: original.metaPixelId,
         },
         actor
       );

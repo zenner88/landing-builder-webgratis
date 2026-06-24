@@ -15,6 +15,7 @@ export type CreatePageInput = {
   userId?: number;
   domainId?: number | null;
   html?: string;
+  metaPixelId?: string | null;
   isTemplate?: boolean;
   description?: string;
   thumbnail?: string;
@@ -23,6 +24,7 @@ export type CreatePageInput = {
 export type UpdatePageInput = {
   title?: string;
   html?: string;
+  metaPixelId?: string | null;
   published?: boolean;
   isTemplate?: boolean;
   description?: string;
@@ -58,6 +60,21 @@ async function canActorAccessPage(actor: ActorWithAccess | null, pageId: number 
   return domainIds.includes(pageDomainId);
 }
 
+function normalizeMetaPixelId(value: string | null | undefined) {
+  if (value === undefined) return { value: undefined } as const;
+
+  const normalized = value?.trim() ?? "";
+  if (!normalized) return { value: null } as const;
+  if (!/^\d+$/.test(normalized)) {
+    return {
+      error: "Meta Pixel ID tidak valid. Isi angka Pixel ID saja.",
+      status: 400 as const,
+    };
+  }
+
+  return { value: normalized } as const;
+}
+
 export async function createPage(input: CreatePageInput, actor: ActorWithAccess | null) {
   try {
     const moduleId = input.isTemplate ? MODULES.TEMPLATES : MODULES.PAGES;
@@ -69,13 +86,20 @@ export async function createPage(input: CreatePageInput, actor: ActorWithAccess 
       userId?: number;
       domainId?: number | null;
       html?: string;
+      metaPixelId?: string | null;
       isTemplate?: boolean;
       description?: string;
       thumbnail?: string;
     } = { title: input.title, slug: input.slug };
+    const metaPixelResult = normalizeMetaPixelId(input.metaPixelId);
+    if ("error" in metaPixelResult) {
+      return { error: metaPixelResult.error, status: metaPixelResult.status };
+    }
+
     if (input.userId !== undefined) data.userId = input.userId;
     if (input.domainId !== undefined) data.domainId = input.domainId;
     if (input.html !== undefined) data.html = input.html;
+    if (metaPixelResult.value !== undefined) data.metaPixelId = metaPixelResult.value;
     if (input.isTemplate !== undefined) data.isTemplate = input.isTemplate;
     if (input.description !== undefined) data.description = input.description;
     if (input.thumbnail !== undefined) data.thumbnail = input.thumbnail;
@@ -135,7 +159,7 @@ export async function getPublicPage(slug: string, requestHost?: string | null) {
     }
   } catch {}
 
-  return { html, css, title: page.title };
+  return { html, css, title: page.title, metaPixelId: page.metaPixelId };
 }
 
 export async function getPageStats(userId?: number) {
@@ -171,6 +195,7 @@ export async function updatePage(
 
     const data: {
       html?: string;
+      metaPixelId?: string | null;
       published?: boolean;
       title?: string;
       isTemplate?: boolean;
@@ -180,6 +205,11 @@ export async function updatePage(
       slug?: string;
     } = {};
     if (input.html !== undefined) data.html = input.html;
+    const metaPixelResult = normalizeMetaPixelId(input.metaPixelId);
+    if ("error" in metaPixelResult) {
+      return { error: metaPixelResult.error, status: metaPixelResult.status };
+    }
+    if (metaPixelResult.value !== undefined) data.metaPixelId = metaPixelResult.value;
     if (input.published !== undefined) data.published = input.published;
     if (input.title !== undefined) data.title = input.title;
     if (input.isTemplate !== undefined) data.isTemplate = input.isTemplate;

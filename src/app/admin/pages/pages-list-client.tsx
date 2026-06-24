@@ -41,6 +41,7 @@ type PageData = {
   slug: string;
   title: string;
   published: boolean;
+  metaPixelId: string | null;
   updatedAt: string | Date;
   domainId: number | null;
   domain: { id: number; host: string } | null;

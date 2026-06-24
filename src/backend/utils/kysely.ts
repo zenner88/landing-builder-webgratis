@@ -24,6 +24,7 @@ export type Database = {
     slug: string;
     title: string;
     html: string;
+    metaPixelId: string | null;
     published: Generated<boolean>;
     isTemplate: Generated<boolean>;
     description: string | null;

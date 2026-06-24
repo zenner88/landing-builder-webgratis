@@ -27,6 +27,7 @@ export async function POST(request: NextRequest) {
         slug?: string;
         domainId?: number | null;
         html?: string;
+        metaPixelId?: string | null;
         isTemplate?: boolean;
         description?: string;
         thumbnail?: string;
@@ -58,6 +59,7 @@ export async function POST(request: NextRequest) {
         userId: session?.userId,
         domainId: body?.domainId ?? null,
         html: body?.html,
+        metaPixelId: body?.metaPixelId,
         isTemplate: body?.isTemplate,
         description: body?.description,
         thumbnail: body?.thumbnail,
