@@ -293,6 +293,22 @@ function syncCanvasStyles(editor: {
         background-color: rgba(148, 163, 184, 0.08);
         outline-color: rgba(59, 130, 246, 0.6);
       }
+      [data-component-type="container"] {
+        min-height: 60px;
+        box-sizing: border-box;
+      }
+      [data-component-type="container"]:empty::before {
+        content: "Tarik elemen ke sini";
+        display: flex;
+        min-height: 48px;
+        align-items: center;
+        justify-content: center;
+        color: #94a3b8;
+        font-size: 12px;
+        font-family: inherit;
+        letter-spacing: 0.02em;
+        pointer-events: none;
+      }
     `;
     canvasDocument.head.appendChild(canvasScrollStyle);
   }
@@ -494,6 +510,22 @@ export default function GrapesEditor({
             background-color: rgba(148, 163, 184, 0.08);
             outline-color: rgba(59, 130, 246, 0.6);
           }
+          [data-component-type="container"] {
+            min-height: 60px;
+            box-sizing: border-box;
+          }
+          [data-component-type="container"]:empty::before {
+            content: "Tarik elemen ke sini";
+            display: flex;
+            min-height: 48px;
+            align-items: center;
+            justify-content: center;
+            color: #94a3b8;
+            font-size: 12px;
+            font-family: inherit;
+            letter-spacing: 0.02em;
+            pointer-events: none;
+          }
         `,
         canvas: {
           styles: getCanvasStylesheets(),
@@ -576,10 +608,25 @@ export default function GrapesEditor({
       // Basic block components
       bm.add("basic-div", {
         label: "Div Container",
-        content:
-          "<div style='padding:24px;min-height:60px;border:1px dashed #cbd5e1;'>Kontainer Elemen</div>",
         category: "Basic",
         media: blockMedia("container"),
+        content: {
+          type: "default",
+          tagName: "div",
+          name: "Div Container",
+          droppable: true,
+          editable: false,
+          attributes: {
+            "data-component-type": "container",
+          },
+          style: {
+            padding: "24px",
+            "min-height": "72px",
+            border: "1px dashed #cbd5e1",
+            "border-radius": "6px",
+            "box-sizing": "border-box",
+          },
+        },
       });
       bm.add("basic-text", {
         label: "Teks Paragraf",
@@ -642,9 +689,15 @@ export default function GrapesEditor({
 
       // Layout Grid (1, 2, 3, 4 Kolom)
       [1, 2, 3, 4].forEach((columns) => {
-        const children = Array.from({ length: columns }, () => ({
+        const children = Array.from({ length: columns }, (_, idx) => ({
+          type: "default",
           tagName: "div",
+          name: `Kolom ${idx + 1}`,
           droppable: true,
+          editable: false,
+          attributes: {
+            "data-component-type": "container",
+          },
           style: {
             "min-height": "72px",
             border: "1px dashed #cbd5e1",
@@ -659,7 +712,9 @@ export default function GrapesEditor({
           category: "Layout",
           media: blockMedia(`layout-${columns}`),
           content: {
+            type: "default",
             tagName: "div",
+            name: `Grid ${columns} Kolom`,
             droppable: true,
             style: {
               display: "grid",
