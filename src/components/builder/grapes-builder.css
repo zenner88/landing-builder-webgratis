@@ -241,38 +241,15 @@
   height: 100%;
   top: 0;
   background: color-mix(in oklab, var(--c-muted) 45%, transparent);
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in oklab, var(--c-muted-fg) 50%, transparent) color-mix(in oklab, var(--c-muted) 30%, transparent);
+  overflow: hidden !important;
 }
 
-.gjs-storefront-editor .gjs-cv-canvas::-webkit-scrollbar,
-.gjs-storefront-editor .gjs-frames::-webkit-scrollbar,
-.gjs-storefront-editor .gjs-frame-wrapper::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+.gjs-storefront-editor .gjs-cv-canvas__frames,
+.gjs-storefront-editor .gjs-frames,
+.gjs-storefront-editor .gjs-frame-wrapper {
+  overflow: hidden !important;
 }
 
-.gjs-storefront-editor .gjs-cv-canvas::-webkit-scrollbar-track,
-.gjs-storefront-editor .gjs-frames::-webkit-scrollbar-track,
-.gjs-storefront-editor .gjs-frame-wrapper::-webkit-scrollbar-track {
-  background: color-mix(in oklab, var(--c-muted) 30%, transparent);
-  border-radius: 9999px;
-}
-
-.gjs-storefront-editor .gjs-cv-canvas::-webkit-scrollbar-thumb,
-.gjs-storefront-editor .gjs-frames::-webkit-scrollbar-thumb,
-.gjs-storefront-editor .gjs-frame-wrapper::-webkit-scrollbar-thumb {
-  background-color: color-mix(in oklab, var(--c-muted-fg) 50%, transparent);
-  border-radius: 9999px;
-  border: 2px solid transparent;
-  background-clip: content-box;
-}
-
-.gjs-storefront-editor .gjs-cv-canvas::-webkit-scrollbar-thumb:hover,
-.gjs-storefront-editor .gjs-frames::-webkit-scrollbar-thumb:hover,
-.gjs-storefront-editor .gjs-frame-wrapper::-webkit-scrollbar-thumb:hover {
-  background-color: color-mix(in oklab, var(--c-muted-fg) 80%, transparent);
-}
 
 .gjs-storefront-editor .gjs-block-category,
 .gjs-storefront-editor .gjs-sm-sector {

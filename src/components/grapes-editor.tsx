@@ -187,16 +187,62 @@ function syncCanvasStyles(editor: {
       canvasDocument.head.appendChild(style);
     });
 
-  // Copy link tags
+  // Copy link tags, excluding GrapesJS internal UI stylesheets
   document.head
     .querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')
     .forEach((node) => {
+      if (
+        node.href.includes("grapes.min.css") ||
+        node.href.includes("grapes-builder")
+      ) {
+        return;
+      }
       const link = canvasDocument.createElement("link");
       link.rel = "stylesheet";
       link.href = node.href;
       link.setAttribute(CANVAS_STYLE_COPY_ATTR, "true");
       canvasDocument.head.appendChild(link);
     });
+
+  // Ensure persistent clean scrollbar styling inside canvas document
+  let canvasScrollStyle = canvasDocument.head.querySelector<HTMLStyleElement>(
+    "#storefront-canvas-scrollbar"
+  );
+  if (!canvasScrollStyle) {
+    canvasScrollStyle = canvasDocument.createElement("style");
+    canvasScrollStyle.id = "storefront-canvas-scrollbar";
+    canvasScrollStyle.textContent = `
+      html {
+        scrollbar-gutter: stable;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(100, 116, 139, 0.5) rgba(0, 0, 0, 0.05);
+      }
+      ::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+      }
+      ::-webkit-scrollbar-track {
+        background: rgba(0, 0, 0, 0.05);
+        border-radius: 9999px;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: rgba(100, 116, 139, 0.5);
+        border-radius: 9999px;
+        border: 2px solid transparent;
+        background-clip: content-box;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: rgba(100, 116, 139, 0.8);
+        border: 2px solid transparent;
+        background-clip: content-box;
+      }
+      body {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(100, 116, 139, 0.5) rgba(0, 0, 0, 0.05);
+      }
+    `;
+    canvasDocument.head.appendChild(canvasScrollStyle);
+  }
 }
 
 export default function GrapesEditor({
@@ -356,6 +402,36 @@ export default function GrapesEditor({
           multiUpload: true,
           showUrlInput: true,
         },
+        canvasCss: `
+          html {
+            scrollbar-gutter: stable;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(100, 116, 139, 0.5) rgba(0, 0, 0, 0.05);
+          }
+          ::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+          }
+          ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.05);
+            border-radius: 9999px;
+          }
+          ::-webkit-scrollbar-thumb {
+            background: rgba(100, 116, 139, 0.5);
+            border-radius: 9999px;
+            border: 2px solid transparent;
+            background-clip: content-box;
+          }
+          ::-webkit-scrollbar-thumb:hover {
+            background: rgba(100, 116, 139, 0.8);
+            border: 2px solid transparent;
+            background-clip: content-box;
+          }
+          body {
+            scrollbar-width: thin;
+            scrollbar-color: rgba(100, 116, 139, 0.5) rgba(0, 0, 0, 0.05);
+          }
+        `,
         canvas: {
           styles: getCanvasStylesheets(),
         },
