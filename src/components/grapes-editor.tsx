@@ -44,6 +44,7 @@ import {
   BuilderSidebar,
   type SidebarTab,
 } from "@/components/builder/builder-sidebar";
+import { createColorFieldEnhancer } from "@/components/builder/builder-editor-color-fields";
 
 const THEMES = [
   { folder: "flowbite", label: "Flowbite" },
@@ -733,6 +734,22 @@ export default function GrapesEditor({
         subtree: true,
       });
 
+      // Setup color and trait fields enhancer to prevent Spectrum popups in the void
+      const enhanceColorFields = createColorFieldEnhancer(
+        editor,
+        debouncedSave
+      );
+      editor.on("component:selected", () => {
+        enhanceColorFields();
+        setTimeout(enhanceColorFields, 30);
+        setTimeout(enhanceColorFields, 150);
+      });
+      editor.on("styleManager:change", debouncedSave);
+      editor.on("style:property:update", debouncedSave);
+      setTimeout(() => {
+        enhanceColorFields();
+      }, 100);
+
       editorRef.current = editor;
       setReady(true);
     })();
@@ -749,6 +766,26 @@ export default function GrapesEditor({
       }
     };
   }, [slug, debouncedSave]);
+
+  // Enhance color & trait fields whenever switching tabs
+  useEffect(() => {
+    if (
+      (sidebarTab === "styles" || sidebarTab === "traits") &&
+      editorRef.current
+    ) {
+      const enhance = createColorFieldEnhancer(
+        editorRef.current,
+        debouncedSave
+      );
+      enhance();
+      const t1 = setTimeout(enhance, 50);
+      const t2 = setTimeout(enhance, 200);
+      return () => {
+        clearTimeout(t1);
+        clearTimeout(t2);
+      };
+    }
+  }, [sidebarTab, debouncedSave]);
 
   // Device switching handler
   const handleSelectDevice = useCallback((newDevice: DeviceType) => {
