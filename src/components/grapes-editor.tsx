@@ -7,9 +7,11 @@ import {
   useTransition,
   useCallback,
 } from "react";
+import { useTheme } from "next-themes";
 import "grapesjs/dist/css/grapes.min.css";
 import "@/components/builder/grapes-builder.css";
 
+import { cn } from "@/lib/utils";
 import { api } from "@/lib/api";
 import { appToast } from "@/lib/toast";
 import { AssetPicker } from "@/components/asset-picker";
@@ -128,13 +130,21 @@ function escapeHtml(text: string) {
     .replaceAll("'", "&#39;");
 }
 
-function renderBlockLabel(name: string) {
-  const safeName = escapeHtml(name);
-  return `
-    <div style="display:flex;flex-direction:column;align-items:center;padding:4px;text-align:center;">
-      <span style="display:block;font-size:11px;line-height:1.25;font-weight:600;white-space:normal;color:#334155;">${safeName}</span>
-    </div>
-  `;
+function blockMedia(type: string) {
+  switch (type) {
+    case "container":
+      return `<div class="gjs-storefront-block-preview"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3" stroke-dasharray="3 3"/></svg></div>`;
+    case "text":
+      return `<div class="gjs-storefront-block-preview"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="16" y2="12"/><line x1="4" y1="18" x2="18" y2="18"/></svg></div>`;
+    case "image":
+      return `<div class="gjs-storefront-block-preview"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></div>`;
+    case "button":
+      return `<div class="gjs-storefront-block-preview"><div style="padding: 4px 10px; background: var(--primary); color: var(--primary-foreground); border-radius: 4px; font-size: 8px; font-weight: 800; letter-spacing: 0.05em;">TOMBOL</div></div>`;
+    case "link":
+      return `<div class="gjs-storefront-block-preview"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></div>`;
+    default:
+      return `<div class="gjs-storefront-block-preview"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/></svg></div>`;
+  }
 }
 
 function syncCanvasStyles(editor: {
@@ -193,6 +203,9 @@ export default function GrapesEditor({
   const [ready, setReady] = useState(false);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const { resolvedTheme, theme } = useTheme();
+  const isDark = resolvedTheme === "dark" || theme === "dark";
+
   // Page Info & Status state
   const [pageInfo, setPageInfo] = useState<PageData>(
     pageData || {
@@ -214,8 +227,9 @@ export default function GrapesEditor({
   // Editor controls state
   const [device, setDevice] = useState<DeviceType>("desktop");
   const [sidebarTab, setSidebarTab] = useState<SidebarTab>("blocks");
-  const [sidebarWidth, setSidebarWidth] = useState<number>(340);
+  const [sidebarWidth, setSidebarWidth] = useState<number>(352);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [preview, setPreview] = useState(false);
 
   // Modal dialog states
   const [showAssetPicker, setShowAssetPicker] = useState(false);
@@ -307,17 +321,17 @@ export default function GrapesEditor({
         storageManager: false,
         undoManager: { trackSelection: true },
         avoidInlineStyle: false,
-        // Disable GrapesJS legacy panels so we render our own React toolbar and sidebar
+        // Disable default legacy panels
         panels: { defaults: [] },
-        // Mount panels to custom IDs inside BuilderSidebar
-        blockManager: { appendTo: "#landing-gjs-blocks" },
-        layerManager: { appendTo: "#landing-gjs-layers" },
+        // Mount managers to storefront IDs matching grapes-builder.css
+        blockManager: { appendTo: "#storefront-gjs-blocks" },
+        layerManager: { appendTo: "#storefront-gjs-layers" },
         selectorManager: {
-          appendTo: "#landing-gjs-selectors",
+          appendTo: "#storefront-gjs-selectors",
           componentFirst: true,
         },
-        styleManager: { appendTo: "#landing-gjs-styles" },
-        traitManager: { appendTo: "#landing-gjs-traits" },
+        styleManager: { appendTo: "#storefront-gjs-styles" },
+        traitManager: { appendTo: "#storefront-gjs-traits" },
         deviceManager: {
           devices: [
             { id: "desktop", name: "Desktop", width: "" },
@@ -412,48 +426,40 @@ export default function GrapesEditor({
       const bm = editor.BlockManager;
 
       // Basic block components
-      const basicPreviews = {
-        div: `<svg viewBox="0 0 64 48" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="4" y="4" width="56" height="40" rx="6" stroke="#94a3b8" stroke-width="1.5" fill="#f8fafc"/><line x1="16" y1="20" x2="48" y2="20" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="3 3"/><line x1="16" y1="28" x2="40" y2="28" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="3 3"/></svg>`,
-        text: `<svg viewBox="0 0 64 48" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="4" y="4" width="56" height="40" rx="6" fill="#f8fafc" stroke="#e2e8f0"/><line x1="12" y1="18" x2="52" y2="18" stroke="#334155" stroke-width="2.5" stroke-linecap="round"/><line x1="12" y1="26" x2="40" y2="26" stroke="#334155" stroke-width="2.5" stroke-linecap="round"/><line x1="12" y1="34" x2="46" y2="34" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/></svg>`,
-        image: `<svg viewBox="0 0 64 48" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="4" y="4" width="56" height="40" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/><circle cx="24" cy="20" r="5" fill="#94a3b8"/><path d="M10 38 L24 24 L36 34 L46 26 L54 38 Z" fill="#cbd5e1"/></svg>`,
-        button: `<svg viewBox="0 0 64 48" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="14" width="44" height="20" rx="6" fill="#2563eb"/><text x="32" y="28" text-anchor="middle" fill="#fff" font-size="9" font-weight="bold" font-family="sans-serif">Tombol</text></svg>`,
-        link: `<svg viewBox="0 0 64 48" fill="none" xmlns="http://www.w3.org/2000/svg"><line x1="14" y1="24" x2="50" y2="24" stroke="#2563eb" stroke-width="2" stroke-linecap="round"/><path d="M26 16 L14 24 L26 32" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-      };
-
       bm.add("basic-div", {
-        label: renderBlockLabel("Container Div"),
+        label: "Div Container",
         content:
           "<div style='padding:24px;min-height:60px;border:1px dashed #cbd5e1;'>Kontainer Elemen</div>",
         category: "Basic",
-        media: basicPreviews.div,
+        media: blockMedia("container"),
       });
       bm.add("basic-text", {
-        label: renderBlockLabel("Teks Paragraf"),
+        label: "Teks Paragraf",
         content:
           "<div class='text-element' style='padding:8px;'><p style='margin:0;font-size:16px;color:#1e293b;'>Masukkan teks Anda di sini...</p></div>",
         category: "Basic",
-        media: basicPreviews.text,
+        media: blockMedia("text"),
       });
       bm.add("basic-image", {
-        label: renderBlockLabel("Gambar"),
+        label: "Gambar",
         content:
           '<img src="https://placehold.co/600x400/f1f5f9/94a3b8?text=Gambar" alt="Image" style="max-width:100%;height:auto;display:block;border-radius:8px;" />',
         category: "Basic",
-        media: basicPreviews.image,
+        media: blockMedia("image"),
       });
       bm.add("basic-button", {
-        label: renderBlockLabel("Tombol Aksi"),
+        label: "Tombol Aksi",
         content:
-          '<a class="btn-element" style="display:inline-block;padding:12px 28px;background:#2563eb;color:#ffffff;border-radius:8px;text-decoration:none;font-size:14px;font-weight:600;cursor:pointer;">Klik Di Sini</a>',
+          '<a class="btn-element" style="display:inline-block;padding:12px 28px;background:#0f172a;color:#ffffff;border-radius:8px;text-decoration:none;font-size:14px;font-weight:600;cursor:pointer;">Klik Di Sini</a>',
         category: "Basic",
-        media: basicPreviews.button,
+        media: blockMedia("button"),
       });
       bm.add("basic-link", {
-        label: renderBlockLabel("Tautan Link"),
+        label: "Tautan Link",
         content:
-          '<a href="#" style="color:#2563eb;text-decoration:underline;font-size:14px;cursor:pointer;">Tautan Halaman</a>',
+          '<a href="#" style="color:#0f172a;text-decoration:underline;font-size:14px;cursor:pointer;">Tautan Halaman</a>',
         category: "Basic",
-        media: basicPreviews.link,
+        media: blockMedia("link"),
       });
 
       // Load theme components in parallel
@@ -472,12 +478,12 @@ export default function GrapesEditor({
                 .trim();
 
               bm.add(`${theme.folder}-${c.folder}`, {
-                label: renderBlockLabel(displayName),
+                label: displayName,
                 content: c.source,
                 category: `${theme.label} — ${catKey}`,
                 media: c.preview
-                  ? `<img src="${c.preview}" alt="${escapeHtml(displayName)}" style="display:block;width:100%;height:auto;aspect-ratio:64/44;object-fit:cover;border-radius:6px;" />`
-                  : undefined,
+                  ? `<div class="gjs-storefront-block-preview" style="padding: 2px;"><img src="${c.preview}" alt="${escapeHtml(displayName)}" style="display:block;width:100%;height:100%;object-fit:cover;border-radius:4px;" /></div>`
+                  : blockMedia("container"),
               });
             });
           } catch {}
@@ -533,6 +539,15 @@ export default function GrapesEditor({
     editorRef.current?.runCommand("core:redo");
   }, []);
 
+  // Preview toggle handler
+  const handleTogglePreview = useCallback(() => {
+    const editor = editorRef.current;
+    if (!editor) return;
+    const next = !preview;
+    setPreview(next);
+    editor.runCommand("core:preview");
+  }, [preview]);
+
   // Media Asset Picker Selection
   function handleSelectAsset(src: string) {
     const editor = editorRef.current;
@@ -546,7 +561,7 @@ export default function GrapesEditor({
     assetTargetRef.current = null;
   }
 
-  // Publish toggle
+  // Publish / Unpublish handler
   function handleTogglePublish() {
     startPublishedTransition(async () => {
       const next = !published;
@@ -580,7 +595,7 @@ export default function GrapesEditor({
       const deltaX = moveEvent.clientX - startX;
       let newWidth = startWidth - deltaX;
       if (newWidth < 260) newWidth = 260;
-      if (newWidth > 500) newWidth = 500;
+      if (newWidth > 540) newWidth = 540;
       setSidebarWidth(newWidth);
       if (editorRef.current?.refresh) {
         editorRef.current.refresh();
@@ -601,12 +616,17 @@ export default function GrapesEditor({
   }, [sidebarWidth]);
 
   return (
-    <div className="gjs-builder-editor flex h-full w-full flex-col overflow-hidden bg-background">
+    <div
+      className={cn(
+        "gjs-storefront-editor flex h-full w-full flex-col overflow-hidden bg-background text-foreground",
+        isDark && "dark"
+      )}
+    >
       {/* Loading Overlay */}
       {!ready && (
         <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-background/95 backdrop-blur-xs transition-opacity">
           <div className="flex flex-col items-center gap-4 text-center">
-            <div className="size-9 animate-spin rounded-full border-3 border-primary border-t-transparent" />
+            <div className="size-9 animate-spin rounded-full border-3 border-emerald-600 border-t-transparent" />
             <div className="space-y-1">
               <p className="text-sm font-semibold text-foreground">
                 Menyiapkan Editor...
@@ -619,17 +639,19 @@ export default function GrapesEditor({
         </div>
       )}
 
-      {/* Top Unified Toolbar */}
+      {/* Top Unified Toolbar matching Nexomarket */}
       <BuilderToolbar
         page={pageInfo}
         device={device}
         onSelectDevice={handleSelectDevice}
         onUndo={handleUndo}
         onRedo={handleRedo}
+        onOpenEditDetails={() => setIsSettingsOpen(true)}
         onOpenAssets={() => setShowAssetPicker(true)}
-        onOpenAi={() => setAiSheetOpen(true)}
-        onOpenSettings={() => setIsSettingsOpen(true)}
-        saveStatus={saveStatus}
+        onSaveDraft={save}
+        isSavingDraft={saveStatus === "Menyimpan..."}
+        preview={preview}
+        onTogglePreview={handleTogglePreview}
         published={published}
         publishedPending={publishedPending}
         onTogglePublish={handleTogglePublish}
@@ -649,26 +671,31 @@ export default function GrapesEditor({
         </div>
 
         {/* Resizer Handle */}
-        <div
-          onMouseDown={handleResizeMouseDown}
-          onDoubleClick={() => setSidebarWidth(340)}
-          className="group relative z-10 w-1.5 shrink-0 cursor-col-resize bg-border/40 hover:bg-primary/40 transition-colors"
-          title="Geser untuk mengatur lebar sidebar (klik ganda untuk reset)"
-        >
-          <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-0.5 group-hover:bg-primary transition-colors" />
-        </div>
+        {!preview && (
+          <div
+            onMouseDown={handleResizeMouseDown}
+            onDoubleClick={() => setSidebarWidth(352)}
+            className="group relative z-10 w-1.5 shrink-0 cursor-col-resize bg-border/40 hover:bg-emerald-600/40 transition-colors"
+            title="Geser untuk mengatur lebar sidebar (klik ganda untuk reset)"
+          >
+            <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-0.5 group-hover:bg-emerald-600 transition-colors" />
+          </div>
+        )}
 
         {/* Sidebar Tabs Area */}
-        <div
-          style={{ width: `${sidebarWidth}px` }}
-          className="shrink-0 h-full overflow-hidden"
-        >
-          <BuilderSidebar
-            activeTab={sidebarTab}
-            onTabChange={setSidebarTab}
-            onOpenAssets={() => setShowAssetPicker(true)}
-          />
-        </div>
+        {!preview && (
+          <div
+            style={{ width: `${sidebarWidth}px` }}
+            className="shrink-0 h-full overflow-hidden"
+          >
+            <BuilderSidebar
+              activeTab={sidebarTab}
+              onTabChange={setSidebarTab}
+              onOpenAssets={() => setShowAssetPicker(true)}
+              onOpenAiSheet={() => setAiSheetOpen(true)}
+            />
+          </div>
+        )}
       </div>
 
       {/* Modal Dialogs */}

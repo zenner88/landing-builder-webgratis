@@ -4,25 +4,32 @@ import { useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
+  Check,
+  Code2,
+  ExternalLink,
   Eye,
   EyeOff,
-  ExternalLink,
+  Globe,
   ImagePlus,
+  LayoutTemplate,
   Loader2,
   Maximize2,
   Minimize2,
   Monitor,
+  Moon,
   Redo2,
+  Send,
   Settings,
   Smartphone,
-  Sparkles,
+  Sun,
   Tablet,
   Undo2,
 } from "lucide-react";
+import { useTheme } from "next-themes";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { buildPublicPageHref, buildPublicPageLabel } from "@/lib/public-page";
+import { buildPublicPageHref } from "@/lib/public-page";
 
 export type DeviceType = "desktop" | "tablet" | "mobile";
 
@@ -38,10 +45,15 @@ type BuilderToolbarProps = {
   onSelectDevice: (device: DeviceType) => void;
   onUndo: () => void;
   onRedo: () => void;
+  onOpenTemplates?: () => void;
+  onOpenEditDetails?: () => void;
   onOpenAssets: () => void;
-  onOpenAi: () => void;
-  onOpenSettings: () => void;
-  saveStatus: string;
+  onSaveDraft?: () => Promise<void> | void;
+  isSavingDraft?: boolean;
+  onToggleCodeView?: () => void;
+  isCodeView?: boolean;
+  preview?: boolean;
+  onTogglePreview?: () => void;
   published: boolean;
   publishedPending: boolean;
   onTogglePublish: () => void;
@@ -55,81 +67,64 @@ export function BuilderToolbar({
   onSelectDevice,
   onUndo,
   onRedo,
+  onOpenTemplates,
+  onOpenEditDetails,
   onOpenAssets,
-  onOpenAi,
-  onOpenSettings,
-  saveStatus,
+  onSaveDraft,
+  isSavingDraft = false,
+  onToggleCodeView,
+  isCodeView = false,
+  preview = false,
+  onTogglePreview,
   published,
   publishedPending,
   onTogglePublish,
   isFullscreen,
   onToggleFullscreen,
 }: BuilderToolbarProps) {
+  const { theme, setTheme, resolvedTheme } = useTheme();
+  const currentIsDark = resolvedTheme === "dark" || theme === "dark";
+
   const publicHref = buildPublicPageHref(page.slug, page.domain?.host);
-  const publicLabel = buildPublicPageLabel(page.slug, page.domain?.host);
+
+  const handleToggleTheme = () => {
+    const next = currentIsDark ? "light" : "dark";
+    setTheme(next);
+    if (typeof document !== "undefined") {
+      if (next === "dark") {
+        document.documentElement.classList.add("dark");
+        document.documentElement.classList.remove("light");
+      } else {
+        document.documentElement.classList.remove("dark");
+        document.documentElement.classList.add("light");
+      }
+    }
+  };
 
   return (
-    <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border bg-card/95 px-3 shadow-xs backdrop-blur-md">
-      {/* Left: Back, Title, Slug, Save Status */}
-      <div className="flex min-w-0 items-center gap-2.5">
+    <div className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border bg-card/95 px-3 shadow-2xs backdrop-blur-md">
+      {/* Left: Back Arrow & Page Title */}
+      <div className="flex min-w-0 items-center gap-2">
         <Button
           asChild
           variant="ghost"
           size="icon"
-          className="size-7 shrink-0 rounded-lg text-muted-foreground hover:text-foreground"
+          className="size-7 shrink-0 rounded-xl text-muted-foreground hover:text-foreground"
           title="Kembali ke daftar halaman"
         >
           <Link href="/admin/pages">
             <ArrowLeft className="size-4" />
           </Link>
         </Button>
-
-        <div className="hidden h-4 w-px bg-border/80 sm:block" />
-
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <span
-              className="max-w-[120px] truncate text-xs font-bold text-foreground sm:max-w-[200px]"
-              title={page.title}
-            >
-              {page.title}
-            </span>
-            <span
-              className={cn(
-                "hidden rounded-full px-2 py-0.5 text-[10px] font-semibold md:inline-block",
-                published
-                  ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
-                  : "bg-muted text-muted-foreground"
-              )}
-            >
-              {published ? "Live" : "Draft"}
-            </span>
-          </div>
-          <p
-            className="hidden text-[10px] text-muted-foreground font-mono truncate sm:block"
-            title={publicLabel}
-          >
-            {publicLabel}
-          </p>
-        </div>
-
-        {/* Save Status pill */}
         <span
-          className={cn(
-            "hidden text-[11px] font-medium lg:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md",
-            saveStatus.toLowerCase().includes("fail") || saveStatus.toLowerCase().includes("gagal")
-              ? "text-destructive bg-destructive/10"
-              : saveStatus.toLowerCase().includes("sav") || saveStatus.toLowerCase().includes("simpan")
-              ? "text-primary bg-primary/10"
-              : "text-muted-foreground bg-muted/50"
-          )}
+          className="max-w-[140px] truncate text-xs font-bold text-foreground sm:max-w-[200px]"
+          title={page.title}
         >
-          <span className="size-1.5 rounded-full bg-current animate-pulse" />
-          {saveStatus || "Autosave aktif"}
+          {page.title || "Demo Landing Page"}
         </span>
       </div>
 
-      {/* Center: Device Switcher, Undo, Redo */}
+      {/* Center: Device Switcher, Theme Toggle, Separator, Undo/Redo */}
       <div className="flex items-center gap-2">
         {/* Device Switcher */}
         <div className="flex items-center rounded-lg border border-border/70 bg-muted/60 p-0.5">
@@ -150,7 +145,7 @@ export function BuilderToolbar({
                 className={cn(
                   "flex size-7 cursor-pointer items-center justify-center rounded-md text-xs transition-all",
                   active
-                    ? "bg-background text-primary shadow-xs font-bold"
+                    ? "bg-background text-emerald-600 shadow-2xs font-bold dark:text-emerald-400"
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
@@ -160,14 +155,26 @@ export function BuilderToolbar({
           })}
         </div>
 
+        {/* Theme Toggle (Sun / Moon) */}
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={handleToggleTheme}
+          title={currentIsDark ? "Beralih ke mode terang" : "Beralih ke mode gelap"}
+          className="relative size-7 shrink-0 rounded-xl border border-transparent p-0 hover:bg-muted"
+        >
+          <Sun className="size-4 scale-100 rotate-0 text-foreground/80 transition-all dark:scale-0 dark:-rotate-90" />
+          <Moon className="absolute size-4 scale-0 rotate-90 text-foreground/80 transition-all dark:scale-100 dark:rotate-0" />
+        </Button>
+
         <div className="mx-0.5 h-4 w-px bg-border/80" />
 
-        {/* Undo / Redo */}
+        {/* Undo & Redo */}
         <div className="flex items-center gap-0.5">
           <Button
             variant="ghost"
             size="icon"
-            className="size-7 rounded-lg text-muted-foreground hover:text-foreground"
+            className="size-7 rounded-xl text-muted-foreground hover:text-foreground"
             title="Urungkan (Undo)"
             onClick={onUndo}
           >
@@ -176,7 +183,7 @@ export function BuilderToolbar({
           <Button
             variant="ghost"
             size="icon"
-            className="size-7 rounded-lg text-muted-foreground hover:text-foreground"
+            className="size-7 rounded-xl text-muted-foreground hover:text-foreground"
             title="Ulangi (Redo)"
             onClick={onRedo}
           >
@@ -185,47 +192,108 @@ export function BuilderToolbar({
         </div>
       </div>
 
-      {/* Right: Actions (Assets, AI, Settings, View, Publish, Fullscreen) */}
-      <div className="flex items-center gap-1.5">
+      {/* Right: Template, Tema & Desain, SEO & Meta, Asset Library, Simpan Draft, Code, Preview, Link, Fullscreen, Publish */}
+      <div className="flex items-center gap-1">
+        {onOpenTemplates && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onOpenTemplates}
+            className="h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground"
+            title="Template Pilihan"
+          >
+            <LayoutTemplate className="size-3.5" />
+            <span className="hidden md:inline">Template</span>
+          </Button>
+        )}
+
+        {onOpenEditDetails && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onOpenEditDetails}
+            className="h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground"
+            title="Edit Detail Halaman"
+          >
+            <Settings className="size-3.5" />
+            <span className="hidden lg:inline">Edit Detail</span>
+          </Button>
+        )}
+
         <Button
           variant="ghost"
           size="sm"
           onClick={onOpenAssets}
           className="h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground"
-          title="Pustaka Media / Upload Gambar"
+          title="Asset Library"
         >
-          <ImagePlus className="size-3.5 text-primary" />
-          <span className="hidden md:inline">Aset</span>
+          <ImagePlus className="size-3.5" />
+          <span className="hidden xl:inline">Asset Library</span>
         </Button>
 
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onOpenAi}
-          className="h-7 gap-1.5 px-2 text-xs font-semibold text-primary hover:bg-primary/10"
-          title="AI Assistant"
-        >
-          <Sparkles className="size-3.5" />
-          <span className="hidden md:inline">AI</span>
-        </Button>
+        {onSaveDraft && (
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={isSavingDraft}
+            onClick={onSaveDraft}
+            className="h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground"
+            title="Simpan Draft"
+          >
+            {isSavingDraft ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <Check className="size-3.5" />
+            )}
+            <span className="hidden xl:inline">
+              {isSavingDraft ? "Menyimpan..." : "Simpan Draft"}
+            </span>
+          </Button>
+        )}
 
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-7 rounded-lg text-muted-foreground hover:text-foreground"
-          title="Pengaturan Halaman (Meta Pixel, Slug, Domain)"
-          onClick={onOpenSettings}
-        >
-          <Settings className="size-3.5" />
-        </Button>
+        <div className="mx-0.5 h-4 w-px bg-border/80" />
+
+        {onToggleCodeView && (
+          <Button
+            variant={isCodeView ? "secondary" : "ghost"}
+            size="sm"
+            title={isCodeView ? "Mode Visual" : "Mode Teks / Kode"}
+            onClick={onToggleCodeView}
+            className={cn(
+              "h-7 gap-1.5 px-2 text-xs",
+              isCodeView
+                ? "bg-primary font-semibold text-primary-foreground shadow-2xs hover:bg-primary/90 hover:text-primary-foreground"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <Code2 className="size-3.5" />
+            <span className="hidden md:inline">Mode Teks / Kode</span>
+          </Button>
+        )}
+
+        {onTogglePreview && (
+          <Button
+            variant={preview ? "secondary" : "ghost"}
+            size="icon"
+            title={preview ? "Tutup Pratinjau" : "Mode Pratinjau"}
+            onClick={onTogglePreview}
+            className="size-7 rounded-lg"
+          >
+            {preview ? (
+              <EyeOff className="size-3.5 text-emerald-600" />
+            ) : (
+              <Eye className="size-3.5" />
+            )}
+          </Button>
+        )}
 
         {published ? (
           <Button
             asChild
             variant="ghost"
             size="icon"
-            className="size-7 rounded-lg text-muted-foreground hover:text-foreground"
             title="Buka Halaman Publik"
+            className="size-7 rounded-lg text-muted-foreground hover:text-foreground"
           >
             <a href={publicHref} target="_blank" rel="noopener noreferrer">
               <ExternalLink className="size-3.5" />
@@ -234,35 +302,32 @@ export function BuilderToolbar({
         ) : null}
 
         <Button
-          type="button"
-          size="sm"
-          variant={published ? "outline" : "default"}
-          onClick={onTogglePublish}
-          disabled={publishedPending}
-          className="h-7 gap-1.5 px-2.5 text-xs font-semibold"
-        >
-          {publishedPending ? (
-            <Loader2 className="size-3.5 animate-spin" />
-          ) : published ? (
-            <EyeOff className="size-3.5" />
-          ) : (
-            <Eye className="size-3.5" />
-          )}
-          <span>{published ? "Tarik Publikasi" : "Publikasikan"}</span>
-        </Button>
-
-        <Button
           variant="ghost"
           size="icon"
-          className="size-7 rounded-lg text-muted-foreground hover:text-foreground hidden sm:flex"
           title={isFullscreen ? "Keluar Layar Penuh" : "Layar Penuh"}
           onClick={onToggleFullscreen}
+          className="size-7 rounded-xl text-muted-foreground hover:text-foreground hidden sm:flex"
         >
           {isFullscreen ? (
             <Minimize2 className="size-3.5" />
           ) : (
             <Maximize2 className="size-3.5" />
           )}
+        </Button>
+
+        {/* Publish Button with Emerald to Blue gradient */}
+        <Button
+          size="sm"
+          disabled={publishedPending}
+          onClick={onTogglePublish}
+          className="ml-1 h-7 gap-1.5 rounded-xl border-0 bg-gradient-to-r from-emerald-600 to-blue-600 px-3 text-xs font-medium text-white shadow-xs hover:opacity-95"
+        >
+          {publishedPending ? (
+            <Loader2 className="size-3.5 animate-spin" />
+          ) : (
+            <Send className="size-3.5" />
+          )}
+          <span>{published ? "Tarik Publikasi" : "Publish ke Storefront"}</span>
         </Button>
       </div>
     </div>
