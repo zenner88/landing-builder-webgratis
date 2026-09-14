@@ -1,0 +1,442 @@
+/* ==========================================================================
+   Clean Modern GrapesJS Editor Styling (Inspired by Nexomarket)
+   ========================================================================== */
+
+.gjs-builder-editor {
+  --gjs-font-family: var(--font-figtree), system-ui, -apple-system, sans-serif;
+  --gjs-primary-color: hsl(var(--primary));
+  --gjs-secondary-color: hsl(var(--foreground));
+  --gjs-tertiary-color: hsl(var(--primary));
+  --gjs-quaternary-color: hsl(var(--primary));
+  --gjs-main-color: hsl(var(--background));
+  --gjs-main-dark-color: hsl(var(--border));
+  --gjs-font-color: hsl(var(--foreground));
+  --gjs-font-size: 12px;
+  --gjs-color-blue: hsl(var(--primary));
+  font-family: var(--gjs-font-family);
+}
+
+.gjs-ghost,
+.gjs-drag-helper,
+.gjs-block,
+.gjs-badge,
+.gjs-highlighter {
+  font-family: var(--gjs-font-family) !important;
+}
+
+/* Base resets & GrapesJS background overrides */
+.gjs-builder-editor .gjs-editor,
+.gjs-builder-editor .gjs-editor-cont,
+.gjs-builder-editor .gjs-one-bg,
+.gjs-builder-editor .gjs-two-bg,
+.gjs-builder-editor .gjs-three-bg {
+  background: hsl(var(--card)) !important;
+  color: hsl(var(--foreground)) !important;
+}
+
+/* ==========================================================================
+   Canvas Workspace
+   ========================================================================== */
+.gjs-builder-editor .gjs-cv-canvas {
+  width: 100% !important;
+  height: 100% !important;
+  top: 0 !important;
+  left: 0 !important;
+  background: #f1f5f9 !important; /* Soft Slate 100 canvas backdrop */
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100, 116, 139, 0.4) transparent;
+}
+
+.gjs-builder-editor .gjs-cv-canvas::-webkit-scrollbar,
+.gjs-builder-editor .gjs-frames::-webkit-scrollbar,
+.gjs-builder-editor .gjs-frame-wrapper::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.gjs-builder-editor .gjs-cv-canvas::-webkit-scrollbar-track,
+.gjs-builder-editor .gjs-frames::-webkit-scrollbar-track,
+.gjs-builder-editor .gjs-frame-wrapper::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.gjs-builder-editor .gjs-cv-canvas::-webkit-scrollbar-thumb,
+.gjs-builder-editor .gjs-frames::-webkit-scrollbar-thumb,
+.gjs-builder-editor .gjs-frame-wrapper::-webkit-scrollbar-thumb {
+  background-color: rgba(100, 116, 139, 0.35);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.gjs-builder-editor .gjs-cv-canvas::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(100, 116, 139, 0.6);
+}
+
+/* Device frame styling & centering */
+.gjs-builder-editor .gjs-frame-wrapper {
+  transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.25s ease !important;
+  margin: 0 auto !important;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04) !important;
+  background: #ffffff !important;
+}
+
+/* Component selection outline and badge */
+.gjs-builder-editor .gjs-highlighter {
+  outline: 2px solid hsl(var(--primary)) !important;
+  outline-offset: -2px !important;
+}
+
+.gjs-builder-editor .gjs-badge {
+  background-color: hsl(var(--primary)) !important;
+  color: #ffffff !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  border-radius: 4px !important;
+  padding: 2px 6px !important;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15) !important;
+}
+
+/* ==========================================================================
+   Sidebar Panels Container
+   ========================================================================== */
+.gjs-builder-sidebar {
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+  border-left: 1px solid hsl(var(--border));
+}
+
+.gjs-builder-sidebar__mount {
+  min-height: 0;
+}
+
+/* ==========================================================================
+   Block Manager (Cards & Grid)
+   ========================================================================== */
+.gjs-builder-sidebar #landing-gjs-blocks .gjs-block-category {
+  border-bottom: 1px solid hsl(var(--border));
+  background: hsl(var(--card));
+}
+
+.gjs-builder-sidebar #landing-gjs-blocks .gjs-title {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  min-height: 38px !important;
+  padding: 10px 14px !important;
+  background: #f8fafc !important; /* slate-50 */
+  color: #334155 !important; /* slate-700 */
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase !important;
+  user-select: none !important;
+  cursor: pointer !important;
+  transition: background-color 140ms ease, color 140ms ease !important;
+}
+
+.gjs-builder-sidebar #landing-gjs-blocks .gjs-title:hover {
+  background: #f1f5f9 !important;
+  color: hsl(var(--primary)) !important;
+}
+
+.gjs-builder-sidebar #landing-gjs-blocks .gjs-blocks-c {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  padding: 12px !important;
+  background: hsl(var(--card)) !important;
+}
+
+.gjs-builder-sidebar #landing-gjs-blocks .gjs-block {
+  width: auto !important;
+  min-height: 80px !important;
+  margin: 0 !important;
+  padding: 10px !important;
+  border: 1px solid hsl(var(--border)) !important;
+  border-radius: 10px !important;
+  background: #ffffff !important;
+  color: #1e293b !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03) !important;
+  transition: all 160ms cubic-bezier(0.4, 0, 0.2, 1) !important;
+  cursor: grab !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+}
+
+.gjs-builder-sidebar #landing-gjs-blocks .gjs-block:hover {
+  border-color: hsl(var(--primary)) !important;
+  background: #f8fafc !important;
+  box-shadow: 0 6px 16px -2px rgba(0, 0, 0, 0.08) !important;
+  transform: translateY(-2px) !important;
+}
+
+.gjs-builder-sidebar #landing-gjs-blocks .gjs-block:active {
+  cursor: grabbing !important;
+  transform: translateY(0) !important;
+}
+
+.gjs-builder-sidebar #landing-gjs-blocks .gjs-block__media {
+  width: 100% !important;
+  margin-bottom: 6px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.gjs-builder-sidebar #landing-gjs-blocks .gjs-block__media svg {
+  width: 100% !important;
+  max-height: 44px !important;
+}
+
+.gjs-builder-sidebar #landing-gjs-blocks .gjs-block__media img {
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 64/44 !important;
+  object-fit: cover !important;
+  border-radius: 6px !important;
+}
+
+.gjs-builder-sidebar #landing-gjs-blocks .gjs-block-label {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: #334155 !important;
+  line-height: 1.3 !important;
+  margin-top: 2px !important;
+}
+
+/* ==========================================================================
+   Layers Manager
+   ========================================================================== */
+.gjs-builder-sidebar #landing-gjs-layers {
+  padding: 6px 4px !important;
+  background: hsl(var(--card)) !important;
+}
+
+.gjs-builder-sidebar .gjs-layer {
+  font-size: 11px !important;
+  color: hsl(var(--foreground)) !important;
+  padding: 0 !important;
+  border: none !important;
+}
+
+.gjs-builder-sidebar .gjs-layer-item {
+  min-height: 34px !important;
+  padding: 4px 8px !important;
+  border-radius: 6px !important;
+  border-bottom: 1px solid #f1f5f9 !important;
+  background: transparent !important;
+  transition: background-color 140ms ease !important;
+  margin-block: 1px !important;
+  display: flex !important;
+  align-items: center !important;
+}
+
+.gjs-builder-sidebar .gjs-layer-item:hover,
+.gjs-builder-sidebar .gjs-layer.gjs-hovered .gjs-layer-item {
+  background: #f8fafc !important;
+}
+
+.gjs-builder-sidebar .gjs-layer.gjs-selected .gjs-layer-item {
+  border-left: 3px solid hsl(var(--primary)) !important;
+  background: #f1f5f9 !important;
+  color: hsl(var(--primary)) !important;
+  font-weight: 700 !important;
+}
+
+.gjs-builder-sidebar .gjs-layer-name {
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  color: inherit !important;
+  max-width: 220px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+.gjs-builder-sidebar .gjs-layer-caret,
+.gjs-builder-sidebar .gjs-layer-vis {
+  color: #94a3b8 !important;
+  opacity: 0.8 !important;
+  padding: 3px !important;
+  border-radius: 4px !important;
+}
+
+.gjs-builder-sidebar .gjs-layer-caret:hover,
+.gjs-builder-sidebar .gjs-layer-vis:hover {
+  color: hsl(var(--primary)) !important;
+  opacity: 1 !important;
+  background: rgba(0, 0, 0, 0.05) !important;
+}
+
+/* ==========================================================================
+   Selector Manager
+   ========================================================================== */
+.gjs-builder-sidebar #landing-gjs-selectors {
+  background: transparent !important;
+  padding: 4px 0 !important;
+}
+
+.gjs-builder-sidebar .gjs-clm-tags {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+  padding: 4px 0 !important;
+}
+
+.gjs-builder-sidebar .gjs-clm-tag {
+  background: #f1f5f9 !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+  border-radius: 6px !important;
+  padding: 3px 8px !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+}
+
+.gjs-builder-sidebar .gjs-clm-tag-close {
+  color: #64748b !important;
+  margin-left: 6px !important;
+}
+
+.gjs-builder-sidebar .gjs-clm-tag-close:hover {
+  color: #ef4444 !important;
+}
+
+.gjs-builder-sidebar .gjs-clm-new {
+  border: 1px dashed #cbd5e1 !important;
+  border-radius: 6px !important;
+  padding: 3px 8px !important;
+  font-size: 11px !important;
+  color: #64748b !important;
+}
+
+/* ==========================================================================
+   Style Manager (Sectors, Properties, Fields)
+   ========================================================================== */
+.gjs-builder-sidebar #landing-gjs-styles .gjs-sm-sector {
+  border-bottom: 1px solid hsl(var(--border)) !important;
+  background: hsl(var(--card)) !important;
+}
+
+.gjs-builder-sidebar #landing-gjs-styles .gjs-sm-sector-title {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  min-height: 38px !important;
+  padding: 10px 14px !important;
+  background: #f8fafc !important;
+  color: #1e293b !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase !important;
+  user-select: none !important;
+  cursor: pointer !important;
+  border-left: 3px solid hsl(var(--primary)) !important;
+}
+
+.gjs-builder-sidebar #landing-gjs-styles .gjs-sm-sector-title:hover {
+  background: #f1f5f9 !important;
+  color: hsl(var(--primary)) !important;
+}
+
+.gjs-builder-sidebar #landing-gjs-styles .gjs-sm-properties {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 10px 8px !important;
+  padding: 12px !important;
+  background: hsl(var(--card)) !important;
+}
+
+.gjs-builder-sidebar #landing-gjs-styles .gjs-sm-property {
+  width: 100% !important;
+  flex: 0 0 100% !important;
+  box-sizing: border-box !important;
+}
+
+.gjs-builder-sidebar #landing-gjs-styles .gjs-sm-property__width,
+.gjs-builder-sidebar #landing-gjs-styles .gjs-sm-property__min-width,
+.gjs-builder-sidebar #landing-gjs-styles .gjs-sm-property__max-width,
+.gjs-builder-sidebar #landing-gjs-styles .gjs-sm-property__height,
+.gjs-builder-sidebar #landing-gjs-styles .gjs-sm-property__min-height,
+.gjs-builder-sidebar #landing-gjs-styles .gjs-sm-property__max-height,
+.gjs-builder-sidebar #landing-gjs-styles .gjs-sm-property__gap,
+.gjs-builder-sidebar #landing-gjs-styles .gjs-sm-property__opacity,
+.gjs-builder-sidebar #landing-gjs-styles .gjs-sm-property--half {
+  width: calc(50% - 4px) !important;
+  flex: 0 0 calc(50% - 4px) !important;
+}
+
+.gjs-builder-sidebar #landing-gjs-styles .gjs-sm-label {
+  font-size: 10.5px !important;
+  font-weight: 600 !important;
+  color: #475569 !important;
+  margin-bottom: 4px !important;
+  display: block !important;
+}
+
+.gjs-builder-sidebar .gjs-field {
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 6px !important;
+  color: #0f172a !important;
+  font-size: 11px !important;
+  padding: 4px 8px !important;
+  min-height: 32px !important;
+  box-sizing: border-box !important;
+  transition: border-color 140ms ease, box-shadow 140ms ease !important;
+}
+
+.gjs-builder-sidebar .gjs-field:focus-within {
+  border-color: hsl(var(--primary)) !important;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15) !important;
+}
+
+.gjs-builder-sidebar .gjs-field input,
+.gjs-builder-sidebar .gjs-field select,
+.gjs-builder-sidebar .gjs-field textarea {
+  color: #0f172a !important;
+  font-family: inherit !important;
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+}
+
+.gjs-builder-sidebar .gjs-field-color {
+  position: relative !important;
+  min-height: 32px !important;
+  display: flex !important;
+  align-items: center !important;
+}
+
+.gjs-builder-sidebar .gjs-field-color-picker,
+.gjs-builder-sidebar .gjs-field-colorp {
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 4px !important;
+  overflow: hidden !important;
+  cursor: pointer !important;
+}
+
+/* ==========================================================================
+   Traits Manager
+   ========================================================================== */
+.gjs-builder-sidebar #landing-gjs-traits {
+  padding: 12px !important;
+  background: hsl(var(--card)) !important;
+}
+
+.gjs-builder-sidebar #landing-gjs-traits .gjs-trt-trait {
+  margin-bottom: 12px !important;
+}
+
+.gjs-builder-sidebar #landing-gjs-traits .gjs-label {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: #475569 !important;
+  margin-bottom: 4px !important;
+  display: block !important;
+}

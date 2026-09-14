@@ -1,13 +1,28 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition, useCallback } from "react";
-import Link from "next/link";
-import { ArrowLeft, Eye, EyeOff, Loader2 } from "lucide-react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+  useCallback,
+} from "react";
+import "grapesjs/dist/css/grapes.min.css";
+import "@/components/builder/grapes-builder.css";
+
 import { api } from "@/lib/api";
-import { buildPublicPagePath } from "@/lib/public-page";
-import { Button } from "@/components/ui/button";
+import { appToast } from "@/lib/toast";
 import { AssetPicker } from "@/components/asset-picker";
 import { AiChatSheet } from "@/components/ai-chat-sheet";
+import { EditPageDialog } from "@/app/admin/pages/edit-page-dialog";
+import {
+  BuilderToolbar,
+  type DeviceType,
+} from "@/components/builder/builder-toolbar";
+import {
+  BuilderSidebar,
+  type SidebarTab,
+} from "@/components/builder/builder-sidebar";
 
 const THEMES = [
   { folder: "flowbite", label: "Flowbite" },
@@ -20,9 +35,9 @@ const THEMES = [
 
 const CANVAS_STYLE_COPY_ATTR = "data-canvas-style-copy";
 
-type Props = { pageId: number; slug: string; hideHeader?: boolean };
 type ThemeComponent = { folder: string; source: string; preview?: string };
 type AssetItem = { src: string; type?: string; name?: string };
+
 export type GrapesEditorInstance = {
   AssetManager: {
     add: (assets: AssetItem[] | AssetItem | string) => void;
@@ -37,20 +52,11 @@ export type GrapesEditorInstance = {
         media?: string;
       }
     ) => void;
+    categories?: {
+      each: (cb: (cat: { set: (key: string, val: boolean) => void }) => void) => void;
+    };
   };
   Canvas: { getDocument: () => Document | null };
-  Panels: {
-    addButton: (
-      panelId: string,
-      button: {
-        id: string;
-        className?: string;
-        label?: string;
-        command: string;
-        attributes?: Record<string, string>;
-      }
-    ) => void;
-  };
   Commands: {
     add: (
       id: string,
@@ -78,7 +84,31 @@ export type GrapesEditorInstance = {
   ) => void;
   setComponents: (value: string | unknown) => void;
   setStyle: (value: string | unknown) => void;
+  setDevice: (device: string) => void;
   refresh?: () => void;
+};
+
+type DomainOption = {
+  id: number;
+  host: string;
+};
+
+type PageData = {
+  id: number;
+  slug: string;
+  title: string;
+  published: boolean;
+  metaPixelId: string | null;
+  domainId: number | null;
+  domain?: { host: string } | null;
+};
+
+type Props = {
+  pageId: number;
+  slug: string;
+  hideHeader?: boolean;
+  pageData?: PageData;
+  domains?: DomainOption[];
 };
 
 function getCanvasStylesheets() {
@@ -102,7 +132,7 @@ function renderBlockLabel(name: string) {
   const safeName = escapeHtml(name);
   return `
     <div style="display:flex;flex-direction:column;align-items:center;padding:4px;text-align:center;">
-      <span style="display:block;font-size:11px;line-height:1.2;white-space:normal;color:#374151;">${safeName}</span>
+      <span style="display:block;font-size:11px;line-height:1.25;font-weight:600;white-space:normal;color:#334155;">${safeName}</span>
     </div>
   `;
 }
@@ -122,7 +152,6 @@ function syncCanvasStyles(editor: {
     .querySelectorAll<HTMLStyleElement>("style")
     .forEach((node) => {
       const style = canvasDocument.createElement("style");
-      
       let cssText = "";
       try {
         if (node.sheet) {
@@ -153,143 +182,84 @@ function syncCanvasStyles(editor: {
     });
 }
 
-function setupSidebarResize(editor: GrapesEditorInstance | null) {
-  const sidebar = document.querySelector<HTMLElement>(".gjs-pn-views-container");
-  const viewsPanel = document.querySelector<HTMLElement>(".gjs-pn-views");
-  const canvas = document.querySelector<HTMLElement>(".gjs-cv-canvas");
-  const optionsPanel = document.querySelector<HTMLElement>(".gjs-pn-options");
-  if (!sidebar || !canvas) return;
-
-  const wrapper = document.querySelector<HTMLElement>(".gjs-editor-wrapper") || sidebar.parentElement || document.body;
-  if (wrapper.querySelector(".gjs-sidebar-resizer")) return;
-
-  // Initialize layout to absolute pixel sizes matching offsetWidth
-  const currentWidth = sidebar.offsetWidth;
-  sidebar.style.width = `${currentWidth}px`;
-  if (viewsPanel) viewsPanel.style.width = `${currentWidth}px`;
-  canvas.style.right = `${currentWidth}px`;
-  canvas.style.width = `calc(100% - ${currentWidth}px)`;
-  if (optionsPanel) optionsPanel.style.right = `${currentWidth}px`;
-
-  const resizer = document.createElement("div");
-  resizer.className = "gjs-sidebar-resizer";
-  resizer.style.position = "absolute";
-  resizer.style.right = `${currentWidth - 6}px`;
-  resizer.style.top = "0";
-  resizer.style.bottom = "0";
-  resizer.style.width = "12px";
-  resizer.style.cursor = "col-resize";
-  resizer.style.zIndex = "1000";
-  resizer.style.backgroundColor = "transparent";
-  resizer.style.display = "flex";
-  resizer.style.justifyContent = "center";
-
-  // Create a visual indicator line inside the resizer
-  const visualLine = document.createElement("div");
-  visualLine.style.width = "2px";
-  visualLine.style.height = "100%";
-  visualLine.style.backgroundColor = "transparent";
-  visualLine.style.transition = "background-color 0.15s";
-  resizer.appendChild(visualLine);
-
-  resizer.addEventListener("mouseenter", () => {
-    visualLine.style.backgroundColor = "hsl(var(--primary))";
-  });
-  resizer.addEventListener("mouseleave", () => {
-    if (!isDragging) {
-      visualLine.style.backgroundColor = "transparent";
-    }
-  });
-
-  wrapper.appendChild(resizer);
-
-  let isDragging = false;
-
-  resizer.addEventListener("mousedown", (e) => {
-    e.preventDefault();
-    isDragging = true;
-    visualLine.style.backgroundColor = "hsl(var(--primary))";
-    document.body.style.cursor = "col-resize";
-    document.body.style.userSelect = "none";
-
-    const startX = e.clientX;
-    const startWidth = sidebar.offsetWidth;
-
-    const onMouseMove = (moveEvent: MouseEvent) => {
-      if (!isDragging) return;
-      const deltaX = moveEvent.clientX - startX;
-      let newWidth = startWidth - deltaX;
-
-      if (newWidth < 240) newWidth = 240;
-      if (newWidth > 600) newWidth = 600;
-
-      sidebar.style.width = `${newWidth}px`;
-      if (viewsPanel) viewsPanel.style.width = `${newWidth}px`;
-      canvas.style.right = `${newWidth}px`;
-      canvas.style.width = `calc(100% - ${newWidth}px)`;
-      if (optionsPanel) optionsPanel.style.right = `${newWidth}px`;
-
-      // Update resizer position relative to the right edge
-      resizer.style.right = `${newWidth - 6}px`;
-
-      // Refresh GrapesJS dimensions
-      if (editor && typeof editor.refresh === "function") {
-        editor.refresh();
-      }
-      window.dispatchEvent(new Event("resize"));
-    };
-
-    const onMouseUp = (upEvent: MouseEvent) => {
-      isDragging = false;
-      
-      const rect = resizer.getBoundingClientRect();
-      const isHovering = (
-        upEvent.clientX >= rect.left &&
-        upEvent.clientX <= rect.right &&
-        upEvent.clientY >= rect.top &&
-        upEvent.clientY <= rect.bottom
-      );
-      
-      if (!isHovering) {
-        visualLine.style.backgroundColor = "transparent";
-      }
-      
-      document.body.style.cursor = "";
-      document.body.style.userSelect = "";
-      window.removeEventListener("mousemove", onMouseMove);
-      window.removeEventListener("mouseup", onMouseUp);
-    };
-
-    window.addEventListener("mousemove", onMouseMove);
-    window.addEventListener("mouseup", onMouseUp);
-  });
-}
-
-export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
-  const containerRef = useRef<HTMLDivElement>(null);
+export default function GrapesEditor({
+  pageId,
+  slug,
+  pageData,
+  domains = [],
+}: Props) {
+  const canvasContainerRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<GrapesEditorInstance | null>(null);
   const [ready, setReady] = useState(false);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [published, setPublished] = useState<boolean>(false);
+
+  // Page Info & Status state
+  const [pageInfo, setPageInfo] = useState<PageData>(
+    pageData || {
+      id: pageId,
+      slug,
+      title: "Landing Page",
+      published: false,
+      metaPixelId: null,
+      domainId: null,
+      domain: null,
+    }
+  );
+  const [published, setPublished] = useState<boolean>(
+    pageData?.published ?? false
+  );
   const [publishedPending, startPublishedTransition] = useTransition();
-  const [publishedError, setPublishedError] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<string>("");
+
+  // Editor controls state
+  const [device, setDevice] = useState<DeviceType>("desktop");
+  const [sidebarTab, setSidebarTab] = useState<SidebarTab>("blocks");
+  const [sidebarWidth, setSidebarWidth] = useState<number>(340);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  // Modal dialog states
   const [showAssetPicker, setShowAssetPicker] = useState(false);
   const [aiSheetOpen, setAiSheetOpen] = useState(false);
-  const assetTargetRef = useRef<ReturnType<GrapesEditorInstance["getSelected"]>>(null);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const assetTargetRef =
+    useRef<ReturnType<GrapesEditorInstance["getSelected"]>>(null);
 
+  // Fetch page info fallback if not passed directly
   useEffect(() => {
-    api<{ published?: boolean } | null>(`/api/pages/${pageId}`)
-      .then((data) => {
-        if (typeof data?.published === "boolean") setPublished(data.published);
-      })
-      .catch(() => {});
-  }, [pageId]);
+    if (!pageData) {
+      api<PageData | null>(`/api/pages/${pageId}`)
+        .then((data) => {
+          if (data) {
+            setPageInfo(data);
+            setPublished(data.published);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [pageId, pageData]);
 
+  // Fullscreen change listener
+  useEffect(() => {
+    const handler = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener("fullscreenchange", handler);
+    return () => document.removeEventListener("fullscreenchange", handler);
+  }, []);
+
+  const handleToggleFullscreen = useCallback(() => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
+  }, []);
+
+  // Saving logic
   const save = useCallback(async () => {
     const editor = editorRef.current;
     if (!editor) return;
-    setSaveStatus("Saving...");
+    setSaveStatus("Menyimpan...");
     try {
       const data = {
         html: editor.getHtml(),
@@ -301,10 +271,10 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
         method: "POST",
         body: data,
       });
-      setSaveStatus("Saved");
+      setSaveStatus("Tersimpan");
       setTimeout(() => setSaveStatus(""), 3000);
     } catch {
-      setSaveStatus("Save failed");
+      setSaveStatus("Gagal menyimpan");
       setTimeout(() => setSaveStatus(""), 3000);
     }
   }, [slug]);
@@ -314,25 +284,47 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
     saveTimerRef.current = setTimeout(save, 800);
   }, [save]);
 
+  // GrapesJS Initialization
   useEffect(() => {
-    if (!containerRef.current || editorRef.current) return;
+    if (!canvasContainerRef.current || editorRef.current) return;
 
     let cancelled = false;
     let observer: MutationObserver | null = null;
 
     (async () => {
       const grapesjs = (await import("grapesjs")).default;
-      if (cancelled || !containerRef.current) return;
-      const existingAssets = await api<{ data?: AssetItem[] }>("/api/assets?pageSize=96")
+      if (cancelled || !canvasContainerRef.current) return;
+
+      const existingAssets = await api<{ data?: AssetItem[] }>(
+        "/api/assets?pageSize=96"
+      )
         .then((data) => data.data ?? [])
         .catch(() => [] as AssetItem[]);
 
       const editor = grapesjs.init({
-        container: containerRef.current,
+        container: canvasContainerRef.current,
         height: "100%",
         storageManager: false,
         undoManager: { trackSelection: true },
-        avoidInlineStyle: true,
+        avoidInlineStyle: false,
+        // Disable GrapesJS legacy panels so we render our own React toolbar and sidebar
+        panels: { defaults: [] },
+        // Mount panels to custom IDs inside BuilderSidebar
+        blockManager: { appendTo: "#landing-gjs-blocks" },
+        layerManager: { appendTo: "#landing-gjs-layers" },
+        selectorManager: {
+          appendTo: "#landing-gjs-selectors",
+          componentFirst: true,
+        },
+        styleManager: { appendTo: "#landing-gjs-styles" },
+        traitManager: { appendTo: "#landing-gjs-traits" },
+        deviceManager: {
+          devices: [
+            { id: "desktop", name: "Desktop", width: "" },
+            { id: "tablet", name: "Tablet", width: "768px", widthMedia: "992px" },
+            { id: "mobile", name: "Mobile", width: "375px", widthMedia: "480px" },
+          ],
+        },
         assetManager: {
           assets: existingAssets,
           upload: "/api/assets",
@@ -359,27 +351,9 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
         },
       });
 
-      editor.Panels.addButton("options", {
-        id: "open-assets",
-        label: "Assets",
-        command: "custom:open-assets",
-        attributes: {
-          title: "Assets",
-        },
-      });
-
-      editor.Panels.addButton("options", {
-        id: "ai-generate",
-        label: "✨ AI",
-        command: "custom:ai-generate",
-        attributes: {
-          title: "AI Chat Assistant",
-        },
-      });
-
       editor.on("load", () => {
         syncCanvasStyles(editor);
-        setupSidebarResize(editor);
+        editor.setDevice("desktop");
       });
 
       editor.on("asset:upload:response", (response: unknown) => {
@@ -393,41 +367,43 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
         }
       });
 
-      // Load saved data
+      // Load saved page layout
       try {
-        const data = await api<Record<string, unknown>>(`/api/builder/grapesjs?slug=${slug}`);
+        const data = await api<Record<string, unknown>>(
+          `/api/builder/grapesjs?slug=${slug}`
+        );
         const hasData = data && Object.keys(data).length > 0;
-          if (hasData) {
-            const html = data.html || data["gjs-html"] || "";
-            const css = data.css || data["gjs-css"] || "";
-            const components =
-              data.components || data["gjs-components"] || html;
-            const styles = data.styles || data["gjs-styles"] || css;
+        if (hasData) {
+          const html = data.html || data["gjs-html"] || "";
+          const css = data.css || data["gjs-css"] || "";
+          const components =
+            data.components || data["gjs-components"] || html;
+          const styles = data.styles || data["gjs-styles"] || css;
 
-            if (styles && styles !== css) {
-              try {
-                editor.setStyle(JSON.parse(styles as string));
-              } catch {
-                editor.setStyle(styles as string);
-              }
-            } else if (css) {
-              editor.setStyle(css);
+          if (styles && styles !== css) {
+            try {
+              editor.setStyle(JSON.parse(styles as string));
+            } catch {
+              editor.setStyle(styles as string);
             }
-            if (components && components !== html) {
-              try {
-                editor.setComponents(JSON.parse(components as string));
-              } catch {
-                editor.setComponents(components as string);
-              }
-            } else if (html) {
-              editor.setComponents(html);
-            }
+          } else if (css) {
+            editor.setStyle(css);
           }
+          if (components && components !== html) {
+            try {
+              editor.setComponents(JSON.parse(components as string));
+            } catch {
+              editor.setComponents(components as string);
+            }
+          } else if (html) {
+            editor.setComponents(html);
+          }
+        }
       } catch {}
 
       syncCanvasStyles(editor);
 
-      // Autosave on changes
+      // Autosave listeners
       editor.on("update", debouncedSave);
       editor.on("component:add", debouncedSave);
       editor.on("component:remove", debouncedSave);
@@ -435,46 +411,52 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
 
       const bm = editor.BlockManager;
 
-      // Basic blocks
+      // Basic block components
       const basicPreviews = {
-        div: `<svg viewBox="0 0 64 48" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="4" y="4" width="56" height="40" rx="4" stroke="#6b7280" stroke-width="2" fill="none"/><line x1="16" y1="20" x2="48" y2="20" stroke="#6b7280" stroke-width="1.5" stroke-dasharray="3 3"/><line x1="16" y1="28" x2="40" y2="28" stroke="#6b7280" stroke-width="1.5" stroke-dasharray="3 3"/></svg>`,
-        text: `<svg viewBox="0 0 64 48" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="4" y="4" width="56" height="40" rx="4" fill="#f3f4f6"/><line x1="12" y1="18" x2="52" y2="18" stroke="#374151" stroke-width="2.5" stroke-linecap="round"/><line x1="12" y1="26" x2="40" y2="26" stroke="#374151" stroke-width="2.5" stroke-linecap="round"/><line x1="12" y1="34" x2="46" y2="34" stroke="#9ca3af" stroke-width="2" stroke-linecap="round"/></svg>`,
-        image: `<svg viewBox="0 0 64 48" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="4" y="4" width="56" height="40" rx="4" fill="#e5e7eb" stroke="#6b7280" stroke-width="1.5"/><circle cx="24" cy="20" r="6" fill="#9ca3af"/><rect x="12" y="8" width="8" height="8" rx="2" fill="#d1d5db"/></svg>`,
-        button: `<svg viewBox="0 0 64 48" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="8" y="12" width="48" height="24" rx="6" fill="#3b82f6"/><text x="32" y="29" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold" font-family="sans-serif">Button</text></svg>`,
-        link: `<svg viewBox="0 0 64 48" fill="none" xmlns="http://www.w3.org/2000/svg"><line x1="12" y1="24" x2="52" y2="24" stroke="#3b82f6" stroke-width="2" stroke-linecap="round"/><path d="M28 16 L16 24 L28 32" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+        div: `<svg viewBox="0 0 64 48" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="4" y="4" width="56" height="40" rx="6" stroke="#94a3b8" stroke-width="1.5" fill="#f8fafc"/><line x1="16" y1="20" x2="48" y2="20" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="3 3"/><line x1="16" y1="28" x2="40" y2="28" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="3 3"/></svg>`,
+        text: `<svg viewBox="0 0 64 48" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="4" y="4" width="56" height="40" rx="6" fill="#f8fafc" stroke="#e2e8f0"/><line x1="12" y1="18" x2="52" y2="18" stroke="#334155" stroke-width="2.5" stroke-linecap="round"/><line x1="12" y1="26" x2="40" y2="26" stroke="#334155" stroke-width="2.5" stroke-linecap="round"/><line x1="12" y1="34" x2="46" y2="34" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/></svg>`,
+        image: `<svg viewBox="0 0 64 48" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="4" y="4" width="56" height="40" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/><circle cx="24" cy="20" r="5" fill="#94a3b8"/><path d="M10 38 L24 24 L36 34 L46 26 L54 38 Z" fill="#cbd5e1"/></svg>`,
+        button: `<svg viewBox="0 0 64 48" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="14" width="44" height="20" rx="6" fill="#2563eb"/><text x="32" y="28" text-anchor="middle" fill="#fff" font-size="9" font-weight="bold" font-family="sans-serif">Tombol</text></svg>`,
+        link: `<svg viewBox="0 0 64 48" fill="none" xmlns="http://www.w3.org/2000/svg"><line x1="14" y1="24" x2="50" y2="24" stroke="#2563eb" stroke-width="2" stroke-linecap="round"/><path d="M26 16 L14 24 L26 32" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
       };
+
       bm.add("basic-div", {
-        label: renderBlockLabel("Div"),
-        content: "<div style='padding:20px;min-height:60px;border:1px dashed #ccc;'>Container</div>",
+        label: renderBlockLabel("Container Div"),
+        content:
+          "<div style='padding:24px;min-height:60px;border:1px dashed #cbd5e1;'>Kontainer Elemen</div>",
         category: "Basic",
         media: basicPreviews.div,
       });
       bm.add("basic-text", {
-        label: renderBlockLabel("Text"),
-        content: "<div class='text-element' style='padding:10px;'><p style='margin:0;font-size:16px;color:#333;'>Teks disini</p></div>",
+        label: renderBlockLabel("Teks Paragraf"),
+        content:
+          "<div class='text-element' style='padding:8px;'><p style='margin:0;font-size:16px;color:#1e293b;'>Masukkan teks Anda di sini...</p></div>",
         category: "Basic",
         media: basicPreviews.text,
       });
       bm.add("basic-image", {
-        label: renderBlockLabel("Image"),
-        content: '<img src="https://placehold.co/600x400/eee/999?text=Gambar" alt="Image" style="max-width:100%;height:auto;display:block;" />',
+        label: renderBlockLabel("Gambar"),
+        content:
+          '<img src="https://placehold.co/600x400/f1f5f9/94a3b8?text=Gambar" alt="Image" style="max-width:100%;height:auto;display:block;border-radius:8px;" />',
         category: "Basic",
         media: basicPreviews.image,
       });
       bm.add("basic-button", {
-        label: renderBlockLabel("Button"),
-        content: '<a class="btn-element" style="display:inline-block;padding:10px 24px;background:#3b82f6;color:#fff;border-radius:6px;text-decoration:none;font-size:14px;cursor:pointer;">Button</a>',
+        label: renderBlockLabel("Tombol Aksi"),
+        content:
+          '<a class="btn-element" style="display:inline-block;padding:12px 28px;background:#2563eb;color:#ffffff;border-radius:8px;text-decoration:none;font-size:14px;font-weight:600;cursor:pointer;">Klik Di Sini</a>',
         category: "Basic",
         media: basicPreviews.button,
       });
       bm.add("basic-link", {
-        label: renderBlockLabel("Link"),
-        content: '<a href="#" style="color:#3b82f6;text-decoration:underline;font-size:14px;cursor:pointer;">Link text</a>',
+        label: renderBlockLabel("Tautan Link"),
+        content:
+          '<a href="#" style="color:#2563eb;text-decoration:underline;font-size:14px;cursor:pointer;">Tautan Halaman</a>',
         category: "Basic",
         media: basicPreviews.link,
       });
 
-      // Load theme blocks in parallel to speed up initialization under laggy networks
+      // Load theme components in parallel
       await Promise.all(
         THEMES.map(async (theme) => {
           try {
@@ -494,7 +476,7 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
                 content: c.source,
                 category: `${theme.label} — ${catKey}`,
                 media: c.preview
-                  ? `<img src="${c.preview}" alt="${escapeHtml(displayName)}" style="display:block;width:100%;height:auto;aspect-ratio:64/48;object-fit:cover;border-radius:4px;" />`
+                  ? `<img src="${c.preview}" alt="${escapeHtml(displayName)}" style="display:block;width:100%;height:auto;aspect-ratio:64/44;object-fit:cover;border-radius:6px;" />`
                   : undefined,
               });
             });
@@ -502,13 +484,13 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
         })
       );
 
-      // Close all categories via the GrapesJS API so the caret icon also updates
+      // Close all categories initially for a clean list
       try {
-        const cats = (editor.BlockManager as unknown as { categories: { each: (cb: (cat: { set: (key: string, val: boolean) => void }) => void) => void } }).categories;
+        const cats = bm.categories;
         if (cats) cats.each((cat) => cat.set("open", false));
       } catch {}
 
-      // Watch for stylesheet additions in the parent document and sync them to canvas
+      // Watch for style tags addition in document head and sync to canvas
       observer = new MutationObserver(() => {
         syncCanvasStyles(editor);
       });
@@ -534,6 +516,24 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
     };
   }, [slug, debouncedSave]);
 
+  // Device switching handler
+  const handleSelectDevice = useCallback((newDevice: DeviceType) => {
+    setDevice(newDevice);
+    const editor = editorRef.current;
+    if (!editor) return;
+    editor.setDevice(newDevice);
+  }, []);
+
+  // Undo / Redo handlers
+  const handleUndo = useCallback(() => {
+    editorRef.current?.runCommand("core:undo");
+  }, []);
+
+  const handleRedo = useCallback(() => {
+    editorRef.current?.runCommand("core:redo");
+  }, []);
+
+  // Media Asset Picker Selection
   function handleSelectAsset(src: string) {
     const editor = editorRef.current;
     if (!editor) return;
@@ -546,8 +546,8 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
     assetTargetRef.current = null;
   }
 
-  function togglePublish() {
-    setPublishedError(null);
+  // Publish toggle
+  function handleTogglePublish() {
     startPublishedTransition(async () => {
       const next = !published;
       try {
@@ -556,91 +556,142 @@ export default function GrapesEditor({ pageId, slug, hideHeader }: Props) {
           body: { published: next },
         });
         setPublished(next);
+        setPageInfo((prev) => ({ ...prev, published: next }));
+        appToast.success(
+          next ? "Halaman dipublikasikan!" : "Publikasi ditarik (Draft)"
+        );
       } catch (err) {
-        setPublishedError(err instanceof Error ? err.message : "Gagal update publish state");
+        appToast.error(
+          err instanceof Error
+            ? err.message
+            : "Gagal memperbarui status publikasi"
+        );
       }
     });
   }
 
+  // Resizable sidebar logic
+  const handleResizeMouseDown = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startWidth = sidebarWidth;
+
+    const onMouseMove = (moveEvent: MouseEvent) => {
+      const deltaX = moveEvent.clientX - startX;
+      let newWidth = startWidth - deltaX;
+      if (newWidth < 260) newWidth = 260;
+      if (newWidth > 500) newWidth = 500;
+      setSidebarWidth(newWidth);
+      if (editorRef.current?.refresh) {
+        editorRef.current.refresh();
+      }
+    };
+
+    const onMouseUp = () => {
+      document.removeEventListener("mousemove", onMouseMove);
+      document.removeEventListener("mouseup", onMouseUp);
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+    };
+
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+    document.addEventListener("mousemove", onMouseMove);
+    document.addEventListener("mouseup", onMouseUp);
+  }, [sidebarWidth]);
+
   return (
-    <div className="flex h-full flex-col relative">
+    <div className="gjs-builder-editor flex h-full w-full flex-col overflow-hidden bg-background">
+      {/* Loading Overlay */}
       {!ready && (
-        <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-background/95 backdrop-blur-sm transition-opacity duration-300">
-          <div className="flex flex-col items-center gap-4">
-            <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-            <div className="flex flex-col items-center gap-1.5 text-center">
-              <p className="text-sm font-semibold text-foreground">Menyiapkan Workspace Editor...</p>
-              <p className="text-xs text-muted-foreground animate-pulse">Memuat template dan modul desain...</p>
+        <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-background/95 backdrop-blur-xs transition-opacity">
+          <div className="flex flex-col items-center gap-4 text-center">
+            <div className="size-9 animate-spin rounded-full border-3 border-primary border-t-transparent" />
+            <div className="space-y-1">
+              <p className="text-sm font-semibold text-foreground">
+                Menyiapkan Editor...
+              </p>
+              <p className="text-xs text-muted-foreground animate-pulse">
+                Memuat modul dan komponen desain
+              </p>
             </div>
           </div>
         </div>
       )}
-      {!hideHeader ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-background px-4 py-2">
-          <div className="flex items-center gap-3">
-            <Button asChild variant="ghost" size="sm">
-              <Link href="/admin/pages">
-                <ArrowLeft className="mr-1 h-4 w-4" />
-                Back
-              </Link>
-            </Button>
-            <div>
-              <p className="text-sm font-semibold">Editing · {buildPublicPagePath(slug)}</p>
-              <p className="text-xs text-muted-foreground">
-                {ready
-                  ? saveStatus || "Autosave aktif"
-                  : "Loading editor..."}
-              </p>
-            </div>
-            {published ? (
-              <span className="rounded-md border border-transparent bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
-                Published
-              </span>
-            ) : (
-              <span className="rounded-md border bg-secondary px-2 py-0.5 text-xs font-semibold text-secondary-foreground">
-                Draft
-              </span>
-            )}
-          </div>
-          <div className="flex items-center gap-2">
-            {publishedError ? (
-              <span className="text-xs text-destructive">
-                {publishedError}
-              </span>
-            ) : null}
-            <Button
-              type="button"
-              size="sm"
-              variant={published ? "outline" : "default"}
-              onClick={togglePublish}
-              disabled={publishedPending}
-            >
-              {publishedPending ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : published ? (
-                <EyeOff className="mr-2 h-4 w-4" />
-              ) : (
-                <Eye className="mr-2 h-4 w-4" />
-              )}
-              {published ? "Unpublish" : "Publish"}
-            </Button>
-          </div>
-        </div>
-      ) : null}
-      <div
-        ref={containerRef}
-        className="flex-1"
-        style={{ minHeight: 0 }}
+
+      {/* Top Unified Toolbar */}
+      <BuilderToolbar
+        page={pageInfo}
+        device={device}
+        onSelectDevice={handleSelectDevice}
+        onUndo={handleUndo}
+        onRedo={handleRedo}
+        onOpenAssets={() => setShowAssetPicker(true)}
+        onOpenAi={() => setAiSheetOpen(true)}
+        onOpenSettings={() => setIsSettingsOpen(true)}
+        saveStatus={saveStatus}
+        published={published}
+        publishedPending={publishedPending}
+        onTogglePublish={handleTogglePublish}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={handleToggleFullscreen}
       />
+
+      {/* Main Workspace: Canvas + Sidebar */}
+      <div className="flex min-h-0 flex-1 relative overflow-hidden">
+        {/* Canvas Area */}
+        <div className="relative min-w-0 flex-1 bg-muted/40 h-full overflow-hidden">
+          <div
+            ref={canvasContainerRef}
+            className="w-full h-full"
+            style={{ minHeight: 0 }}
+          />
+        </div>
+
+        {/* Resizer Handle */}
+        <div
+          onMouseDown={handleResizeMouseDown}
+          onDoubleClick={() => setSidebarWidth(340)}
+          className="group relative z-10 w-1.5 shrink-0 cursor-col-resize bg-border/40 hover:bg-primary/40 transition-colors"
+          title="Geser untuk mengatur lebar sidebar (klik ganda untuk reset)"
+        >
+          <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-0.5 group-hover:bg-primary transition-colors" />
+        </div>
+
+        {/* Sidebar Tabs Area */}
+        <div
+          style={{ width: `${sidebarWidth}px` }}
+          className="shrink-0 h-full overflow-hidden"
+        >
+          <BuilderSidebar
+            activeTab={sidebarTab}
+            onTabChange={setSidebarTab}
+            onOpenAssets={() => setShowAssetPicker(true)}
+          />
+        </div>
+      </div>
+
+      {/* Modal Dialogs */}
       <AssetPicker
         open={showAssetPicker}
         onSelect={handleSelectAsset}
-        onClose={() => { setShowAssetPicker(false); assetTargetRef.current = null; }}
+        onClose={() => {
+          setShowAssetPicker(false);
+          assetTargetRef.current = null;
+        }}
       />
+
       <AiChatSheet
         open={aiSheetOpen}
         onOpenChange={setAiSheetOpen}
         editor={editorRef.current}
+      />
+
+      <EditPageDialog
+        page={pageInfo}
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+        domains={domains}
       />
     </div>
   );
