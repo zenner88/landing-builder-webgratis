@@ -1,19 +1,100 @@
-/* ==========================================================================
-   Clean Modern GrapesJS Editor Styling (Inspired by Nexomarket)
-   ========================================================================== */
+/* Modern Premium Theme for GrapesJS Editor (Compatible with Tailwind v3) */
+.gjs-storefront-editor {
+  /* HSL triplet variables for Tailwind v3 compatibility */
+  --background: 0 0% 100%;
+  --foreground: 222.2 84% 4.9%;
+  --card: 0 0% 100%;
+  --card-foreground: 222.2 84% 4.9%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222.2 84% 4.9%;
+  --primary: 222.2 47.4% 11.2%;
+  --primary-foreground: 210 40% 98%;
+  --secondary: 210 40% 96.1%;
+  --secondary-foreground: 222.2 47.4% 11.2%;
+  --muted: 210 40% 96.1%;
+  --muted-foreground: 215.4 16.3% 46.9%;
+  --accent: 210 40% 96.1%;
+  --accent-foreground: 222.2 47.4% 11.2%;
+  --border: 214.3 31.8% 91.4%;
+  --input: 214.3 31.8% 91.4%;
+  --ring: 222.2 84% 4.9%;
 
-.gjs-builder-editor {
-  --gjs-font-family: var(--font-figtree), system-ui, -apple-system, sans-serif;
-  --gjs-primary-color: hsl(var(--primary));
-  --gjs-secondary-color: hsl(var(--foreground));
-  --gjs-tertiary-color: hsl(var(--primary));
-  --gjs-quaternary-color: hsl(var(--primary));
-  --gjs-main-color: hsl(var(--background));
-  --gjs-main-dark-color: hsl(var(--border));
-  --gjs-font-color: hsl(var(--foreground));
+  /* Direct color variables for GrapesJS CSS rules and color-mix() */
+  --c-border: hsl(214.3 31.8% 91.4%);
+  --c-bg: hsl(0 0% 100%);
+  --c-fg: hsl(222.2 84% 4.9%);
+  --c-card: hsl(0 0% 100%);
+  --c-card-fg: hsl(222.2 84% 4.9%);
+  --c-muted: hsl(210 40% 96.1%);
+  --c-muted-fg: hsl(215.4 16.3% 46.9%);
+  --c-primary: hsl(222.2 47.4% 11.2%);
+  --c-primary-fg: hsl(210 40% 98%);
+
+  --gjs-primary-color: var(--c-primary);
+  --gjs-secondary-color: var(--c-fg);
+  --gjs-tertiary-color: var(--c-primary);
+  --gjs-quaternary-color: var(--c-primary);
+  --gjs-main-color: var(--c-bg);
+  --gjs-main-light-color: color-mix(in oklab, var(--c-primary) 10%, transparent);
+  --gjs-main-dark-color: var(--c-border);
+  --gjs-secondary-dark-color: color-mix(in oklab, var(--c-muted) 52%, transparent);
+  --gjs-soft-light-color: color-mix(in oklab, var(--c-muted) 68%, transparent);
+  --gjs-font-color: var(--c-fg);
   --gjs-font-size: 12px;
-  --gjs-color-blue: hsl(var(--primary));
-  font-family: var(--gjs-font-family);
+  --gjs-flex-item-gap: 8px;
+  --gjs-color-blue: var(--c-primary);
+  font-family: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+}
+
+.dark .gjs-storefront-editor,
+.gjs-storefront-editor.dark {
+  --background: 224 71% 4%;
+  --foreground: 210 40% 98%;
+  --card: 224 71% 7%;
+  --card-foreground: 210 40% 98%;
+  --popover: 224 71% 7%;
+  --popover-foreground: 210 40% 98%;
+  --primary: 210 40% 98%;
+  --primary-foreground: 222.2 47.4% 11.2%;
+  --secondary: 217.2 32.6% 17.5%;
+  --secondary-foreground: 210 40% 98%;
+  --muted: 217.2 32.6% 12%;
+  --muted-foreground: 215 20.2% 65.1%;
+  --accent: 217.2 32.6% 17.5%;
+  --accent-foreground: 210 40% 98%;
+  --border: 217.2 32.6% 17.5%;
+  --input: 217.2 32.6% 17.5%;
+  --ring: 212.7 26.8% 83.9%;
+
+  --c-border: hsl(217.2 32.6% 17.5%);
+  --c-bg: hsl(224 71% 4%);
+  --c-fg: hsl(210 40% 98%);
+  --c-card: hsl(224 71% 7%);
+  --c-card-fg: hsl(210 40% 98%);
+  --c-muted: hsl(217.2 32.6% 12%);
+  --c-muted-fg: hsl(215 20.2% 65.1%);
+  --c-primary: hsl(210 40% 98%);
+  --c-primary-fg: hsl(222.2 47.4% 11.2%);
+
+  --gjs-primary-color: var(--c-primary);
+  --gjs-secondary-color: var(--c-fg);
+  --gjs-tertiary-color: var(--c-primary);
+  --gjs-quaternary-color: var(--c-primary);
+  --gjs-main-color: var(--c-bg);
+  --gjs-main-light-color: color-mix(in oklab, var(--c-primary) 10%, transparent);
+  --gjs-main-dark-color: var(--c-border);
+  --gjs-secondary-dark-color: color-mix(in oklab, var(--c-muted) 52%, transparent);
+  --gjs-soft-light-color: color-mix(in oklab, var(--c-muted) 68%, transparent);
+  --gjs-font-color: var(--c-fg);
+  --gjs-color-blue: #38bdf8;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 .gjs-ghost,
@@ -21,422 +102,866 @@
 .gjs-block,
 .gjs-badge,
 .gjs-highlighter {
-  font-family: var(--gjs-font-family) !important;
+  font-family: var(--font-figtree), ui-sans-serif, system-ui, sans-serif !important;
 }
 
-/* Base resets & GrapesJS background overrides */
-.gjs-builder-editor .gjs-editor,
-.gjs-builder-editor .gjs-editor-cont,
-.gjs-builder-editor .gjs-one-bg,
-.gjs-builder-editor .gjs-two-bg,
-.gjs-builder-editor .gjs-three-bg {
-  background: hsl(var(--card)) !important;
-  color: hsl(var(--foreground)) !important;
+.gjs-storefront-editor .gjs-storefront-sidebar {
+  background: color-mix(in oklab, var(--c-bg) 94%, var(--c-muted));
+  color: var(--c-fg);
+  box-shadow: -12px 0 32px color-mix(in oklab, var(--c-fg) 5%, transparent);
 }
 
-/* ==========================================================================
-   Canvas Workspace
-   ========================================================================== */
-.gjs-builder-editor .gjs-cv-canvas {
-  width: 100% !important;
-  height: 100% !important;
-  top: 0 !important;
-  left: 0 !important;
-  background: #f1f5f9 !important; /* Soft Slate 100 canvas backdrop */
-  scrollbar-width: thin;
-  scrollbar-color: rgba(100, 116, 139, 0.4) transparent;
+.gjs-storefront-editor .gjs-storefront-sidebar__masthead {
+  min-height: 58px;
+  padding: 12px 16px 10px;
+  border-bottom: 1px solid var(--c-border);
+  background: color-mix(in oklab, var(--c-bg) 86%, var(--c-muted));
 }
 
-.gjs-builder-editor .gjs-cv-canvas::-webkit-scrollbar,
-.gjs-builder-editor .gjs-frames::-webkit-scrollbar,
-.gjs-builder-editor .gjs-frame-wrapper::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+.gjs-storefront-editor .gjs-storefront-sidebar__eyebrow {
+  color: var(--c-muted-fg);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  line-height: 1;
+  text-transform: uppercase;
 }
 
-.gjs-builder-editor .gjs-cv-canvas::-webkit-scrollbar-track,
-.gjs-builder-editor .gjs-frames::-webkit-scrollbar-track,
-.gjs-builder-editor .gjs-frame-wrapper::-webkit-scrollbar-track {
+.gjs-storefront-editor .gjs-storefront-sidebar__title {
+  margin-top: 5px;
+  color: var(--c-fg);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.gjs-storefront-editor .gjs-storefront-sidebar__status {
+  border: 1px solid color-mix(in oklab, var(--c-primary) 32%, var(--c-border));
+  border-radius: 999px;
+  padding: 4px 7px;
+  color: var(--c-primary);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  line-height: 1;
+}
+
+.gjs-storefront-editor .gjs-storefront-sidebar__tabs {
   background: transparent;
 }
 
-.gjs-builder-editor .gjs-cv-canvas::-webkit-scrollbar-thumb,
-.gjs-builder-editor .gjs-frames::-webkit-scrollbar-thumb,
-.gjs-builder-editor .gjs-frame-wrapper::-webkit-scrollbar-thumb {
-  background-color: rgba(100, 116, 139, 0.35);
+.gjs-storefront-editor .gjs-storefront-sidebar__tab {
+  min-height: unset;
+  border: none;
+  color: var(--c-muted-fg);
+  outline: none;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.gjs-storefront-editor .gjs-storefront-sidebar__tab:hover {
+  background: color-mix(in oklab, var(--c-muted) 42%, transparent);
+  color: var(--c-fg);
+}
+
+.gjs-storefront-editor .gjs-storefront-sidebar__tab:focus-visible {
+  box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--c-primary) 55%, transparent);
+}
+
+.gjs-storefront-editor .gjs-storefront-sidebar__tab--active,
+.gjs-storefront-editor .gjs-storefront-sidebar__tab--active:hover {
+  border: none;
+  background: var(--c-primary);
+  color: var(--primary-foreground, #ffffff);
+}
+
+.gjs-storefront-editor .gjs-storefront-sidebar__tab--active svg,
+.gjs-storefront-editor .gjs-storefront-sidebar__tab--active span {
+  color: var(--primary-foreground, #ffffff) !important;
+}
+
+.gjs-storefront-editor .gjs-storefront-sidebar__panel-intro {
+  border-color: var(--c-border);
+}
+
+.gjs-storefront-editor .gjs-storefront-sidebar__panel-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid color-mix(in oklab, var(--c-primary) 20%, var(--c-border));
+  border-radius: 8px;
+  background: color-mix(in oklab, var(--c-primary) 9%, var(--c-bg));
+  color: var(--c-primary);
+}
+
+.gjs-storefront-editor .gjs-storefront-sidebar__selection-chip {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start; gap: 8px;
+  gap: 8px;
+  border: 1px solid var(--c-border);
+  border-radius: 7px;
+  padding: 7px 9px;
+  background: var(--c-bg);
+  color: var(--c-muted-fg);
+  font-size: 10px;
+}
+
+.gjs-storefront-editor .gjs-storefront-sidebar__selection-chip strong {
+  overflow: hidden;
+  color: var(--c-fg);
+  font-size: 10px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+
+.gjs-storefront-editor .gjs-storefront-sidebar__context-card {
+  border-color: var(--c-border);
+}
+
+.gjs-storefront-editor .gjs-storefront-sidebar__mount {
+  min-height: 0;
+}
+
+.gjs-storefront-editor .gjs-editor,
+.gjs-storefront-editor .gjs-editor-cont,
+.gjs-storefront-editor .gjs-one-bg,
+.gjs-storefront-editor .gjs-two-bg,
+.gjs-storefront-editor .gjs-three-bg {
+  background: var(--c-bg);
+  color: var(--c-fg);
+}
+
+.gjs-storefront-editor .gjs-cv-canvas {
+  width: 100%;
+  height: 100%;
+  top: 0;
+  background: color-mix(in oklab, var(--c-muted) 45%, transparent);
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--c-muted-fg) 50%, transparent) color-mix(in oklab, var(--c-muted) 30%, transparent);
+}
+
+.gjs-storefront-editor .gjs-cv-canvas::-webkit-scrollbar,
+.gjs-storefront-editor .gjs-frames::-webkit-scrollbar,
+.gjs-storefront-editor .gjs-frame-wrapper::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.gjs-storefront-editor .gjs-cv-canvas::-webkit-scrollbar-track,
+.gjs-storefront-editor .gjs-frames::-webkit-scrollbar-track,
+.gjs-storefront-editor .gjs-frame-wrapper::-webkit-scrollbar-track {
+  background: color-mix(in oklab, var(--c-muted) 30%, transparent);
+  border-radius: 9999px;
+}
+
+.gjs-storefront-editor .gjs-cv-canvas::-webkit-scrollbar-thumb,
+.gjs-storefront-editor .gjs-frames::-webkit-scrollbar-thumb,
+.gjs-storefront-editor .gjs-frame-wrapper::-webkit-scrollbar-thumb {
+  background-color: color-mix(in oklab, var(--c-muted-fg) 50%, transparent);
   border-radius: 9999px;
   border: 2px solid transparent;
   background-clip: content-box;
 }
 
-.gjs-builder-editor .gjs-cv-canvas::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(100, 116, 139, 0.6);
+.gjs-storefront-editor .gjs-cv-canvas::-webkit-scrollbar-thumb:hover,
+.gjs-storefront-editor .gjs-frames::-webkit-scrollbar-thumb:hover,
+.gjs-storefront-editor .gjs-frame-wrapper::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in oklab, var(--c-muted-fg) 80%, transparent);
 }
 
-/* Device frame styling & centering */
-.gjs-builder-editor .gjs-frame-wrapper {
-  transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.25s ease !important;
-  margin: 0 auto !important;
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04) !important;
-  background: #ffffff !important;
+.gjs-storefront-editor .gjs-block-category,
+.gjs-storefront-editor .gjs-sm-sector {
+  border-bottom: 1px solid var(--c-border);
 }
 
-/* Component selection outline and badge */
-.gjs-builder-editor .gjs-highlighter {
-  outline: 2px solid hsl(var(--primary)) !important;
-  outline-offset: -2px !important;
+.gjs-storefront-editor .gjs-title,
+.gjs-storefront-editor .gjs-block-category .gjs-title,
+.gjs-storefront-editor .gjs-sm-sector-title {
+  background: color-mix(in oklab, var(--c-muted) 55%, transparent);
+  color: var(--c-fg);
+  padding: 11px 12px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
 }
 
-.gjs-builder-editor .gjs-badge {
-  background-color: hsl(var(--primary)) !important;
-  color: #ffffff !important;
-  font-size: 10px !important;
-  font-weight: 700 !important;
-  border-radius: 4px !important;
-  padding: 2px 6px !important;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15) !important;
+.gjs-storefront-editor .gjs-blocks-c,
+.gjs-storefront-editor .gjs-category-compact .gjs-blocks-c {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 8px;
 }
 
-/* ==========================================================================
-   Sidebar Panels Container
-   ========================================================================== */
-.gjs-builder-sidebar {
-  background: hsl(var(--card));
-  color: hsl(var(--foreground));
-  border-left: 1px solid hsl(var(--border));
+.gjs-storefront-editor .gjs-category-storefront .gjs-blocks-c {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 10px;
+  padding: 8px;
 }
 
-.gjs-builder-sidebar__mount {
-  min-height: 0;
+.gjs-storefront-editor .gjs-block {
+  width: auto;
+  min-height: 76px;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--c-border);
+  border-radius: 8px;
+  background: var(--c-card);
+  color: var(--c-fg);
+  box-shadow: none;
 }
 
-/* ==========================================================================
-   Block Manager (Cards & Grid)
-   ========================================================================== */
-.gjs-builder-sidebar #landing-gjs-blocks .gjs-block-category {
-  border-bottom: 1px solid hsl(var(--border));
-  background: hsl(var(--card));
+.gjs-storefront-editor .gjs-block:hover {
+  border-color: var(--c-primary);
+  color: var(--c-primary);
 }
 
-.gjs-builder-sidebar #landing-gjs-blocks .gjs-title {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  min-height: 38px !important;
-  padding: 10px 14px !important;
-  background: #f8fafc !important; /* slate-50 */
-  color: #334155 !important; /* slate-700 */
-  font-size: 11px !important;
-  font-weight: 700 !important;
-  letter-spacing: 0.04em !important;
-  text-transform: uppercase !important;
-  user-select: none !important;
-  cursor: pointer !important;
-  transition: background-color 140ms ease, color 140ms ease !important;
+.gjs-storefront-editor .gjs-block__media {
+  margin-bottom: 5px;
 }
 
-.gjs-builder-sidebar #landing-gjs-blocks .gjs-title:hover {
-  background: #f1f5f9 !important;
-  color: hsl(var(--primary)) !important;
+.gjs-storefront-block-preview {
+  display: flex;
+  flex-direction: column;
+  height: 44px;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--c-border);
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--c-muted) 45%, transparent);
+  color: var(--c-fg);
+  overflow: hidden;
+  position: relative;
+  transition: all 0.2s ease;
 }
 
-.gjs-builder-sidebar #landing-gjs-blocks .gjs-blocks-c {
-  display: grid !important;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  gap: 10px !important;
-  padding: 12px !important;
-  background: hsl(var(--card)) !important;
+.gjs-storefront-editor .gjs-block:hover .gjs-storefront-block-preview {
+  border-color: var(--c-primary);
+  background: color-mix(in oklab, var(--c-primary) 10%, transparent);
 }
 
-.gjs-builder-sidebar #landing-gjs-blocks .gjs-block {
-  width: auto !important;
-  min-height: 80px !important;
-  margin: 0 !important;
-  padding: 10px !important;
-  border: 1px solid hsl(var(--border)) !important;
-  border-radius: 10px !important;
-  background: #ffffff !important;
-  color: #1e293b !important;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03) !important;
-  transition: all 160ms cubic-bezier(0.4, 0, 0.2, 1) !important;
-  cursor: grab !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  justify-content: center !important;
-  text-align: center !important;
+.gjs-storefront-editor .gjs-sm-sectors,
+.gjs-storefront-editor .gjs-sm-properties,
+.gjs-storefront-editor .gjs-clm-tags,
+.gjs-storefront-editor .gjs-trt-traits {
+  background: var(--c-bg);
+  color: var(--c-fg);
 }
 
-.gjs-builder-sidebar #landing-gjs-blocks .gjs-block:hover {
-  border-color: hsl(var(--primary)) !important;
-  background: #f8fafc !important;
-  box-shadow: 0 6px 16px -2px rgba(0, 0, 0, 0.08) !important;
-  transform: translateY(-2px) !important;
+.gjs-storefront-editor .gjs-clm-select,
+.gjs-storefront-editor .gjs-clm-states-c {
+  display: none !important;
 }
 
-.gjs-builder-sidebar #landing-gjs-blocks .gjs-block:active {
-  cursor: grabbing !important;
-  transform: translateY(0) !important;
+.gjs-storefront-editor .gjs-sm-properties {
+  padding: 10px;
 }
 
-.gjs-builder-sidebar #landing-gjs-blocks .gjs-block__media {
-  width: 100% !important;
-  margin-bottom: 6px !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
+.gjs-storefront-editor .gjs-sm-property {
+  margin-bottom: 10px;
 }
 
-.gjs-builder-sidebar #landing-gjs-blocks .gjs-block__media svg {
-  width: 100% !important;
-  max-height: 44px !important;
+.gjs-storefront-editor .gjs-field {
+  border: 1px solid var(--c-border);
+  border-radius: 6px;
+  background: var(--c-bg);
+  color: var(--c-fg);
 }
 
-.gjs-builder-sidebar #landing-gjs-blocks .gjs-block__media img {
-  width: 100% !important;
-  height: auto !important;
-  aspect-ratio: 64/44 !important;
-  object-fit: cover !important;
-  border-radius: 6px !important;
+.gjs-storefront-editor .gjs-field input,
+.gjs-storefront-editor .gjs-field select,
+.gjs-storefront-editor .gjs-field textarea {
+  color: var(--c-fg);
 }
 
-.gjs-builder-sidebar #landing-gjs-blocks .gjs-block-label {
-  font-size: 11px !important;
-  font-weight: 600 !important;
-  color: #334155 !important;
-  line-height: 1.3 !important;
-  margin-top: 2px !important;
+.gjs-storefront-editor .gjs-layer {
+  padding: 6px 8px;
+  font-size: 11px;
 }
 
-/* ==========================================================================
-   Layers Manager
-   ========================================================================== */
-.gjs-builder-sidebar #landing-gjs-layers {
-  padding: 6px 4px !important;
-  background: hsl(var(--card)) !important;
+.gjs-storefront-editor .gjs-layer.gjs-layer-selected {
+  background: color-mix(in oklab, var(--c-primary) 10%, transparent);
+  color: var(--c-primary);
 }
 
-.gjs-builder-sidebar .gjs-layer {
-  font-size: 11px !important;
-  color: hsl(var(--foreground)) !important;
-  padding: 0 !important;
-  border: none !important;
+.gjs-storefront-editor .gjs-field-color {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 3px 42px 3px 6px;
+  position: relative;
+  overflow: visible;
 }
 
-.gjs-builder-sidebar .gjs-layer-item {
-  min-height: 34px !important;
-  padding: 4px 8px !important;
-  border-radius: 6px !important;
-  border-bottom: 1px solid #f1f5f9 !important;
-  background: transparent !important;
-  transition: background-color 140ms ease !important;
-  margin-block: 1px !important;
-  display: flex !important;
-  align-items: center !important;
+.gjs-storefront-editor .gjs-field-colorp {
+  width: 36px;
+  padding: 5px;
 }
 
-.gjs-builder-sidebar .gjs-layer-item:hover,
-.gjs-builder-sidebar .gjs-layer.gjs-hovered .gjs-layer-item {
-  background: #f8fafc !important;
-}
-
-.gjs-builder-sidebar .gjs-layer.gjs-selected .gjs-layer-item {
-  border-left: 3px solid hsl(var(--primary)) !important;
-  background: #f1f5f9 !important;
-  color: hsl(var(--primary)) !important;
-  font-weight: 700 !important;
-}
-
-.gjs-builder-sidebar .gjs-layer-name {
-  font-size: 11px !important;
-  font-weight: 500 !important;
-  color: inherit !important;
-  max-width: 220px !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  white-space: nowrap !important;
-}
-
-.gjs-builder-sidebar .gjs-layer-caret,
-.gjs-builder-sidebar .gjs-layer-vis {
-  color: #94a3b8 !important;
-  opacity: 0.8 !important;
-  padding: 3px !important;
-  border-radius: 4px !important;
-}
-
-.gjs-builder-sidebar .gjs-layer-caret:hover,
-.gjs-builder-sidebar .gjs-layer-vis:hover {
-  color: hsl(var(--primary)) !important;
-  opacity: 1 !important;
-  background: rgba(0, 0, 0, 0.05) !important;
-}
-
-/* ==========================================================================
-   Selector Manager
-   ========================================================================== */
-.gjs-builder-sidebar #landing-gjs-selectors {
-  background: transparent !important;
-  padding: 4px 0 !important;
-}
-
-.gjs-builder-sidebar .gjs-clm-tags {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  gap: 6px !important;
-  padding: 4px 0 !important;
-}
-
-.gjs-builder-sidebar .gjs-clm-tag {
-  background: #f1f5f9 !important;
-  border: 1px solid #cbd5e1 !important;
-  color: #0f172a !important;
-  border-radius: 6px !important;
-  padding: 3px 8px !important;
-  font-size: 11px !important;
-  font-weight: 600 !important;
-}
-
-.gjs-builder-sidebar .gjs-clm-tag-close {
-  color: #64748b !important;
-  margin-left: 6px !important;
-}
-
-.gjs-builder-sidebar .gjs-clm-tag-close:hover {
-  color: #ef4444 !important;
-}
-
-.gjs-builder-sidebar .gjs-clm-new {
-  border: 1px dashed #cbd5e1 !important;
-  border-radius: 6px !important;
-  padding: 3px 8px !important;
-  font-size: 11px !important;
-  color: #64748b !important;
-}
-
-/* ==========================================================================
-   Style Manager (Sectors, Properties, Fields)
-   ========================================================================== */
-.gjs-builder-sidebar #landing-gjs-styles .gjs-sm-sector {
-  border-bottom: 1px solid hsl(var(--border)) !important;
-  background: hsl(var(--card)) !important;
-}
-
-.gjs-builder-sidebar #landing-gjs-styles .gjs-sm-sector-title {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  min-height: 38px !important;
-  padding: 10px 14px !important;
-  background: #f8fafc !important;
-  color: #1e293b !important;
-  font-size: 11px !important;
-  font-weight: 700 !important;
-  letter-spacing: 0.04em !important;
-  text-transform: uppercase !important;
-  user-select: none !important;
-  cursor: pointer !important;
-  border-left: 3px solid hsl(var(--primary)) !important;
-}
-
-.gjs-builder-sidebar #landing-gjs-styles .gjs-sm-sector-title:hover {
-  background: #f1f5f9 !important;
-  color: hsl(var(--primary)) !important;
-}
-
-.gjs-builder-sidebar #landing-gjs-styles .gjs-sm-properties {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  gap: 10px 8px !important;
-  padding: 12px !important;
-  background: hsl(var(--card)) !important;
-}
-
-.gjs-builder-sidebar #landing-gjs-styles .gjs-sm-property {
-  width: 100% !important;
-  flex: 0 0 100% !important;
-  box-sizing: border-box !important;
-}
-
-.gjs-builder-sidebar #landing-gjs-styles .gjs-sm-property__width,
-.gjs-builder-sidebar #landing-gjs-styles .gjs-sm-property__min-width,
-.gjs-builder-sidebar #landing-gjs-styles .gjs-sm-property__max-width,
-.gjs-builder-sidebar #landing-gjs-styles .gjs-sm-property__height,
-.gjs-builder-sidebar #landing-gjs-styles .gjs-sm-property__min-height,
-.gjs-builder-sidebar #landing-gjs-styles .gjs-sm-property__max-height,
-.gjs-builder-sidebar #landing-gjs-styles .gjs-sm-property__gap,
-.gjs-builder-sidebar #landing-gjs-styles .gjs-sm-property__opacity,
-.gjs-builder-sidebar #landing-gjs-styles .gjs-sm-property--half {
-  width: calc(50% - 4px) !important;
-  flex: 0 0 calc(50% - 4px) !important;
-}
-
-.gjs-builder-sidebar #landing-gjs-styles .gjs-sm-label {
-  font-size: 10.5px !important;
-  font-weight: 600 !important;
-  color: #475569 !important;
-  margin-bottom: 4px !important;
+.gjs-storefront-editor .gjs-field-color {
+  position: relative !important;
   display: block !important;
-}
-
-.gjs-builder-sidebar .gjs-field {
-  background: #ffffff !important;
-  border: 1px solid #cbd5e1 !important;
-  border-radius: 6px !important;
-  color: #0f172a !important;
-  font-size: 11px !important;
-  padding: 4px 8px !important;
+  width: 100% !important;
+  height: 32px !important;
   min-height: 32px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 1px solid var(--c-border) !important;
+  border-radius: 6px !important;
+  background: var(--c-bg) !important;
   box-sizing: border-box !important;
   transition: border-color 140ms ease, box-shadow 140ms ease !important;
 }
 
-.gjs-builder-sidebar .gjs-field:focus-within {
-  border-color: hsl(var(--primary)) !important;
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15) !important;
+.gjs-storefront-editor .gjs-field-color:hover {
+  border-color: color-mix(in oklab, var(--c-primary) 35%, var(--c-border)) !important;
 }
 
-.gjs-builder-sidebar .gjs-field input,
-.gjs-builder-sidebar .gjs-field select,
-.gjs-builder-sidebar .gjs-field textarea {
-  color: #0f172a !important;
+.gjs-storefront-editor .gjs-field-color:focus-within {
+  border-color: var(--c-primary) !important;
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--c-primary) 20%, transparent) !important;
+}
+
+.gjs-storefront-editor .gjs-field-color input:not([type="color"]) {
+  width: 100% !important;
+  height: 100% !important;
+  padding: 0 36px 0 10px !important;
+  font-size: 11px !important;
   font-family: inherit !important;
-  background: transparent !important;
   border: none !important;
   outline: none !important;
+  background: transparent !important;
+  color: var(--c-fg) !important;
+  box-sizing: border-box !important;
+  box-shadow: none !important;
 }
 
-.gjs-builder-sidebar .gjs-field-color {
-  position: relative !important;
-  min-height: 32px !important;
-  display: flex !important;
-  align-items: center !important;
-}
-
-.gjs-builder-sidebar .gjs-field-color-picker,
-.gjs-builder-sidebar .gjs-field-colorp {
-  border: 1px solid #cbd5e1 !important;
+.gjs-storefront-editor .gjs-field-colorp,
+.gjs-storefront-editor .gjs-colorp-c,
+.gjs-storefront-editor .gjs-field-color-picker {
+  position: absolute !important;
+  right: 4px !important;
+  top: 4px !important;
+  bottom: auto !important;
+  left: auto !important;
+  transform: none !important;
+  width: 24px !important;
+  height: 24px !important;
+  margin: 0 !important;
+  padding: 0 !important;
   border-radius: 4px !important;
+  border: 1px solid color-mix(in oklab, var(--c-border) 75%, var(--c-fg)) !important;
   overflow: hidden !important;
   cursor: pointer !important;
+  z-index: 10 !important;
+  box-sizing: border-box !important;
 }
 
-/* ==========================================================================
-   Traits Manager
-   ========================================================================== */
-.gjs-builder-sidebar #landing-gjs-traits {
-  padding: 12px !important;
-  background: hsl(var(--card)) !important;
+.gjs-storefront-editor .gjs-field-colorp *,
+.gjs-storefront-editor .gjs-colorp-c *,
+.gjs-storefront-editor .gjs-field-color-picker *,
+.gjs-storefront-editor .gjs-colorp-m {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  transform: none !important;
+  border: none !important;
+  border-radius: inherit !important;
+  box-sizing: border-box !important;
 }
 
-.gjs-builder-sidebar #landing-gjs-traits .gjs-trt-trait {
-  margin-bottom: 12px !important;
+.gjs-storefront-editor input[type="color"] {
+  display: none !important;
+  visibility: hidden !important;
+  width: 0 !important;
+  height: 0 !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
 }
 
-.gjs-builder-sidebar #landing-gjs-traits .gjs-label {
-  font-size: 11px !important;
-  font-weight: 600 !important;
-  color: #475569 !important;
-  margin-bottom: 4px !important;
+.gjs-storefront-editor input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0 !important;
+}
+
+.gjs-storefront-editor input[type="color"]::-webkit-color-swatch {
+  border: none !important;
+}
+
+/* GrapesJS managers: modern, elegant, standard UI styling */
+.gjs-storefront-editor .gjs-block-category,
+.gjs-storefront-editor .gjs-sm-sector,
+.gjs-storefront-editor .gjs-trait-category {
+  border-bottom: 1px solid var(--c-border);
+  background: var(--c-bg);
+}
+
+.gjs-storefront-editor .gjs-block-category .gjs-title,
+.gjs-storefront-editor .gjs-sm-sector-title,
+.gjs-storefront-editor .gjs-trait-category .gjs-title {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start; gap: 8px;
+  min-height: 38px;
+  padding: 10px 14px;
+  background: color-mix(in oklab, var(--c-muted) 38%, var(--c-bg));
+  color: var(--c-fg);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  user-select: none;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.gjs-storefront-editor .gjs-block-category .gjs-title:hover,
+.gjs-storefront-editor .gjs-sm-sector-title:hover,
+.gjs-storefront-editor .gjs-trait-category .gjs-title:hover {
+  background: color-mix(in oklab, var(--c-primary) 9%, var(--c-muted));
+  color: var(--c-primary);
+}
+
+.gjs-storefront-editor .gjs-blocks-c {
+  gap: 10px;
+  padding: 12px;
+}
+
+.gjs-storefront-editor .gjs-block {
+  min-height: 84px;
+  padding: 10px;
+  border: 1px solid var(--c-border);
+  border-radius: 12px;
+  background: var(--c-card);
+  color: var(--c-fg);
+  box-shadow: 0 1px 2px color-mix(in oklab, var(--c-fg) 3%, transparent);
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+  cursor: grab;
+}
+
+.gjs-storefront-editor .gjs-block:hover {
+  border-color: color-mix(in oklab, var(--c-primary) 65%, var(--c-border));
+  background: color-mix(in oklab, var(--c-primary) 4%, var(--c-card));
+  box-shadow: 0 6px 16px color-mix(in oklab, var(--c-primary) 12%, transparent);
+  color: var(--c-fg);
+  transform: translateY(-2px);
+}
+
+.gjs-storefront-editor .gjs-block:active {
+  cursor: grabbing;
+  transform: translateY(0);
+}
+
+.gjs-storefront-editor .gjs-block:focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--c-primary) 60%, transparent);
+  outline-offset: 2px;
+}
+
+.gjs-storefront-editor .gjs-block-label {
+  margin-top: 6px;
+  color: var(--c-fg);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.gjs-storefront-editor .gjs-storefront-block-preview {
+  border-color: color-mix(in oklab, var(--c-border) 86%, var(--c-fg));
+  border-radius: 8px;
+  background: color-mix(in oklab, var(--c-muted) 55%, var(--c-bg));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c-bg) 34%, transparent);
+}
+
+.gjs-storefront-editor .gjs-layer {
+  border-bottom: 0;
+  color: var(--c-fg);
+  font-size: 11px;
+  padding: 1px 4px;
+}
+
+.gjs-storefront-editor .gjs-layer-item {
+  min-height: 36px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border-bottom: 1px solid color-mix(in oklab, var(--c-border) 40%, transparent);
+  background: transparent;
+  transition: background-color 140ms ease, color 140ms ease;
+  margin-block: 2px;
+}
+
+.gjs-storefront-editor .gjs-layer-item:hover,
+.gjs-storefront-editor .gjs-layer.gjs-hovered .gjs-layer-item {
+  background: color-mix(in oklab, var(--c-muted) 60%, transparent);
+}
+
+.gjs-storefront-editor .gjs-layer.gjs-selected .gjs-layer-item {
+  border-left: 3px solid var(--c-primary);
+  background: color-mix(in oklab, var(--c-primary) 12%, transparent);
+  color: var(--c-primary);
+  font-weight: 700;
+}
+
+.gjs-storefront-editor .gjs-layer-title-inn {
+  gap: 8px;
+}
+
+.gjs-storefront-editor .gjs-layer-name {
+  max-width: 210px;
+  color: inherit;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.gjs-storefront-editor .gjs-layer__icon {
+  color: var(--c-muted-fg);
+}
+
+.gjs-storefront-editor .gjs-layer-caret,
+.gjs-storefront-editor .gjs-layer-vis {
+  color: var(--c-muted-fg);
+  opacity: 0.8;
+  padding: 2px;
+  border-radius: 4px;
+}
+
+.gjs-storefront-editor .gjs-layer-caret:hover,
+.gjs-storefront-editor .gjs-layer-vis:hover {
+  color: var(--c-primary);
+  opacity: 1;
+  background: color-mix(in oklab, var(--c-primary) 10%, transparent);
+}
+
+.gjs-storefront-editor .gjs-sm-sectors,
+.gjs-storefront-editor .gjs-sm-properties,
+.gjs-storefront-editor .gjs-trt-traits,
+.gjs-storefront-editor .gjs-clm-tags {
+  background: var(--c-bg);
+}
+
+.gjs-storefront-editor .gjs-sm-sector-title {
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: 40px;
+  border-left: 3px solid color-mix(in oklab, var(--c-primary) 75%, transparent);
+  border-bottom-color: color-mix(in oklab, var(--c-border) 80%, transparent);
+  background: color-mix(in oklab, var(--c-muted) 32%, var(--c-bg));
+  color: color-mix(in oklab, var(--c-fg) 90%, var(--c-primary));
+  font-size: 11px;
+  letter-spacing: 0.05em;
+}
+
+.gjs-storefront-editor .gjs-sm-sector-label {
+  margin-left: 0;
+  font-weight: 700;
+}
+
+.gjs-storefront-editor .gjs-sm-properties {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 12px 10px !important;
+  padding: 12px 12px 14px !important;
+}
+
+.gjs-storefront-editor .gjs-sm-property {
+  float: none !important;
+  width: 100% !important;
+  flex: 0 0 100% !important;
+  margin-bottom: 0 !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+}
+
+.gjs-storefront-editor .gjs-sm-property__width,
+.gjs-storefront-editor .gjs-sm-property__min-width,
+.gjs-storefront-editor .gjs-sm-property__max-width,
+.gjs-storefront-editor .gjs-sm-property__height,
+.gjs-storefront-editor .gjs-sm-property__min-height,
+.gjs-storefront-editor .gjs-sm-property__max-height,
+.gjs-storefront-editor .gjs-sm-property__left,
+.gjs-storefront-editor .gjs-sm-property__top,
+.gjs-storefront-editor .gjs-sm-property__right,
+.gjs-storefront-editor .gjs-sm-property__bottom,
+.gjs-storefront-editor .gjs-sm-property__line-height,
+.gjs-storefront-editor .gjs-sm-property__letter-spacing,
+.gjs-storefront-editor .gjs-sm-property__gap,
+.gjs-storefront-editor .gjs-sm-property__z-index,
+.gjs-storefront-editor .gjs-sm-property__opacity,
+.gjs-storefront-editor .gjs-sm-property--half {
+  width: calc(50% - 5px) !important;
+  flex: 0 0 calc(50% - 5px) !important;
+}
+
+.gjs-storefront-editor .gjs-sm-composite {
+  width: 100% !important;
+  flex: 0 0 100% !important;
+  border: 1px solid color-mix(in oklab, var(--c-border) 80%, transparent) !important;
+  background: color-mix(in oklab, var(--c-muted) 20%, var(--c-bg)) !important;
+  border-radius: 10px !important;
+  padding: 10px !important;
+  box-sizing: border-box !important;
+  margin-bottom: 6px !important;
+}
+
+.gjs-storefront-editor .gjs-sm-composite .gjs-sm-properties {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 8px 8px !important;
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  clear: both !important;
+}
+
+.gjs-storefront-editor .gjs-sm-composite .gjs-sm-property {
   display: block !important;
+  float: none !important;
+  clear: none !important;
+  width: calc(50% - 4px) !important;
+  flex: 0 0 calc(50% - 4px) !important;
+  max-width: calc(50% - 4px) !important;
+  margin: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  box-sizing: border-box !important;
 }
+
+.gjs-storefront-editor .gjs-sm-composite .gjs-sm-property__color {
+  width: 100% !important;
+  flex: 0 0 100% !important;
+  max-width: 100% !important;
+}
+
+/* Empty Stack Properties (Box Shadow, Transform) */
+.gjs-storefront-editor .gjs-sm-stack .gjs-field,
+.gjs-storefront-editor .gjs-sm-property__box-shadow .gjs-field,
+.gjs-storefront-editor .gjs-sm-property__transform .gjs-field {
+  min-height: 36px !important;
+  background: color-mix(in oklab, var(--c-muted) 25%, var(--c-bg)) !important;
+  border: 1px dashed color-mix(in oklab, var(--c-border) 90%, var(--c-fg)) !important;
+  border-radius: 8px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+}
+
+.gjs-storefront-editor .gjs-sm-stack .gjs-sm-layers,
+.gjs-storefront-editor .gjs-sm-property__box-shadow .gjs-sm-layers,
+.gjs-storefront-editor .gjs-sm-property__transform .gjs-sm-layers {
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.gjs-storefront-editor .gjs-sm-stack .gjs-field:empty::before,
+.gjs-storefront-editor .gjs-sm-stack .gjs-sm-layers:empty::before,
+.gjs-storefront-editor .gjs-sm-property__box-shadow .gjs-field:empty::before,
+.gjs-storefront-editor .gjs-sm-property__transform .gjs-field:empty::before {
+  content: "Default (Tanpa efek) · Klik + untuk tambah";
+  display: block;
+  color: var(--c-muted-fg);
+  font-size: 11px;
+  font-weight: 500;
+  font-style: italic;
+  opacity: 0.75;
+}
+
+.gjs-storefront-editor .gjs-sm-label,
+.gjs-storefront-editor .gjs-sm-label-wrp,
+.gjs-storefront-editor .gjs-trt-trait .gjs-label {
+  color: color-mix(in oklab, var(--c-fg) 75%, var(--c-muted-fg));
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.gjs-storefront-editor .gjs-sm-label-wrp {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  min-height: 22px !important;
+  margin-bottom: 6px !important;
+  padding: 0 !important;
+}
+
+.gjs-storefront-editor .gjs-field,
+.gjs-storefront-editor .gjs-sm-field,
+.gjs-storefront-editor .gjs-clm-field {
+  min-height: 34px;
+  border: 1px solid var(--c-border);
+  border-radius: 8px;
+  background: var(--c-bg);
+  color: var(--c-fg);
+  box-shadow: none;
+  transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+
+.gjs-storefront-editor .gjs-field:hover,
+.gjs-storefront-editor .gjs-sm-field:hover,
+.gjs-storefront-editor .gjs-clm-field:hover {
+  border-color: color-mix(in oklab, var(--c-primary) 40%, var(--c-border));
+}
+
+.gjs-storefront-editor .gjs-field:focus-within,
+.gjs-storefront-editor .gjs-sm-field:focus-within,
+.gjs-storefront-editor .gjs-clm-field:focus-within {
+  border-color: var(--c-primary);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--c-primary) 15%, transparent);
+}
+
+.gjs-storefront-editor .gjs-field input,
+.gjs-storefront-editor .gjs-field select,
+.gjs-storefront-editor .gjs-field textarea,
+.gjs-storefront-editor .gjs-sm-field input,
+.gjs-storefront-editor .gjs-sm-field select,
+.gjs-storefront-editor .gjs-sm-field textarea,
+.gjs-storefront-editor .gjs-clm-field input,
+.gjs-storefront-editor .gjs-clm-field select {
+  min-height: 32px;
+  color: var(--c-fg);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 8px;
+}
+
+.gjs-storefront-editor .gjs-trt-trait {
+  display: block;
+  padding: 10px 12px;
+  border-bottom: 1px solid color-mix(in oklab, var(--c-border) 60%, transparent);
+}
+
+/* Hide redundant generic HTML traits (Id, Title) automatically injected by GrapesJS */
+.gjs-storefront-editor .gjs-trt-trait__id,
+.gjs-storefront-editor .gjs-trt-trait__title,
+.gjs-storefront-editor .gjs-trt-trait[data-trait-name="id"],
+.gjs-storefront-editor .gjs-trt-trait[data-trait-name="title"] {
+  display: none !important;
+}
+
+.gjs-storefront-editor .gjs-trt-trait .gjs-label {
+  display: block;
+  margin-bottom: 6px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--c-fg);
+}
+
+.gjs-storefront-editor .gjs-trt-trait .gjs-field,
+.gjs-storefront-editor .gjs-trt-trait input,
+.gjs-storefront-editor .gjs-trt-trait select,
+.gjs-storefront-editor .gjs-trt-trait textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 8px;
+}
+
+.gjs-storefront-editor .gjs-clm-tags {
+  padding: 10px 12px;
+}
+
+.gjs-storefront-editor .gjs-clm-tag {
+  border: 1px solid color-mix(in oklab, var(--c-primary) 25%, var(--c-border));
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--c-primary) 8%, var(--c-bg));
+  color: var(--c-primary);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 10px;
+}
+
+@media (max-width: 1100px) {
+  .gjs-storefront-editor .gjs-storefront-sidebar {
+    width: 20rem;
+  }
+
+  .gjs-storefront-editor .gjs-storefront-sidebar__masthead {
+    padding-inline: 12px;
+  }
+}
+
+/* Animated Text CSS Animations */
+.nexo-animated-text {
+  display: block;
+  text-align: center;
+  overflow: clip;
+  max-width: 100%;
+  box-sizing: border-box;
+  transition: color 150ms ease, font-size 150ms ease;
+}
+
+@keyframes nexo-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}
+
+@keyframes nexo-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.12); opacity: 0.85; }
+}
+
+@keyframes nexo-flash {
+  0%, 50%, 100% { opacity: 1; }
+  25%, 75% { opacity: 0.15; }
+}
+
+@keyframes nexo-shake {
+  0%, 100% { transform: translateX(0); }
+  15%, 45%, 75% { transform: translateX(-8px); }
+  30%, 60%, 90% { transform: translateX(8px); }
+}
+
+@keyframes nexo-heartbeat {
+  0%, 100% { transform: scale(1); }
+  14% { transform: scale(1.18); }
+  28% { transform: scale(1); }
+  42% { transform: scale(1.22); }
+  70% { transform: scale(1); }
+}
+
+@keyframes nexo-glow {
+  0%, 100% { text-shadow: 0 0 6px currentColor, 0 0 12px currentColor; filter: brightness(1); }
+  50% { text-shadow: 0 0 24px currentColor, 0 0 40px currentColor, 0 0 60px currentColor; filter: brightness(1.3); }
+}
+
+@keyframes nexo-scale {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.15); }
+}
+
+.nexo-anim-bounce { animation: nexo-bounce 1.5s infinite ease-in-out; }
+.nexo-anim-pulse { animation: nexo-pulse 2s infinite ease-in-out; }
+.nexo-anim-flash { animation: nexo-flash 1.8s infinite ease-in-out; }
+.nexo-anim-shake { animation: nexo-shake 1.2s infinite ease-in-out; }
+.nexo-anim-heartbeat { animation: nexo-heartbeat 1.6s infinite ease-in-out; }
+.nexo-anim-glow { animation: nexo-glow 2s infinite ease-in-out; }
+.nexo-anim-scale { animation: nexo-scale 1.4s infinite ease-in-out; }
+
+
+
+
+
