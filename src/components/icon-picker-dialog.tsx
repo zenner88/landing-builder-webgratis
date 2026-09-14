@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogHeader,
   DialogTitle,
@@ -148,7 +149,10 @@ export function IconPickerDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex h-[660px] max-w-4xl flex-col gap-0 overflow-hidden rounded-2xl border p-0 shadow-2xl sm:max-w-4xl">
+      <DialogContent
+        showCloseButton={false}
+        className="flex h-[660px] max-w-4xl flex-col gap-0 overflow-hidden rounded-2xl border p-0 shadow-2xl sm:max-w-4xl"
+      >
         {/* Dialog Header */}
         <DialogHeader className="shrink-0 border-b bg-muted/20 px-6 py-3.5">
           <div className="flex items-center justify-between gap-4">
@@ -160,34 +164,49 @@ export function IconPickerDialog({
                 <DialogTitle className="text-base font-bold">
                   Pilih Lucide Icon
                 </DialogTitle>
-                <DialogDescription className="text-xs text-muted-foreground">
-                  Pilih icon vector resmi dari Lucide untuk tombol, fitur, bullet point, atau pemanis halaman.
+                <DialogDescription className="sr-only">
+                  Pilih icon vector resmi dari Lucide
                 </DialogDescription>
               </div>
             </div>
 
-            {/* Quick Search */}
-            <div className="relative w-64">
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Cari icon (misal: star, check, phone)..."
-                className="h-9 w-full rounded-xl border border-input bg-background pr-8 pl-9 text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20"
-                autoComplete="off"
-                spellCheck={false}
-              />
-              {search.length > 0 && (
-                <button
+            {/* Right Side: Quick Search & Close Button */}
+            <div className="flex items-center gap-2">
+              <div className="relative w-64">
+                <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Cari icon (misal: star, check, phone)..."
+                  className="h-9 w-full rounded-xl border border-input bg-background pr-8 pl-9 text-xs text-foreground outline-none placeholder:text-muted-foreground/60 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20"
+                  autoComplete="off"
+                  spellCheck={false}
+                />
+                {search.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setSearch("")}
+                    className="absolute top-1/2 right-2.5 flex size-4 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    title="Hapus pencarian"
+                  >
+                    <X className="size-3" />
+                  </button>
+                )}
+              </div>
+
+              <DialogClose asChild>
+                <Button
                   type="button"
-                  onClick={() => setSearch("")}
-                  className="absolute top-1/2 right-2 flex size-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                  title="Hapus pencarian"
+                  variant="ghost"
+                  size="icon-sm"
+                  className="size-8 rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  title="Tutup dialog"
                 >
-                  <X className="size-3.5" />
-                </button>
-              )}
+                  <X className="size-4" />
+                  <span className="sr-only">Tutup dialog</span>
+                </Button>
+              </DialogClose>
             </div>
           </div>
         </DialogHeader>
@@ -438,7 +457,7 @@ export function IconPickerDialog({
         </div>
 
         {/* Tier 2: Dialog Footer */}
-        <div className="flex shrink-0 items-center justify-between gap-4 border-t bg-muted/20 px-6 py-3">
+        <div className="flex shrink-0 items-center justify-between gap-4 border-t border-border bg-muted/20 px-6 py-3.5">
           <div className="flex min-w-0 items-center gap-3">
             <div className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-border/80 bg-card p-1.5 shadow-xs">
               <PreviewComponent
@@ -464,23 +483,21 @@ export function IconPickerDialog({
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2.5">
             <Button
               type="button"
               variant="outline"
-              size="sm"
               onClick={() => onOpenChange(false)}
-              className="h-8.5 px-3.5 text-xs"
+              className="h-9 rounded-lg border-border px-4 text-xs font-medium transition hover:bg-muted"
             >
               Batal
             </Button>
             <Button
               type="button"
-              size="sm"
               onClick={handleApply}
-              className="h-8.5 gap-1.5 px-4 text-xs"
+              className="h-9 gap-1.5 rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/90"
             >
-              <Check className="size-3.5" />
+              <Check className="size-4" />
               Terapkan Icon
             </Button>
           </div>
