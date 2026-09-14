@@ -37,6 +37,10 @@ async function main() {
     [email, displayName, passwordHash, superadminGroupId, now]
   );
 
+  await pool.query(
+    `SELECT setval(pg_get_serial_sequence('"User"', 'id'), COALESCE((SELECT MAX(id) FROM "User"), 1))`
+  );
+
   console.log(`Superadmin seeded: ${email} / ${password}${superadminGroupId ? " (group: Superadmin)" : ""}`);
   await pool.end();
 }

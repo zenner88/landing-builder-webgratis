@@ -140,6 +140,12 @@ async function main() {
     const { rows: grpRows } = await pool.query<{ id: number }>(query, params);
     const existingId = grpRows[0].id;
 
+    if (g.id) {
+      await pool.query(
+        `SELECT setval(pg_get_serial_sequence('groups', 'id'), COALESCE((SELECT MAX(id) FROM groups), 1))`
+      );
+    }
+
     await pool.query(`DELETE FROM group_permissions WHERE "groupId" = $1`, [existingId]);
     for (const permKey of g.permissions) {
       const permId = permIdByKey.get(permKey);
