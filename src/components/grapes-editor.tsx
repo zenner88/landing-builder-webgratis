@@ -23,6 +23,7 @@ import {
   CUSTOM_CODE_TYPE,
 } from "@/components/builder/grapes-custom-code";
 import { IconPickerDialog } from "@/components/icon-picker-dialog";
+import { getLucideSvg } from "@/lib/lucide-icon-registry";
 import {
   setupLucideIconPlugin,
   LUCIDE_ICON_TYPE,
@@ -91,16 +92,15 @@ export type GrapesEditorInstance = {
   getComponents: () => unknown;
   getCss: () => string;
   getHtml: (options?: { target?: unknown }) => string;
-  getSelected: () => {
-    get: (key: string) => string | undefined;
-    set: (key: string, value: string) => void;
-  } | null;
+  getSelected: () => any;
+  getWrapper: () => any;
+  select: (component: any) => void;
   getStyle: () => unknown;
   on: (event: string, callback: (...args: unknown[]) => void) => void;
   runCommand: (
     id: string,
     options?: {
-      target?: ReturnType<GrapesEditorInstance["getSelected"]>;
+      target?: unknown;
       types?: string[];
     }
   ) => void;
@@ -108,7 +108,7 @@ export type GrapesEditorInstance = {
   setStyle: (value: string | unknown) => void;
   setDevice: (device: string) => void;
   refresh?: () => void;
-  trigger?: (event: string, ...args: unknown[]) => void;
+  trigger: (event: string, ...args: unknown[]) => void;
 };
 
 type DomainOption = {
@@ -309,9 +309,31 @@ function syncCanvasStyles(editor: {
         letter-spacing: 0.02em;
         pointer-events: none;
       }
+      [data-component-type="lucide-icon"] svg,
+      [data-lucide] svg {
+        pointer-events: none;
+      }
     `;
     canvasDocument.head.appendChild(canvasScrollStyle);
   }
+
+  // Ensure all lucide icon elements have their SVG rendered (matching nexomarket)
+  canvasDocument
+    .querySelectorAll<HTMLElement>("[data-lucide]")
+    .forEach((el) => {
+      if (!el.querySelector("svg")) {
+        const iconName = el.getAttribute("data-lucide") || "sparkles";
+        const iconSize = el.getAttribute("data-icon-size") || "24";
+        const iconColor =
+          el.getAttribute("data-icon-color") ||
+          el.style.color ||
+          "currentColor";
+        el.innerHTML = getLucideSvg(iconName, {
+          size: iconSize,
+          color: iconColor,
+        });
+      }
+    });
 }
 
 export default function GrapesEditor({
@@ -424,6 +446,23 @@ export default function GrapesEditor({
     saveTimerRef.current = setTimeout(save, 800);
   }, [save]);
 
+  const handleOpenIconPicker = useCallback(() => {
+    const editor = editorRef.current;
+    if (editor) {
+      const selected = editor.getSelected();
+      if (
+        selected &&
+        (selected.get("type") === LUCIDE_ICON_TYPE ||
+          selected.getAttributes?.()["data-lucide"])
+      ) {
+        setIconPickerTarget(selected);
+      } else {
+        setIconPickerTarget(null);
+      }
+    }
+    setIconPickerOpen(true);
+  }, []);
+
   // GrapesJS Initialization
   useEffect(() => {
     if (!canvasContainerRef.current || editorRef.current) return;
@@ -526,6 +565,10 @@ export default function GrapesEditor({
             letter-spacing: 0.02em;
             pointer-events: none;
           }
+          [data-component-type="lucide-icon"] svg,
+          [data-lucide] svg {
+            pointer-events: none;
+          }
         `,
         canvas: {
           styles: getCanvasStylesheets(),
@@ -602,6 +645,38 @@ export default function GrapesEditor({
       editor.on("component:add", debouncedSave);
       editor.on("component:remove", debouncedSave);
       editor.on("component:update", debouncedSave);
+
+      // Auto-hydrate lucide icon if added without rendered SVG
+      editor.on("component:add", (component: any) => {
+        if (
+          component?.get?.("type") === LUCIDE_ICON_TYPE ||
+          component?.getAttributes?.()["data-lucide"]
+        ) {
+          const attrs = component.getAttributes();
+          const iconName = attrs["data-lucide"] || "sparkles";
+          const size = parseInt(attrs["data-icon-size"] || "24", 10);
+          const color = attrs["data-icon-color"] || "var(--c-primary, #059669)";
+          if (!component.components().length) {
+            component.components(getLucideSvg(iconName, { size, color }));
+          }
+        }
+      });
+
+      // Setup plugins and component types before registering blocks
+      setupCustomCodePlugin(editor, {
+        onOpenModal: (component) => {
+          setCodeModalTarget(component);
+          setCodeModalOpen(true);
+        },
+      });
+      setupSpacerDividerPlugin(editor);
+      setupYouTubeVideoPlugin(editor);
+      setupLucideIconPlugin(editor, {
+        onOpenPicker: (component) => {
+          setIconPickerTarget(component);
+          setIconPickerOpen(true);
+        },
+      });
 
       const bm = editor.BlockManager;
 
@@ -682,9 +757,29 @@ export default function GrapesEditor({
       });
       bm.add("basic-icon", {
         label: "Lucide Icon",
-        content: { type: LUCIDE_ICON_TYPE },
         category: "Basic",
         media: blockMedia("icon"),
+        content: {
+          tagName: "span",
+          type: LUCIDE_ICON_TYPE,
+          attributes: {
+            "data-component-type": "lucide-icon",
+            "data-lucide": "sparkles",
+            "data-icon-size": "24",
+            "data-icon-color": "var(--c-primary, #059669)",
+          },
+          components: getLucideSvg("sparkles", {
+            size: 24,
+            color: "var(--c-primary, #059669)",
+          }),
+          style: {
+            display: "inline-flex",
+            "align-items": "center",
+            "justify-content": "center",
+            width: "24px",
+            height: "24px",
+          },
+        },
       });
 
       // Layout Grid (1, 2, 3, 4 Kolom)
@@ -728,22 +823,6 @@ export default function GrapesEditor({
             components: children,
           },
         });
-      });
-
-      // Setup plugins and listeners
-      setupCustomCodePlugin(editor, {
-        onOpenModal: (component) => {
-          setCodeModalTarget(component);
-          setCodeModalOpen(true);
-        },
-      });
-      setupSpacerDividerPlugin(editor);
-      setupYouTubeVideoPlugin(editor);
-      setupLucideIconPlugin(editor, {
-        onOpenPicker: (component) => {
-          setIconPickerTarget(component);
-          setIconPickerOpen(true);
-        },
       });
 
       // Load theme components in parallel
@@ -1012,6 +1091,7 @@ export default function GrapesEditor({
               activeTab={sidebarTab}
               onTabChange={setSidebarTab}
               onOpenAssets={() => setShowAssetPicker(true)}
+              onOpenIconPicker={handleOpenIconPicker}
               onOpenAiSheet={() => setAiSheetOpen(true)}
             />
           </div>
@@ -1073,18 +1153,58 @@ export default function GrapesEditor({
         )}
         currentColor={
           iconPickerTarget?.getAttributes?.()["data-icon-color"] ||
-          "var(--primary, #2563eb)"
+          "var(--c-primary, #059669)"
         }
         onSelectIcon={(iconName, options) => {
+          const editor = editorRef.current;
+          const size = options?.size || 24;
+          const color = options?.color || "var(--c-primary, #059669)";
+
           if (iconPickerTarget) {
             iconPickerTarget.addAttributes({
               "data-lucide": iconName,
-              "data-icon-size": String(options?.size || 24),
-              "data-icon-color": options?.color || "var(--primary, #2563eb)",
+              "data-icon-size": String(size),
+              "data-icon-color": color,
             });
-            iconPickerTarget.handleIconChange?.();
-            editorRef.current?.trigger?.("component:update", iconPickerTarget);
+            iconPickerTarget.components(getLucideSvg(iconName, { size, color }));
+            iconPickerTarget.addStyle({
+              width: `${size}px`,
+              height: `${size}px`,
+              display: "inline-flex",
+              "align-items": "center",
+              "justify-content": "center",
+            });
+            editor?.trigger?.("component:update", iconPickerTarget);
             debouncedSave();
+          } else if (editor) {
+            const selected = editor.getSelected();
+            const target = selected || editor.getWrapper();
+            if (target) {
+              const added = target.append({
+                tagName: "span",
+                type: LUCIDE_ICON_TYPE,
+                attributes: {
+                  "data-component-type": "lucide-icon",
+                  "data-lucide": iconName,
+                  "data-icon-size": String(size),
+                  "data-icon-color": color,
+                },
+                components: getLucideSvg(iconName, { size, color }),
+                style: {
+                  display: "inline-flex",
+                  "align-items": "center",
+                  "justify-content": "center",
+                  width: `${size}px`,
+                  height: `${size}px`,
+                },
+              });
+              const newComp = Array.isArray(added) ? added[0] : added;
+              if (newComp) {
+                editor.select(newComp);
+                editor.trigger("component:update", newComp);
+                debouncedSave();
+              }
+            }
           }
           setIconPickerOpen(false);
           setIconPickerTarget(null);

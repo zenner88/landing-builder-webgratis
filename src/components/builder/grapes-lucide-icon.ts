@@ -21,12 +21,13 @@ export function setupLucideIconPlugin(
     },
   });
 
-  // 2. Register Component Type
+  // 2. Register Component Type (mimicking nexomarket)
   editor.Components.addType(LUCIDE_ICON_TYPE, {
     isComponent: (el: HTMLElement) =>
       Boolean(
         el.getAttribute?.("data-lucide") ||
-        el.getAttribute?.("data-component-type") === "lucide-icon"
+        el.getAttribute?.("data-component-type") === "lucide-icon" ||
+        el.getAttribute?.("data-storefront-type") === "icon"
       ),
     model: {
       defaults: {
@@ -38,16 +39,16 @@ export function setupLucideIconPlugin(
           "data-component-type": "lucide-icon",
           "data-lucide": "sparkles",
           "data-icon-size": "24",
-          "data-icon-color": "var(--primary, #2563eb)",
+          "data-icon-color": "var(--c-primary, #059669)",
         },
         traits: [
           {
             type: "select",
             name: "data-lucide",
             label: "Pilih Icon",
-            options: ALL_LUCIDE_ICONS.slice(0, 150).map((icon) => ({
+            options: ALL_LUCIDE_ICONS.map((icon) => ({
               id: icon.name,
-              name: icon.pascalName,
+              name: icon.name,
             })),
           },
           {
@@ -69,7 +70,7 @@ export function setupLucideIconPlugin(
             label: "Warna",
             options: [
               {
-                id: "var(--primary, #2563eb)",
+                id: "var(--c-primary, #059669)",
                 name: "Warna Tema (Primary)",
               },
               {
@@ -77,7 +78,7 @@ export function setupLucideIconPlugin(
                 name: "Warna Teks (Current)",
               },
               {
-                id: "var(--muted-foreground, #64748b)",
+                id: "var(--c-muted-fg, #64748b)",
                 name: "Muted Text",
               },
               {
@@ -90,7 +91,7 @@ export function setupLucideIconPlugin(
               },
               {
                 id: "#8b5cf6",
-                name: "Purple (Ungu)",
+                name: "Purple (Lavender)",
               },
               {
                 id: "#ef4444",
@@ -123,7 +124,7 @@ export function setupLucideIconPlugin(
         const attrs = this.getAttributes();
         const iconName = attrs["data-lucide"] || "sparkles";
         const size = parseInt(attrs["data-icon-size"] || "24", 10);
-        const color = attrs["data-icon-color"] || "var(--primary, #2563eb)";
+        const color = attrs["data-icon-color"] || "var(--c-primary, #059669)";
         this.components(getLucideSvg(iconName, { size, color }));
         this.addStyle({
           width: `${size}px`,
@@ -134,22 +135,24 @@ export function setupLucideIconPlugin(
         });
       },
     },
-
-    view: {
-      tagName: "span",
-      events: {
-        dblclick: "onDblClick",
-      },
-      onDblClick(this: any, e: MouseEvent) {
-        e.stopPropagation();
-        editor.runCommand(LUCIDE_ICON_CMD, { target: this.model });
-      },
-    },
   });
 
-  // 3. Custom toolbar item
+  // 3. Custom toolbar item & double click listener
   editor.on("component:selected", (component: any) => {
-    if (component?.get?.("type") === LUCIDE_ICON_TYPE) {
+    if (!component) return;
+    if (component.get("type") === "svg" || component.get("tagName")?.toLowerCase() === "svg") {
+      const parent = component.parent();
+      if (
+        parent &&
+        (parent.get("type") === LUCIDE_ICON_TYPE ||
+          parent.getAttributes?.()["data-lucide"])
+      ) {
+        editor.select(parent);
+        return;
+      }
+    }
+
+    if (component.get("type") === LUCIDE_ICON_TYPE) {
       const toolbar = component.get("toolbar") || [];
       const exists = toolbar.some((item: any) => item.command === LUCIDE_ICON_CMD);
       if (!exists) {
@@ -161,6 +164,25 @@ export function setupLucideIconPlugin(
           },
           ...toolbar,
         ]);
+      }
+    }
+  });
+
+  editor.on("component:dblclick", (component: any) => {
+    if (!component) return;
+    if (component.get("type") === LUCIDE_ICON_TYPE) {
+      editor.runCommand(LUCIDE_ICON_CMD, { target: component });
+    } else if (
+      component.get("type") === "svg" ||
+      component.get("tagName")?.toLowerCase() === "svg"
+    ) {
+      const parent = component.parent();
+      if (
+        parent &&
+        (parent.get("type") === LUCIDE_ICON_TYPE ||
+          parent.getAttributes?.()["data-lucide"])
+      ) {
+        editor.runCommand(LUCIDE_ICON_CMD, { target: parent });
       }
     }
   });

@@ -24,6 +24,7 @@ type BuilderSidebarProps = {
   activeTab: SidebarTab;
   onTabChange: (tab: SidebarTab) => void;
   onOpenAssets: () => void;
+  onOpenIconPicker?: () => void;
   onOpenAiSheet?: () => void;
   onRunAiPrompt?: (prompt: string) => Promise<void> | void;
   isAiGenerating?: boolean;
@@ -42,6 +43,7 @@ export function BuilderSidebar({
   activeTab,
   onTabChange,
   onOpenAssets,
+  onOpenIconPicker,
   onOpenAiSheet,
   onRunAiPrompt,
   isAiGenerating = false,
@@ -214,7 +216,7 @@ export function BuilderSidebar({
               })}
             </div>
 
-            {/* Dual Action Buttons */}
+            {/* Action Buttons */}
             <div className="grid grid-cols-2 gap-2">
               <Button
                 variant="outline"
@@ -223,18 +225,20 @@ export function BuilderSidebar({
                 onClick={onOpenAssets}
               >
                 <ImagePlus className="mr-1.5 size-3.5 shrink-0 text-primary" />
-                <span className="truncate">Buka Asset Library</span>
+                <span className="truncate">Pustaka Gambar</span>
               </Button>
 
-              <Button
-                variant="outline"
-                size="sm"
-                className="w-full px-2 text-[11px] font-semibold h-8"
-                onClick={() => onTabChange("ai")}
-              >
-                <Sparkles className="mr-1.5 size-3.5 shrink-0 text-primary" />
-                <span className="truncate">AI Assistant</span>
-              </Button>
+              {onOpenIconPicker && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="w-full px-2 text-[11px] font-semibold h-8"
+                  onClick={onOpenIconPicker}
+                >
+                  <Sparkles className="mr-1.5 size-3.5 shrink-0 text-primary" />
+                  <span className="truncate">Pilih Icon</span>
+                </Button>
+              )}
             </div>
           </div>
 
@@ -315,6 +319,17 @@ export function BuilderSidebar({
                 </p>
               </div>
             </div>
+            {onOpenIconPicker && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full text-[11px] font-semibold h-8"
+                onClick={onOpenIconPicker}
+              >
+                <Sparkles className="mr-1.5 size-3.5 shrink-0 text-primary" />
+                <span>Buka Katalog Icon Lucide</span>
+              </Button>
+            )}
           </div>
           <div
             id="storefront-gjs-traits"
