@@ -7,8 +7,8 @@
   --card-foreground: 222.2 84% 4.9%;
   --popover: 0 0% 100%;
   --popover-foreground: 222.2 84% 4.9%;
-  --primary: 222.2 47.4% 11.2%;
-  --primary-foreground: 210 40% 98%;
+  --primary: 158 84% 32%;
+  --primary-foreground: 0 0% 100%;
   --secondary: 210 40% 96.1%;
   --secondary-foreground: 222.2 47.4% 11.2%;
   --muted: 210 40% 96.1%;
@@ -17,7 +17,7 @@
   --accent-foreground: 222.2 47.4% 11.2%;
   --border: 214.3 31.8% 91.4%;
   --input: 214.3 31.8% 91.4%;
-  --ring: 222.2 84% 4.9%;
+  --ring: 158 84% 32%;
 
   /* Direct color variables for GrapesJS CSS rules and color-mix() */
   --c-border: hsl(214.3 31.8% 91.4%);
@@ -27,8 +27,8 @@
   --c-card-fg: hsl(222.2 84% 4.9%);
   --c-muted: hsl(210 40% 96.1%);
   --c-muted-fg: hsl(215.4 16.3% 46.9%);
-  --c-primary: hsl(222.2 47.4% 11.2%);
-  --c-primary-fg: hsl(210 40% 98%);
+  --c-primary: #059669;
+  --c-primary-fg: #ffffff;
 
   --gjs-primary-color: var(--c-primary);
   --gjs-secondary-color: var(--c-fg);
@@ -54,8 +54,8 @@
   --card-foreground: 210 40% 98%;
   --popover: 224 71% 7%;
   --popover-foreground: 210 40% 98%;
-  --primary: 210 40% 98%;
-  --primary-foreground: 222.2 47.4% 11.2%;
+  --primary: 158 75% 42%;
+  --primary-foreground: 0 0% 100%;
   --secondary: 217.2 32.6% 17.5%;
   --secondary-foreground: 210 40% 98%;
   --muted: 217.2 32.6% 12%;
@@ -64,7 +64,7 @@
   --accent-foreground: 210 40% 98%;
   --border: 217.2 32.6% 17.5%;
   --input: 217.2 32.6% 17.5%;
-  --ring: 212.7 26.8% 83.9%;
+  --ring: 158 75% 42%;
 
   --c-border: hsl(217.2 32.6% 17.5%);
   --c-bg: hsl(224 71% 4%);
@@ -73,8 +73,8 @@
   --c-card-fg: hsl(210 40% 98%);
   --c-muted: hsl(217.2 32.6% 12%);
   --c-muted-fg: hsl(215 20.2% 65.1%);
-  --c-primary: hsl(210 40% 98%);
-  --c-primary-fg: hsl(222.2 47.4% 11.2%);
+  --c-primary: #059669;
+  --c-primary-fg: #ffffff;
 
   --gjs-primary-color: var(--c-primary);
   --gjs-secondary-color: var(--c-fg);
@@ -171,12 +171,12 @@
 .gjs-storefront-editor .gjs-storefront-sidebar__tab--active:hover {
   border: none;
   background: var(--c-primary);
-  color: var(--primary-foreground, #ffffff);
+  color: var(--c-primary-fg);
 }
 
 .gjs-storefront-editor .gjs-storefront-sidebar__tab--active svg,
 .gjs-storefront-editor .gjs-storefront-sidebar__tab--active span {
-  color: var(--primary-foreground, #ffffff) !important;
+  color: var(--c-primary-fg) !important;
 }
 
 .gjs-storefront-editor .gjs-storefront-sidebar__panel-intro {
@@ -358,15 +358,6 @@
   color: var(--c-fg);
 }
 
-.gjs-storefront-editor .gjs-layer {
-  padding: 6px 8px;
-  font-size: 11px;
-}
-
-.gjs-storefront-editor .gjs-layer.gjs-layer-selected {
-  background: color-mix(in oklab, var(--c-primary) 10%, transparent);
-  color: var(--c-primary);
-}
 
 .gjs-storefront-editor .gjs-field-color {
   display: flex;
@@ -580,41 +571,126 @@
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c-bg) 34%, transparent);
 }
 
+.gjs-storefront-editor #storefront-gjs-layers {
+  width: 100%;
+}
+
+/* Only the top-level root layers container gets outer padding */
+.gjs-storefront-editor #storefront-gjs-layers > .gjs-layers {
+  width: 100% !important;
+  box-sizing: border-box !important;
+  padding: 6px 8px !important;
+  height: auto;
+}
+
+/* All nested children .gjs-layers MUST have zero padding/margin so the right edge stays flush */
+.gjs-storefront-editor .gjs-layer-children .gjs-layers,
+.gjs-storefront-editor .gjs-layer .gjs-layers {
+  width: 100% !important;
+  box-sizing: border-box !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  height: auto;
+}
+
 .gjs-storefront-editor .gjs-layer {
-  border-bottom: 0;
+  display: block !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  border-bottom: 0 !important;
   color: var(--c-fg);
   font-size: 11px;
-  padding: 1px 4px;
+  padding: 0 !important;
+  padding-right: 0 !important;
+  margin: 0 !important;
+  margin-right: 0 !important;
+  position: relative;
+}
+
+/* Nested children indentation with vertical guide line */
+.gjs-storefront-editor .gjs-layer-children {
+  display: block !important;
+  width: auto !important;
+  box-sizing: border-box !important;
+  margin-left: 14px !important;
+  margin-right: 0 !important;
+  padding-left: 6px !important;
+  padding-right: 0 !important;
+  border-left: 1.5px solid color-mix(in oklab, var(--c-border) 60%, transparent) !important;
+}
+
+/* Reset inner title inline padding so the whole row indents uniformly as a block */
+.gjs-storefront-editor .gjs-layer-title {
+  padding-left: 0 !important;
 }
 
 .gjs-storefront-editor .gjs-layer-item {
-  min-height: 36px;
-  padding: 4px 8px;
-  border-radius: 8px;
-  border-bottom: 1px solid color-mix(in oklab, var(--c-border) 40%, transparent);
+  width: 100% !important;
+  box-sizing: border-box !important;
+  min-height: 34px !important;
+  padding: 4px 8px !important;
+  border-radius: 8px !important;
+  border-bottom: 1px solid color-mix(in oklab, var(--c-border) 35%, transparent) !important;
   background: transparent;
-  transition: background-color 140ms ease, color 140ms ease;
-  margin-block: 2px;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+  margin-block: 2px !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
 }
 
 .gjs-storefront-editor .gjs-layer-item:hover,
-.gjs-storefront-editor .gjs-layer.gjs-hovered .gjs-layer-item {
+.gjs-storefront-editor .gjs-layer.gjs-hovered > .gjs-layer-item {
   background: color-mix(in oklab, var(--c-muted) 60%, transparent);
 }
 
-.gjs-storefront-editor .gjs-layer.gjs-selected .gjs-layer-item {
+.gjs-storefront-editor .gjs-layer.gjs-selected > .gjs-layer-item {
   border-left: 3px solid var(--c-primary);
   background: color-mix(in oklab, var(--c-primary) 12%, transparent);
   color: var(--c-primary);
   font-weight: 700;
 }
 
+.gjs-storefront-editor .gjs-layer-item-left {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+  width: auto !important;
+}
+
+.gjs-storefront-editor .gjs-layer-item-right {
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  flex-shrink: 0 !important;
+  margin-left: auto !important;
+}
+
+.gjs-storefront-editor .gjs-layer-title-c {
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+  width: auto !important;
+}
+
 .gjs-storefront-editor .gjs-layer-title-inn {
-  gap: 8px;
+  gap: 6px !important;
+  display: flex !important;
+  align-items: center !important;
+  min-width: 0 !important;
 }
 
 .gjs-storefront-editor .gjs-layer-name {
-  max-width: 210px;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
   color: inherit;
   font-size: 11px;
   font-weight: 600;
@@ -622,6 +698,7 @@
 
 .gjs-storefront-editor .gjs-layer__icon {
   color: var(--c-muted-fg);
+  flex-shrink: 0 !important;
 }
 
 .gjs-storefront-editor .gjs-layer-caret,
@@ -630,6 +707,7 @@
   opacity: 0.8;
   padding: 2px;
   border-radius: 4px;
+  flex-shrink: 0 !important;
 }
 
 .gjs-storefront-editor .gjs-layer-caret:hover,
