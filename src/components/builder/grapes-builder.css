@@ -961,6 +961,115 @@
 .nexo-anim-glow { animation: nexo-glow 2s infinite ease-in-out; }
 .nexo-anim-scale { animation: nexo-scale 1.4s infinite ease-in-out; }
 
+/* ==========================================================================
+   CUSTOM CODE / HTML COMPONENT & TRAITS
+   ========================================================================== */
+
+.gjs-custom-code-placeholder {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  padding: 32px 20px !important;
+  border: 1.5px dashed var(--c-border) !important;
+  border-radius: 8px !important;
+  background: color-mix(in srgb, var(--c-muted) 35%, transparent) !important;
+  color: var(--c-muted-foreground) !important;
+  text-align: center !important;
+  user-select: none !important;
+  cursor: pointer !important;
+  transition: all 0.15s ease !important;
+}
+
+.gjs-custom-code-placeholder:hover {
+  border-color: #10b981 !important;
+  background: color-mix(in srgb, #10b981 6%, transparent) !important;
+}
+
+.gjs-custom-code-badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 6px 14px !important;
+  border-radius: 6px !important;
+  background: rgba(16, 185, 129, 0.12) !important;
+  color: #10b981 !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+}
+
+.gjs-custom-code-hint {
+  font-size: 12px !important;
+  color: var(--c-muted-foreground) !important;
+}
+
+.gjs-custom-code-script-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 4px 10px !important;
+  font-size: 11px !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+  border: 1px dashed var(--c-border) !important;
+  border-radius: 4px !important;
+  background: var(--c-muted) !important;
+  color: var(--c-muted-foreground) !important;
+  margin: 4px !important;
+  user-select: none !important;
+}
+
+/* Custom Trait Manager textarea & button in sidebar */
+.gjs-custom-code-trait-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 0;
+}
+
+.gjs-custom-code-textarea {
+  width: 100%;
+  padding: 8px 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.5;
+  border-radius: 6px;
+  border: 1px solid var(--c-border);
+  background: var(--c-background);
+  color: var(--c-foreground);
+  resize: vertical;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.gjs-custom-code-textarea:focus {
+  border-color: #10b981;
+}
+
+.gjs-custom-code-trait-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 6px 12px;
+  font-size: 11px;
+  font-weight: 500;
+  border-radius: 6px;
+  border: 1px solid var(--c-border);
+  background: var(--c-muted);
+  color: var(--c-foreground);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.gjs-custom-code-trait-btn:hover {
+  background: var(--c-accent);
+  color: var(--c-accent-foreground);
+}
+
+
 
 
 

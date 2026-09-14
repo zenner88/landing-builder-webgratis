@@ -17,6 +17,11 @@ import { appToast } from "@/lib/toast";
 import { AssetPicker } from "@/components/asset-picker";
 import { AiChatSheet } from "@/components/ai-chat-sheet";
 import { EditPageDialog } from "@/app/admin/pages/edit-page-dialog";
+import { HtmlCodeDialog } from "@/components/builder/html-code-dialog";
+import {
+  setupCustomCodePlugin,
+  CUSTOM_CODE_TYPE,
+} from "@/components/builder/grapes-custom-code";
 import {
   BuilderToolbar,
   type DeviceType,
@@ -49,7 +54,7 @@ export type GrapesEditorInstance = {
       id: string,
       block: {
         label: string;
-        content: string;
+        content: string | Record<string, unknown>;
         category: string;
         media?: string;
       }
@@ -142,6 +147,8 @@ function blockMedia(type: string) {
       return `<div class="gjs-storefront-block-preview"><div style="padding: 4px 10px; background: var(--primary); color: var(--primary-foreground); border-radius: 4px; font-size: 8px; font-weight: 800; letter-spacing: 0.05em;">TOMBOL</div></div>`;
     case "link":
       return `<div class="gjs-storefront-block-preview"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></div>`;
+    case "html":
+      return `<div class="gjs-storefront-block-preview"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></div>`;
     default:
       return `<div class="gjs-storefront-block-preview"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/></svg></div>`;
   }
@@ -235,6 +242,8 @@ export default function GrapesEditor({
   const [showAssetPicker, setShowAssetPicker] = useState(false);
   const [aiSheetOpen, setAiSheetOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [codeModalOpen, setCodeModalOpen] = useState(false);
+  const [codeModalTarget, setCodeModalTarget] = useState<any>(null);
   const assetTargetRef =
     useRef<ReturnType<GrapesEditorInstance["getSelected"]>>(null);
 
@@ -460,6 +469,20 @@ export default function GrapesEditor({
           '<a href="#" style="color:#0f172a;text-decoration:underline;font-size:14px;cursor:pointer;">Tautan Halaman</a>',
         category: "Basic",
         media: blockMedia("link"),
+      });
+      bm.add("basic-html", {
+        label: "HTML",
+        content: { type: CUSTOM_CODE_TYPE },
+        category: "Basic",
+        media: blockMedia("html"),
+      });
+
+      // Setup custom code plugin and listeners
+      setupCustomCodePlugin(editor, {
+        onOpenModal: (component) => {
+          setCodeModalTarget(component);
+          setCodeModalOpen(true);
+        },
       });
 
       // Load theme components in parallel
@@ -719,6 +742,23 @@ export default function GrapesEditor({
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
         domains={domains}
+      />
+
+      <HtmlCodeDialog
+        open={codeModalOpen}
+        onOpenChange={(open) => {
+          setCodeModalOpen(open);
+          if (!open) setCodeModalTarget(null);
+        }}
+        initialCode={codeModalTarget?.get?.("content") || ""}
+        onSave={(newCode) => {
+          if (codeModalTarget) {
+            codeModalTarget.set("content", newCode);
+            debouncedSave();
+          }
+          setCodeModalOpen(false);
+          setCodeModalTarget(null);
+        }}
       />
     </div>
   );
