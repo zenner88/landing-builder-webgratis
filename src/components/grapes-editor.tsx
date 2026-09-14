@@ -22,6 +22,20 @@ import {
   setupCustomCodePlugin,
   CUSTOM_CODE_TYPE,
 } from "@/components/builder/grapes-custom-code";
+import { IconPickerDialog } from "@/components/icon-picker-dialog";
+import {
+  setupLucideIconPlugin,
+  LUCIDE_ICON_TYPE,
+} from "@/components/builder/grapes-lucide-icon";
+import {
+  setupYouTubeVideoPlugin,
+  YOUTUBE_VIDEO_TYPE,
+} from "@/components/builder/grapes-youtube-video";
+import {
+  setupSpacerDividerPlugin,
+  SPACER_TYPE,
+  DIVIDER_TYPE,
+} from "@/components/builder/grapes-spacer-divider";
 import {
   BuilderToolbar,
   type DeviceType,
@@ -93,6 +107,7 @@ export type GrapesEditorInstance = {
   setStyle: (value: string | unknown) => void;
   setDevice: (device: string) => void;
   refresh?: () => void;
+  trigger?: (event: string, ...args: unknown[]) => void;
 };
 
 type DomainOption = {
@@ -149,6 +164,35 @@ function blockMedia(type: string) {
       return `<div class="gjs-storefront-block-preview"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></div>`;
     case "html":
       return `<div class="gjs-storefront-block-preview"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></div>`;
+    case "spacer":
+      return `<div class="gjs-storefront-block-preview"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 8 5-5 5 5"/><path d="m7 16 5 5 5-5"/><line x1="12" y1="3" x2="12" y2="21"/></svg></div>`;
+    case "divider":
+      return `<div class="gjs-storefront-block-preview"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/></svg></div>`;
+    case "video":
+      return `<div class="gjs-storefront-block-preview" style="background: #0f172a; color: #fff; padding: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center;"><div style="width: 18px; height: 18px; border-radius: 50%; background: #ef4444; display: flex; align-items: center; justify-content: center;"><div style="width: 0; height: 0; border-top: 4px solid transparent; border-bottom: 4px solid transparent; border-left: 6px solid #ffffff; margin-left: 1px;"></div></div></div>`;
+    case "icon":
+      return `<div class="gjs-storefront-block-preview"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg></div>`;
+    case "layout-1":
+    case "layout-2":
+    case "layout-3":
+    case "layout-4":
+      return `<div class="gjs-storefront-block-preview" style="padding: 4px;"><div style="display:flex; gap:2px; width:100%; height:100%;">${
+        type === "layout-1"
+          ? '<div style="flex:1; border:1px solid #cbd5e1; background:#fff; border-radius:3px;"></div>'
+          : ""
+      }${
+        type === "layout-2"
+          ? '<div style="flex:1; border:1px solid #cbd5e1; background:#fff; border-radius:3px;"></div><div style="flex:1; border:1px solid #cbd5e1; background:#fff; border-radius:3px;"></div>'
+          : ""
+      }${
+        type === "layout-3"
+          ? '<div style="flex:1; border:1px solid #cbd5e1; background:#fff; border-radius:3px;"></div><div style="flex:1; border:1px solid #cbd5e1; background:#fff; border-radius:3px;"></div><div style="flex:1; border:1px solid #cbd5e1; background:#fff; border-radius:3px;"></div>'
+          : ""
+      }${
+        type === "layout-4"
+          ? '<div style="flex:1; border:1px solid #cbd5e1; background:#fff; border-radius:3px;"></div><div style="flex:1; border:1px solid #cbd5e1; background:#fff; border-radius:3px;"></div><div style="flex:1; border:1px solid #cbd5e1; background:#fff; border-radius:3px;"></div><div style="flex:1; border:1px solid #cbd5e1; background:#fff; border-radius:3px;"></div>'
+          : ""
+      }</div></div>`;
     default:
       return `<div class="gjs-storefront-block-preview"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/></svg></div>`;
   }
@@ -240,6 +284,14 @@ function syncCanvasStyles(editor: {
         scrollbar-width: thin;
         scrollbar-color: rgba(100, 116, 139, 0.5) rgba(0, 0, 0, 0.05);
       }
+      [data-component-type="spacer"] {
+        outline: 1px dashed rgba(148, 163, 184, 0.4);
+        outline-offset: -1px;
+      }
+      [data-component-type="spacer"]:hover {
+        background-color: rgba(148, 163, 184, 0.08);
+        outline-color: rgba(59, 130, 246, 0.6);
+      }
     `;
     canvasDocument.head.appendChild(canvasScrollStyle);
   }
@@ -290,6 +342,8 @@ export default function GrapesEditor({
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [codeModalOpen, setCodeModalOpen] = useState(false);
   const [codeModalTarget, setCodeModalTarget] = useState<any>(null);
+  const [iconPickerOpen, setIconPickerOpen] = useState(false);
+  const [iconPickerTarget, setIconPickerTarget] = useState<any>(null);
   const assetTargetRef =
     useRef<ReturnType<GrapesEditorInstance["getSelected"]>>(null);
 
@@ -431,6 +485,14 @@ export default function GrapesEditor({
             scrollbar-width: thin;
             scrollbar-color: rgba(100, 116, 139, 0.5) rgba(0, 0, 0, 0.05);
           }
+          [data-component-type="spacer"] {
+            outline: 1px dashed rgba(148, 163, 184, 0.4);
+            outline-offset: -1px;
+          }
+          [data-component-type="spacer"]:hover {
+            background-color: rgba(148, 163, 184, 0.08);
+            outline-color: rgba(59, 130, 246, 0.6);
+          }
         `,
         canvas: {
           styles: getCanvasStylesheets(),
@@ -552,12 +614,79 @@ export default function GrapesEditor({
         category: "Basic",
         media: blockMedia("html"),
       });
+      bm.add("basic-spacer", {
+        label: "Spacer",
+        content: { type: SPACER_TYPE },
+        category: "Basic",
+        media: blockMedia("spacer"),
+      });
+      bm.add("basic-divider", {
+        label: "Divider",
+        content: { type: DIVIDER_TYPE },
+        category: "Basic",
+        media: blockMedia("divider"),
+      });
+      bm.add("basic-video", {
+        label: "Video YouTube",
+        content: { type: YOUTUBE_VIDEO_TYPE },
+        category: "Basic",
+        media: blockMedia("video"),
+      });
+      bm.add("basic-icon", {
+        label: "Lucide Icon",
+        content: { type: LUCIDE_ICON_TYPE },
+        category: "Basic",
+        media: blockMedia("icon"),
+      });
 
-      // Setup custom code plugin and listeners
+      // Layout Grid (1, 2, 3, 4 Kolom)
+      [1, 2, 3, 4].forEach((columns) => {
+        const children = Array.from({ length: columns }, () => ({
+          tagName: "div",
+          droppable: true,
+          style: {
+            "min-height": "72px",
+            border: "1px dashed #cbd5e1",
+            "border-radius": "6px",
+            padding: "16px",
+            "box-sizing": "border-box",
+          },
+        }));
+
+        bm.add(`layout-${columns}`, {
+          label: `${columns} Kolom`,
+          category: "Layout",
+          media: blockMedia(`layout-${columns}`),
+          content: {
+            tagName: "div",
+            droppable: true,
+            style: {
+              display: "grid",
+              "grid-template-columns": `repeat(${columns}, minmax(0, 1fr))`,
+              gap: "16px",
+              padding: "16px",
+              "min-height": "88px",
+              "box-sizing": "border-box",
+              width: "100%",
+            },
+            components: children,
+          },
+        });
+      });
+
+      // Setup plugins and listeners
       setupCustomCodePlugin(editor, {
         onOpenModal: (component) => {
           setCodeModalTarget(component);
           setCodeModalOpen(true);
+        },
+      });
+      setupSpacerDividerPlugin(editor);
+      setupYouTubeVideoPlugin(editor);
+      setupLucideIconPlugin(editor, {
+        onOpenPicker: (component) => {
+          setIconPickerTarget(component);
+          setIconPickerOpen(true);
         },
       });
 
@@ -834,6 +963,39 @@ export default function GrapesEditor({
           }
           setCodeModalOpen(false);
           setCodeModalTarget(null);
+        }}
+      />
+
+      <IconPickerDialog
+        open={iconPickerOpen}
+        onOpenChange={(open) => {
+          setIconPickerOpen(open);
+          if (!open) setIconPickerTarget(null);
+        }}
+        currentIcon={
+          iconPickerTarget?.getAttributes?.()["data-lucide"] || "sparkles"
+        }
+        currentSize={parseInt(
+          iconPickerTarget?.getAttributes?.()["data-icon-size"] || "24",
+          10
+        )}
+        currentColor={
+          iconPickerTarget?.getAttributes?.()["data-icon-color"] ||
+          "var(--primary, #2563eb)"
+        }
+        onSelectIcon={(iconName, options) => {
+          if (iconPickerTarget) {
+            iconPickerTarget.addAttributes({
+              "data-lucide": iconName,
+              "data-icon-size": String(options?.size || 24),
+              "data-icon-color": options?.color || "var(--primary, #2563eb)",
+            });
+            iconPickerTarget.handleIconChange?.();
+            editorRef.current?.trigger?.("component:update", iconPickerTarget);
+            debouncedSave();
+          }
+          setIconPickerOpen(false);
+          setIconPickerTarget(null);
         }}
       />
     </div>
