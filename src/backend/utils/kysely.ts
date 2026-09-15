@@ -23,7 +23,7 @@ export type Database = {
     id: Generated<number>;
     slug: string;
     title: string;
-    html: string;
+    html: Generated<string>;
     metaPixelId: string | null;
     published: Generated<boolean>;
     isTemplate: Generated<boolean>;
@@ -88,11 +88,20 @@ function createDb() {
   });
 }
 
-export const db = globalThis.__landingBuilderDb ?? createDb();
-
-if (process.env.NODE_ENV !== "production") {
-  globalThis.__landingBuilderDb = db;
+function getDb(): Kysely<Database> {
+  if (!globalThis.__landingBuilderDb) {
+    globalThis.__landingBuilderDb = createDb();
+  }
+  return globalThis.__landingBuilderDb;
 }
+
+export const db = new Proxy({} as Kysely<Database>, {
+  get(_target, prop, receiver) {
+    const target = getDb();
+    const value = Reflect.get(target, prop, receiver);
+    return typeof value === "function" ? value.bind(target) : value;
+  },
+});
 
 export function nowDate() {
   return new Date();

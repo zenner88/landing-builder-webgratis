@@ -4,7 +4,7 @@ const globalForMinio = globalThis as unknown as {
   s3: S3Client | undefined;
 };
 
-function createClient() {
+function createClient(): S3Client {
   const endpoint = process.env.MINIO_ENDPOINT;
   const accessKey = process.env.MINIO_ACCESS_KEY;
   const secretKey = process.env.MINIO_SECRET_KEY;
@@ -24,8 +24,20 @@ function createClient() {
   });
 }
 
-export const s3 = globalForMinio.s3 ?? createClient();
-if (process.env.NODE_ENV !== "production") globalForMinio.s3 = s3;
+function getClient(): S3Client {
+  if (!globalForMinio.s3) {
+    globalForMinio.s3 = createClient();
+  }
+  return globalForMinio.s3;
+}
+
+export const s3 = new Proxy({} as S3Client, {
+  get(_target, prop, receiver) {
+    const client = getClient();
+    const value = Reflect.get(client, prop, receiver);
+    return typeof value === "function" ? value.bind(client) : value;
+  },
+});
 
 export function getBucket(): string {
   const bucket = process.env.MINIO_BUCKET;
