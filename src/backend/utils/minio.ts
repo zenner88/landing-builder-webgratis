@@ -24,20 +24,15 @@ function createClient(): S3Client {
   });
 }
 
-function getClient(): S3Client {
-  if (!globalForMinio.s3) {
-    globalForMinio.s3 = createClient();
+export function getS3Client(): S3Client {
+  const client = globalForMinio.s3;
+  if (!client || typeof client.send !== "function") {
+    const nextClient = createClient();
+    globalForMinio.s3 = nextClient;
+    return nextClient;
   }
-  return globalForMinio.s3;
+  return client;
 }
-
-export const s3 = new Proxy({} as S3Client, {
-  get(_target, prop, receiver) {
-    const client = getClient();
-    const value = Reflect.get(client, prop, receiver);
-    return typeof value === "function" ? value.bind(client) : value;
-  },
-});
 
 export function getBucket(): string {
   const bucket = process.env.MINIO_BUCKET;

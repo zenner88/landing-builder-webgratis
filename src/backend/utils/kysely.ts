@@ -74,34 +74,20 @@ declare global {
 }
 
 function createDb() {
-  const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) {
-    throw new Error("DATABASE_URL environment variable is not set");
-  }
-
   return new Kysely<Database>({
     dialect: new PostgresDialect({
       pool: new Pool({
-        connectionString,
+        connectionString: process.env.DATABASE_URL,
       }),
     }),
   });
 }
 
-function getDb(): Kysely<Database> {
-  if (!globalThis.__landingBuilderDb) {
-    globalThis.__landingBuilderDb = createDb();
-  }
-  return globalThis.__landingBuilderDb;
-}
+export const db = globalThis.__landingBuilderDb ?? createDb();
 
-export const db = new Proxy({} as Kysely<Database>, {
-  get(_target, prop, receiver) {
-    const target = getDb();
-    const value = Reflect.get(target, prop, receiver);
-    return typeof value === "function" ? value.bind(target) : value;
-  },
-});
+if (process.env.NODE_ENV !== "production") {
+  globalThis.__landingBuilderDb = db;
+}
 
 export function nowDate() {
   return new Date();
